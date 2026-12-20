@@ -53,7 +53,7 @@
     "@tauri-apps/plugin-updater": "^2.14.1",
     "beercss": "^5.0.3",
     "material-dynamic-colors": "^1.2.0",
-    "svelte": "^5.62.0"
+    "svelte": "^5.63.0"
   },
   "devDependencies": {
     "@sveltejs/vite-plugin-svelte": "^7.3.3",

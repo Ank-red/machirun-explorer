@@ -1,0 +1,38 @@
+:root {
+  --explorer-titlebar-height: 2.25rem;
+  --font: "Noto Sans JP", sans-serif;
+  color-scheme: light dark;
+}
+
+html {
+  overflow-x: clip;
+  scroll-padding-top: 7.5rem;
+}
+
+body {
+  overflow-x: clip;
+}
+
+* {
+  box-sizing: border-box;
+  scrollbar-color: rgb(128 128 128 / 35%) transparent;
+  scrollbar-width: thin;
+}
+
+::-webkit-scrollbar {
+  height: 6px;
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background-color: rgb(128 128 128 / 35%);
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background-color: rgb(128 128 128 / 60%);
+}

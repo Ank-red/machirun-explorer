@@ -1,0 +1,211 @@
+<!-- アプリ上部の 5 タブ切替および調査中モード・OSC 状態表示ヘッダーバー -->
+<script lang="ts">
+  import { IS_TAURI } from "../core/platform.ts";
+  import type { AppMode } from "../core/types.ts";
+
+  const TABS: { id: AppMode; label: string; icon: string; title: string }[] = [
+    {
+      id: "report",
+      label: "報告書",
+      icon: "description",
+      title: "汎用公文書 PDF 作成・Discord コピー・調査中モード切替",
+    },
+    {
+      id: "map",
+      label: "地図",
+      icon: "map",
+      title: "ローカル GeoJSON 地図閲覧・経路探索・OSC 現在地表示",
+    },
+    {
+      id: "history",
+      label: "履歴",
+      icon: "history",
+      title: "作成済み報告書の確認・PDF 閲覧・Discord コピー",
+    },
+    {
+      id: "settings",
+      label: "設定",
+      icon: "tune",
+      title: "PDF テンプレート・フォルダ・OSC・VR オーバーレイ設定",
+    },
+    {
+      id: "info",
+      label: "情報",
+      icon: "info",
+      title: "ソフトウェア情報・使い方ガイド・更新・変更履歴",
+    },
+  ];
+
+  let {
+    currentMode = "report",
+    surveyMode = false,
+    surveyModeLabel = "待機中 (OFF)",
+    isOscListening = false,
+    hasPose = false,
+    oscStatusLabel = "OSC 停止中",
+    hasAvailableUpdate = false,
+    availableVersion = null,
+    onchangemode,
+  }: {
+    currentMode?: AppMode;
+    surveyMode?: boolean;
+    surveyModeLabel?: string;
+    isOscListening?: boolean;
+    hasPose?: boolean;
+    oscStatusLabel?: string;
+    hasAvailableUpdate?: boolean;
+    availableVersion?: string | null;
+    onchangemode: (mode: AppMode) => void;
+  } = $props();
+</script>
+
+<header class="transparent app-header">
+  <nav class="responsive toolbar elevate padding app-toolbar">
+    <div class="mode-switch" role="tablist" aria-label="画面切替">
+      {#each TABS as tab (tab.id)}
+        <button
+          type="button"
+          role="tab"
+          aria-selected={currentMode === tab.id}
+          class={currentMode === tab.id
+            ? "primary small tab-btn"
+            : "border small tab-btn"}
+          title={tab.title}
+          onclick={() => onchangemode(tab.id)}
+        >
+          <i>{tab.icon}</i>
+          <span>{tab.label}</span>
+        </button>
+      {/each}
+    </div>
+
+    <div class="max spacer"></div>
+
+    {#if IS_TAURI}
+      <div class="status-chips">
+        {#if hasAvailableUpdate && availableVersion}
+          <button
+            type="button"
+            class="chip small primary"
+            onclick={() => onchangemode("info")}
+          >
+            <i>system_update</i>
+            <span>v{availableVersion}</span>
+          </button>
+        {/if}
+
+        <span
+          class={[
+            "chip small",
+            isOscListening && hasPose && "primary",
+            isOscListening && !hasPose && "fill",
+            !isOscListening && "border",
+          ]}
+        >
+          <i>{isOscListening ? "wifi_tethering" : "wifi_tethering_off"}</i>
+          <span>{oscStatusLabel}</span>
+        </span>
+
+        <span class={["chip small", surveyMode ? "primary" : "border"]}>
+          <i>{surveyMode ? "sensors" : "sensors_off"}</i>
+          <span>{surveyModeLabel}</span>
+        </span>
+      </div>
+    {/if}
+  </nav>
+</header>
+
+<style>
+  .app-header {
+    align-items: center;
+    block-size: auto;
+    display: flex;
+    flex-direction: column;
+    inset-block-start: var(--explorer-titlebar-height, 2.25rem);
+    max-width: 100%;
+    padding: 0.45rem 0.65rem 0.25rem;
+    position: sticky;
+    z-index: 100;
+  }
+
+  .app-toolbar {
+    align-self: center;
+    block-size: auto;
+    flex-wrap: wrap;
+    gap: 0.45rem;
+    max-inline-size: 68rem;
+    min-block-size: 3.25rem;
+    min-width: 0;
+    padding: 0.45rem 0.6rem;
+    width: 100%;
+  }
+
+  .mode-switch {
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.3rem;
+    min-width: 0;
+  }
+
+  .status-chips {
+    align-items: center;
+    display: inline-flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+    justify-content: flex-end;
+    min-width: 0;
+  }
+
+  .tab-btn {
+    margin: 0;
+    padding-inline: 0.7rem;
+  }
+
+  @media (max-width: 720px) {
+    .app-toolbar {
+      justify-content: flex-start;
+      row-gap: 0.45rem;
+    }
+
+    .spacer {
+      display: none;
+    }
+
+    .status-chips {
+      justify-content: flex-start;
+      width: 100%;
+    }
+  }
+
+  @media (max-width: 440px) {
+    .app-header {
+      padding: 0.35rem 0.4rem 0.2rem;
+    }
+
+    .app-toolbar {
+      padding: 0.35rem 0.45rem;
+    }
+
+    .mode-switch {
+      display: grid;
+      gap: 0.25rem;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      width: 100%;
+    }
+
+    .tab-btn {
+      flex-direction: column;
+      font-size: 0.7rem;
+      gap: 0.1rem;
+      height: auto;
+      line-height: 1.1;
+      min-inline-size: 0;
+      padding: 0.35rem 0.2rem;
+    }
+
+    .tab-btn i {
+      font-size: 1.1rem;
+    }
+  }
+</style>

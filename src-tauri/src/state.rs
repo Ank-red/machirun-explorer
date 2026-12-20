@@ -1,0 +1,163 @@
+//! Tauri アプリケーション共有状態 `AppState` および写真座標インメモリキャッシュ定義。
+
+use crate::error::ExplorerError;
+use crate::models::{CachedPhotoPose, Pose};
+use crate::services::osc::OscService;
+use crate::services::vr_overlay::VrOverlayService;
+use crate::services::watcher::WatcherService;
+use chrono::{DateTime, Utc};
+use std::collections::{HashMap, VecDeque};
+use std::path::{Path, PathBuf};
+use std::sync::atomic::AtomicBool;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+const MAX_PHOTO_POSE_CACHE: usize = 512;
+
+/// シャッター検知写真ごとの OSC 座標インメモリキャッシュ（ディスク保存禁止）
+#[derive(Default)]
+pub struct PhotoPoseCache {
+    entries: HashMap<PathBuf, CachedPhotoPose>,
+    order: VecDeque<PathBuf>,
+}
+
+impl PhotoPoseCache {
+    /// パス表記ゆれ・相対参照を吸収した単一の正規化キャッシュキーを生成する
+    fn normalize_key(path: &Path) -> PathBuf {
+        let resolved = std::fs::canonicalize(path).unwrap_or_else(|_| path.to_path_buf());
+        #[cfg(windows)]
+        {
+            PathBuf::from(resolved.to_string_lossy().to_ascii_lowercase())
+        }
+        #[cfg(not(windows))]
+        {
+            resolved
+        }
+    }
+
+    /// 写真パスに対する座標スナップショットをインメモリへ登録する
+    pub fn insert(&mut self, path: &Path, entry: CachedPhotoPose) {
+        let key = Self::normalize_key(path);
+        if !self.entries.contains_key(&key) {
+            while self.order.len() >= MAX_PHOTO_POSE_CACHE {
+                if let Some(oldest) = self.order.pop_front() {
+                    self.entries.remove(&oldest);
+                }
+            }
+            self.order.push_back(key.clone());
+        }
+        self.entries.insert(key, entry);
+    }
+
+    /// 写真パスに対応するキャッシュエントリを取得する
+    pub fn get(&self, path: &Path) -> Option<CachedPhotoPose> {
+        let key = Self::normalize_key(path);
+        self.entries.get(&key).cloned()
+    }
+
+    /// 指定写真に有効な OSC 座標がキャッシュされているか判定する
+    pub fn contains_pose(&self, path: &Path) -> bool {
+        let key = Self::normalize_key(path);
+        self.entries
+            .get(&key)
+            .is_some_and(|cached| cached.pose.is_some())
+    }
+
+    /// 実際に有効な座標（`pose.is_some()`）を保持している写真件数のみを返す
+    pub fn cached_pose_count(&self) -> usize {
+        self.entries
+            .values()
+            .filter(|cached| cached.pose.is_some())
+            .count()
+    }
+}
+
+/// アプリケーション全体で共有する状態コンテナ
+pub struct AppState {
+    /// 調査中モード（VRChat 写真フォルダ監視と OSC 受信の有効／無効スイッチ）
+    pub survey_mode: Arc<AtomicBool>,
+    /// VRChat スクリーンショットフォルダ監視サービス（完全 Read-Only）
+    pub watcher: Mutex<WatcherService>,
+    /// 現在監視対象に設定されているディレクトリパス
+    pub watch_dir: Mutex<Option<PathBuf>>,
+    /// 直近で受信した OSC 座標・姿勢（インメモリのみ）
+    pub latest_pose: Arc<Mutex<Option<Pose>>>,
+    /// 直近で OSC 座標を受信した日時（UTC）
+    pub last_pose_received_at: Arc<Mutex<Option<DateTime<Utc>>>>,
+    /// 写真パスごとの OSC 座標インメモリキャッシュ（シャッター検知時のみ記録）
+    pub photo_pose_cache: Arc<Mutex<PhotoPoseCache>>,
+    /// VRChat OSC Read-Only 受信サービス
+    pub osc: Arc<Mutex<OscService>>,
+    /// SteamVR / OpenVR 簡略オーバーレイ管理サービス
+    pub vr_overlay: Mutex<VrOverlayService>,
+}
+
+impl AppState {
+    /// 初期状態のアプリケーション状態コンテナを生成する
+    pub fn new() -> Self {
+        Self {
+            survey_mode: Arc::new(AtomicBool::new(false)),
+            watcher: Mutex::new(WatcherService::new()),
+            watch_dir: Mutex::new(None),
+            latest_pose: Arc::new(Mutex::new(None)),
+            last_pose_received_at: Arc::new(Mutex::new(None)),
+            photo_pose_cache: Arc::new(Mutex::new(PhotoPoseCache::default())),
+            osc: Arc::new(Mutex::new(OscService::new())),
+            vr_overlay: Mutex::new(VrOverlayService::new()),
+        }
+    }
+}
+
+impl Default for AppState {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+/// Mutex のロックを安全に取得し、ポイズニング時は `ExplorerError::StatePoisoned` を返す
+pub fn lock_or_err<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, ExplorerError> {
+    mutex.lock().map_err(|_| ExplorerError::StatePoisoned)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::fs;
+
+    #[test]
+    fn photo_pose_cache_deduplicates_normalized_paths_and_counts_only_valid_poses() {
+        let dir =
+            std::env::temp_dir().join(format!("explorer_state_cache_test_{}", std::process::id()));
+        let _ = fs::remove_dir_all(&dir);
+        fs::create_dir_all(&dir).expect("一時テストディレクトリ作成失敗");
+
+        let photo_with_pose = dir.join("shot_pose.png");
+        let photo_without_pose = dir.join("shot_nopose.png");
+        fs::write(&photo_with_pose, b"png1").expect("テストファイル作成失敗");
+        fs::write(&photo_without_pose, b"png2").expect("テストファイル作成失敗");
+
+        let mut cache = PhotoPoseCache::default();
+        let pose = Pose {
+            x: 1.0,
+            y: 2.0,
+            z: 3.0,
+            rx: 0.0,
+            ry: 0.0,
+            rz: 0.0,
+        };
+
+        cache.insert(&photo_without_pose, CachedPhotoPose { pose: None });
+        assert_eq!(cache.cached_pose_count(), 0);
+        assert!(!cache.contains_pose(&photo_without_pose));
+
+        let alt_path = dir.join(".").join("shot_pose.png");
+        cache.insert(&photo_with_pose, CachedPhotoPose { pose: Some(pose) });
+        cache.insert(&alt_path, CachedPhotoPose { pose: Some(pose) });
+
+        assert_eq!(cache.cached_pose_count(), 1);
+        assert!(cache.contains_pose(&photo_with_pose));
+        assert!(cache.contains_pose(&alt_path));
+        assert!(cache.get(&alt_path).and_then(|c| c.pose).is_some());
+
+        let _ = fs::remove_dir_all(&dir);
+    }
+}

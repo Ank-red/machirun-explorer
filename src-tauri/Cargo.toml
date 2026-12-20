@@ -1,6 +1,6 @@
 [package]
 name = "machirun-explorer"
-version = "1.0.0-pre.1"
+version = "1.0.0-pre.2"
 description = "VRChat 向け汎用現地調査報告書 PDF 作成・Discord テキスト出力・地図閲覧・簡略 VR オーバーレイアプリ"
 authors = ["ANKRED"]
 publish = false

@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 960 440" role="img" aria-label="Machirun Explorer 機能概要図">
+  <defs>
+    <style>
+      .f { font-family: 'Noto Sans JP', 'Yu Gothic UI', 'Hiragino Sans', 'Meiryo', sans-serif; }
+    </style>
+  </defs>
+
+  <rect x="0.75" y="0.75" width="958.5" height="438.5" rx="16" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.5" />
+
+  <rect x="24" y="20" width="912" height="64" rx="12" fill="#004d73" />
+  <text x="44" y="47" class="f" font-size="19" font-weight="700" fill="#ffffff">Machirun Explorer — 汎用現地調査コンパニオン</text>
+  <text x="44" y="69" class="f" font-size="12" fill="#cbd5e1">公文書 PDF 生成・Discord Markdown 出力・地図閲覧・簡略 VR オーバーレイ（GPL-3.0-only）</text>
+  <rect x="692" y="34" width="224" height="36" rx="18" fill="#0f766e" stroke="#5eead4" stroke-width="1" />
+  <text x="804" y="56" class="f" font-size="12" font-weight="700" fill="#f0fdfa" text-anchor="middle">座標非記載・写真完全非破壊</text>
+
+  <rect x="24" y="106" width="280" height="256" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <path d="M36 106 H292 A12 12 0 0 1 304 118 V142 H24 V118 A12 12 0 0 1 36 106 Z" fill="#e2e8f0" />
+  <text x="164" y="129" class="f" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">1. 入力（ローカル Read-Only）</text>
+  <rect x="40" y="158" width="248" height="84" rx="8" fill="#f0fdf4" stroke="#86efac" stroke-width="1.2" />
+  <text x="54" y="182" class="f" font-size="12.5" font-weight="700" fill="#166534">VRChat 写真フォルダ</text>
+  <text x="54" y="204" class="f" font-size="11.5" fill="#1e293b">移動・削除・書込なし</text>
+  <text x="54" y="224" class="f" font-size="11" fill="#475569">控え保存時は再エンコードでメタ除去</text>
+  <rect x="40" y="256" width="248" height="88" rx="8" fill="#eff6ff" stroke="#93c5fd" stroke-width="1.2" />
+  <text x="54" y="280" class="f" font-size="12.5" font-weight="700" fill="#1d4ed8">OSC 受信 &amp; ローカル GeoJSON</text>
+  <text x="54" y="302" class="f" font-size="11.5" fill="#1e293b">ループバック限定 /usercamera/Pose</text>
+  <text x="54" y="322" class="f" font-size="11" fill="#475569">地図ピン・VR ミニマップ用（メモリ保持）</text>
+
+  <line x1="304" y1="234" x2="332" y2="234" stroke="#004d73" stroke-width="2.2" />
+  <polygon points="330,228 340,234 330,240" fill="#004d73" />
+
+  <rect x="340" y="106" width="280" height="256" rx="12" fill="#ffffff" stroke="#004d73" stroke-width="2" />
+  <path d="M352 106 H608 A12 12 0 0 1 620 118 V142 H340 V118 A12 12 0 0 1 352 106 Z" fill="#004d73" />
+  <text x="480" y="129" class="f" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">2. Machirun Explorer（5 タブ）</text>
+  <rect x="356" y="158" width="248" height="54" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
+  <text x="480" y="189" class="f" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">報告書 / 地図 / 履歴 / 設定 / 情報</text>
+  <rect x="356" y="224" width="248" height="56" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.1" />
+  <text x="370" y="247" class="f" font-size="12" font-weight="700" fill="#0f172a">汎用公文書 PDF エンジン（純 Rust）</text>
+  <text x="370" y="266" class="f" font-size="11" fill="#334155">組織名・宛先・表題・印ラベル自由設定</text>
+  <rect x="356" y="292" width="248" height="52" rx="8" fill="#f0f9ff" stroke="#7dd3fc" stroke-width="1.1" />
+  <text x="370" y="314" class="f" font-size="12" font-weight="700" fill="#0369a1">toolkit-machirun ＆ toolkit-vr</text>
+  <text x="370" y="332" class="f" font-size="11" fill="#334155">地図・経路探索・調査モード VR パネル</text>
+
+  <line x1="620" y1="234" x2="648" y2="234" stroke="#0f766e" stroke-width="2.2" />
+  <polygon points="646,228 656,234 646,240" fill="#0f766e" />
+
+  <rect x="656" y="106" width="280" height="256" rx="12" fill="#ffffff" stroke="#cbd5e1" stroke-width="1.5" />
+  <path d="M668 106 H924 A12 12 0 0 1 936 118 V142 H656 V118 A12 12 0 0 1 668 106 Z" fill="#e2e8f0" />
+  <text x="796" y="129" class="f" font-size="13" font-weight="700" fill="#0f172a" text-anchor="middle">3. 出力・共有</text>
+  <rect x="672" y="158" width="248" height="84" rx="8" fill="#f0fdfa" stroke="#5eead4" stroke-width="1.2" />
+  <text x="686" y="182" class="f" font-size="12.5" font-weight="700" fill="#115e59">ローカル報告書控え</text>
+  <text x="686" y="204" class="f" font-size="11" fill="#1e293b">report.pdf / report_record.json</text>
+  <text x="686" y="224" class="f" font-size="11" fill="#475569">任意でメタ除去済み photo.&lt;ext&gt;</text>
+  <rect x="672" y="256" width="248" height="88" rx="8" fill="#eef2ff" stroke="#a5b4fc" stroke-width="1.2" />
+  <text x="686" y="280" class="f" font-size="12.5" font-weight="700" fill="#3730a3">Discord 用 Markdown コピー</text>
+  <text x="686" y="302" class="f" font-size="11" fill="#1e293b">2,000 文字制限配慮・座標非記載</text>
+  <text x="686" y="322" class="f" font-size="11" fill="#475569">作成画面・履歴タブからワンクリック</text>
+
+  <rect x="24" y="382" width="296" height="38" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+  <text x="172" y="405" class="f" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">セッション不要で即座に報告書作成</text>
+  <rect x="332" y="382" width="296" height="38" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+  <text x="480" y="405" class="f" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">PDF / JSON / Discord に内部座標なし</text>
+  <rect x="640" y="382" width="296" height="38" rx="8" fill="#e2e8f0" stroke="#94a3b8" stroke-width="1" />
+  <text x="788" y="405" class="f" font-size="11.5" font-weight="700" fill="#0f172a" text-anchor="middle">Copyleft 🄯 ANKRED (GPL-3.0-only)</text>
+</svg>

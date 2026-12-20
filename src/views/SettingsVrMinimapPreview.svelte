@@ -1,0 +1,105 @@
+<!-- 現在地周辺ミニマップ 2D プレビュー（VR オーバーレイ設定欄補助表示） -->
+<script lang="ts">
+  import { compassLabelFromYaw } from "../core/mapData.ts";
+  import type { Pose } from "../core/types.ts";
+
+  let {
+    latestPose = null,
+    surveyMode = false,
+  }: {
+    latestPose: Pose | null;
+    surveyMode: boolean;
+  } = $props();
+
+  const headingDeg = $derived(
+    latestPose ? ((latestPose.ry % 360) + 360) % 360 : 0,
+  );
+  const cardinal = $derived(
+    latestPose ? compassLabelFromYaw(headingDeg) : "--",
+  );
+</script>
+
+<div class="minimap-card fill round small-padding">
+  <div class="row compact-row small-text">
+    <strong class="max">現在地周辺ミニマップ</strong>
+    <span class={["chip tiny", surveyMode ? "primary" : "border"]}>
+      {surveyMode ? "調査中" : "待機"}
+    </span>
+  </div>
+
+  <svg
+    viewBox="0 0 180 120"
+    class="minimap-svg round"
+    role="img"
+    aria-label="現在地周辺ミニマップ"
+  >
+    <rect x="0" y="0" width="180" height="120" fill="#0f172a" />
+    <g stroke="#334155" stroke-width="1">
+      <line x1="0" y1="30" x2="180" y2="30" />
+      <line x1="0" y1="60" x2="180" y2="60" />
+      <line x1="0" y1="90" x2="180" y2="90" />
+      <line x1="45" y1="0" x2="45" y2="120" />
+      <line x1="90" y1="0" x2="90" y2="120" />
+      <line x1="135" y1="0" x2="135" y2="120" />
+    </g>
+    <circle
+      cx="90"
+      cy="60"
+      r="40"
+      fill="none"
+      stroke="#1e3a5f"
+      stroke-width="1.5"
+      stroke-dasharray="4 4"
+    />
+    <text x="90" y="14" text-anchor="middle" fill="#94a3b8" font-size="10"
+      >N</text
+    >
+
+    {#if latestPose}
+      <g transform={`translate(90 60) rotate(${headingDeg})`}>
+        <polygon points="0,-16 9,10 0,5 -9,10" fill="#38bdf8" />
+        <circle cx="0" cy="0" r="3.5" fill="#ffffff" />
+      </g>
+    {:else}
+      <text x="90" y="64" text-anchor="middle" fill="#94a3b8" font-size="11">
+        現在地未受信
+      </text>
+    {/if}
+  </svg>
+
+  <div class="small-text muted tabular">
+    {#if latestPose}
+      X:{latestPose.x.toFixed(1)} / Z:{latestPose.z.toFixed(1)} ({cardinal}
+      {headingDeg.toFixed(0)}°)
+    {:else}
+      OSC 受信で方位・位置を表示
+    {/if}
+  </div>
+</div>
+
+<style>
+  .compact-row {
+    align-items: center;
+    gap: 0.4rem;
+  }
+
+  .minimap-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.4rem;
+  }
+
+  .minimap-svg {
+    display: block;
+    inline-size: 100%;
+    max-block-size: 8.5rem;
+  }
+
+  .muted {
+    opacity: 0.78;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+</style>

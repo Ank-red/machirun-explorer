@@ -1,0 +1,210 @@
+<!-- ローカルループバック OSC Read-Only 受信設定カード -->
+<script lang="ts">
+  import type { OscConfig } from "../core/types.ts";
+
+  let {
+    oscConfig = $bindable(),
+    isOscListening = false,
+    isTogglingOsc = false,
+    hasPose = false,
+    oscStatusLabel = "OSC 停止中",
+    lastPoseTimeLabel = "未受信",
+    poseXLabel = "--",
+    poseYLabel = "--",
+    poseZLabel = "--",
+    poseRxLabel = "--",
+    poseRyLabel = "--",
+    poseRzLabel = "--",
+    ontoggleosc,
+    onapplyoscconfig,
+  }: {
+    oscConfig: OscConfig;
+    isOscListening: boolean;
+    isTogglingOsc: boolean;
+    hasPose: boolean;
+    oscStatusLabel: string;
+    lastPoseTimeLabel: string;
+    poseXLabel: string;
+    poseYLabel: string;
+    poseZLabel: string;
+    poseRxLabel: string;
+    poseRyLabel: string;
+    poseRzLabel: string;
+    ontoggleosc: (enabled: boolean) => void;
+    onapplyoscconfig: () => void;
+  } = $props();
+</script>
+
+<article class="border round padding">
+  <div class="row wrap card-header">
+    <h6 class="max no-margin section-heading">
+      <i>my_location</i>
+      <span>OSC 受信設定（Read-Only）</span>
+    </h6>
+    <span
+      class={[
+        "chip small",
+        isOscListening && hasPose && "primary",
+        isOscListening && !hasPose && "fill",
+        !isOscListening && "border",
+      ]}
+    >
+      {oscStatusLabel}
+    </span>
+    <label class="switch">
+      <input
+        id="osc-listening-toggle"
+        type="checkbox"
+        aria-label="OSC受信のON/OFF"
+        checked={isOscListening}
+        disabled={isTogglingOsc}
+        onchange={(e) => ontoggleosc(e.currentTarget.checked)}
+      />
+      <span></span>
+    </label>
+  </div>
+
+  <p class="small-text muted no-margin top-xs">
+    ループバック限定（<code>127.0.0.1</code> / <code>::1</code>）で
+    <code>/usercamera/Pose</code> を受信専用（Read-Only）で取得します。受信座標はメモリ上のみに保持され、PDF・JSON・Discord
+    テキストには記載されません。
+  </p>
+
+  <div class="pose-grid top-sm">
+    <div class="pose-cell fill round">
+      <span class="small-text muted">X</span>
+      <span class="pose-value bold">{poseXLabel}</span>
+    </div>
+    <div class="pose-cell fill round">
+      <span class="small-text muted">Y</span>
+      <span class="pose-value bold">{poseYLabel}</span>
+    </div>
+    <div class="pose-cell fill round">
+      <span class="small-text muted">Z</span>
+      <span class="pose-value bold">{poseZLabel}</span>
+    </div>
+    <div class="pose-cell fill round">
+      <span class="small-text muted">RX</span>
+      <span class="pose-value">{poseRxLabel}</span>
+    </div>
+    <div class="pose-cell fill round">
+      <span class="small-text muted">RY</span>
+      <span class="pose-value">{poseRyLabel}</span>
+    </div>
+    <div class="pose-cell fill round">
+      <span class="small-text muted">RZ</span>
+      <span class="pose-value">{poseRzLabel}</span>
+    </div>
+  </div>
+
+  <div class="row wrap small-text muted top-xs">
+    <span>受信ポート: <code>{oscConfig.host}:{oscConfig.recvPort}</code></span>
+    <span class="max"></span>
+    <span>最終受信: <code>{lastPoseTimeLabel}</code></span>
+  </div>
+
+  <details class="top-sm">
+    <summary class="small-text bold settings-summary">OSC 接続設定</summary>
+    <form
+      class="config-grid top-xs"
+      onsubmit={(e) => {
+        e.preventDefault();
+        onapplyoscconfig();
+      }}
+    >
+      <div class="field label border small no-margin">
+        <input
+          id="osc-host-input"
+          type="text"
+          bind:value={oscConfig.host}
+          disabled={isTogglingOsc}
+        />
+        <label for="osc-host-input">ホスト（127.0.0.1 / ::1）</label>
+      </div>
+
+      <div class="field label border small no-margin">
+        <input
+          id="osc-recv-port-input"
+          type="number"
+          min="1"
+          max="65535"
+          bind:value={oscConfig.recvPort}
+          disabled={isTogglingOsc}
+        />
+        <label for="osc-recv-port-input">受信ポート</label>
+      </div>
+
+      <button type="submit" class="border" disabled={isTogglingOsc}>
+        <i>check</i>
+        <span>適用</span>
+      </button>
+    </form>
+  </details>
+</article>
+
+<style>
+  .card-header {
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .config-grid {
+    align-items: center;
+    display: grid;
+    gap: 0.65rem;
+    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  }
+
+  .muted {
+    opacity: 0.78;
+  }
+
+  .pose-cell {
+    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    padding: 0.45rem 0.55rem;
+  }
+
+  .pose-grid {
+    display: grid;
+    gap: 0.45rem;
+    grid-template-columns: repeat(6, minmax(0, 1fr));
+  }
+
+  .pose-value {
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
+  }
+
+  .section-heading {
+    align-items: center;
+    display: inline-flex;
+    gap: 0.4rem;
+    min-width: 0;
+  }
+
+  .settings-summary {
+    cursor: pointer;
+    user-select: none;
+  }
+
+  .top-sm {
+    margin-top: 0.75rem;
+  }
+
+  .top-xs {
+    margin-top: 0.45rem;
+  }
+
+  @media (max-width: 640px) {
+    .config-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .pose-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+</style>

@@ -1,0 +1,67 @@
+{
+  "name": "machirun-explorer",
+  "appTitle": "Machirun Explorer",
+  "private": true,
+  "version": "1.0.0-pre.1",
+  "description": "VRChat 向け汎用現地調査報告書 PDF 作成・Discord テキスト出力・地図閲覧・簡略 VR オーバーレイアプリ",
+  "homepage": "https://machirun-explorer.ank.red/",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ank-red/machirun-explorer.git"
+  },
+  "bugs": {
+    "url": "https://github.com/Ank-red/machirun-explorer/issues"
+  },
+  "author": {
+    "name": "ANKRED",
+    "url": "https://ank.red",
+    "social": {
+      "x": "https://x.com/_ankred",
+      "misskey": "https://misskey.io/@Ankred"
+    }
+  },
+  "type": "module",
+  "license": "GPL-3.0-only",
+  "scripts": {
+    "dev": "bun --bun vite",
+    "build": "bun --bun vite build",
+    "build:site": "bun --bun vite build --config vite.site.config.ts",
+    "preview": "bun --bun vite preview",
+    "preview:site": "bun --bun vite preview --config vite.site.config.ts",
+    "tauri:build:local": "tauri build --bundles nsis --config \"{\\\"bundle\\\":{\\\"createUpdaterArtifacts\\\":false}}\"",
+    "check": "bun run check:svelte && bun check --no-script && bun fmt",
+    "check:svelte": "bun --bun svelte-check --tsconfig ./tsconfig.json",
+    "test": "bun test",
+    "changelog": "ank-changelog",
+    "release": "ank-release"
+  },
+  "toolkitDev": {
+    "release": {
+      "changelogFile": "README/CHANGELOG.md"
+    },
+    "releaseNotes": {
+      "intro": "Windows 向けおよび Linux 向けの Machirun Explorer リリースファイルです。"
+    }
+  },
+  "dependencies": {
+    "@ankred/toolkit-dev": "^1.3.0",
+    "@ankred/toolkit-machirun": "github:Ank-red/toolkit-machirun#prime",
+    "@ankred/toolkit-ui": "^1.1.0",
+    "@tauri-apps/api": "^2.13.0",
+    "@tauri-apps/plugin-opener": "^2.7.3",
+    "@tauri-apps/plugin-process": "^2.4.0",
+    "@tauri-apps/plugin-updater": "^2.14.1",
+    "beercss": "^5.0.3",
+    "material-dynamic-colors": "^1.2.0",
+    "svelte": "^5.62.0"
+  },
+  "devDependencies": {
+    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@tauri-apps/cli": "^2.13.1",
+    "@tsconfig/svelte": "^5.0.9",
+    "@types/bun": "^1.5.0",
+    "svelte-check": "^4.8.1",
+    "typescript": "^6.0.3",
+    "vite": "^8.4.4"
+  }
+}

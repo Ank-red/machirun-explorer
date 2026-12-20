@@ -1,0 +1,79 @@
+//! Machirun Explorer Tauri v2 バックエンドライブラリエントリ。
+
+mod commands;
+mod error;
+mod models;
+mod services;
+mod state;
+
+use state::AppState;
+use std::sync::atomic::Ordering;
+use tauri::{AppHandle, Manager, RunEvent};
+
+/// アプリ終了要求・更新再起動時にバックグラウンド稼働中の各サービスを安全に停止する
+pub(crate) fn shutdown_background_services(app: &AppHandle) {
+    let state = app.state::<AppState>();
+
+    state.survey_mode.store(false, Ordering::SeqCst);
+
+    if let Ok(mut watcher) = state.watcher.lock() {
+        watcher.set_monitoring(false);
+        watcher.stop_watching();
+    }
+
+    if let Ok(mut osc) = state.osc.lock()
+        && let Some(running) = osc.take_running()
+    {
+        running.signal_stop();
+    }
+
+    if let Ok(mut overlay) = state.vr_overlay.lock() {
+        let handle = overlay.take_handle();
+        drop(handle);
+    }
+}
+
+/// Tauri アプリケーションを初期化して起動する
+#[cfg_attr(mobile, tauri::mobile_entry_point)]
+pub fn run() {
+    tauri::Builder::default()
+        .plugin(tauri_plugin_opener::init())
+        .plugin(tauri_plugin_process::init())
+        .plugin(tauri_plugin_updater::Builder::new().build())
+        .manage(AppState::new())
+        .on_window_event(|window, event| {
+            if let tauri::WindowEvent::CloseRequested { .. } = event
+                && window.label() == "main"
+            {
+                shutdown_background_services(window.app_handle());
+            }
+        })
+        .invoke_handler(tauri::generate_handler![
+            commands::survey::get_default_paths,
+            commands::survey::open_directory,
+            commands::survey::get_survey_status,
+            commands::survey::set_survey_mode,
+            commands::survey::list_vrchat_photos,
+            commands::survey::get_photo_preview,
+            commands::survey::create_report,
+            commands::survey::list_local_reports,
+            commands::osc::start_osc,
+            commands::osc::stop_osc,
+            commands::osc::get_osc_status,
+            commands::vr_overlay::start_vr_overlay,
+            commands::vr_overlay::stop_vr_overlay,
+            commands::vr_overlay::get_vr_overlay_status,
+            commands::vr_overlay::update_vr_overlay_config,
+            commands::vr_overlay::render_vr_overlay_preview,
+            commands::vr_overlay::switch_vr_overlay_peer,
+            commands::updater::check_update_with_endpoint,
+            commands::updater::install_update_with_endpoint,
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application")
+        .run(|app_handle, event| {
+            if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {
+                shutdown_background_services(app_handle);
+            }
+        });
+}

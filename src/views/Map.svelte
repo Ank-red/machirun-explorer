@@ -46,7 +46,7 @@
   const searchResultRows = $derived(
     mapState.searchResults.map((item, idx) => ({
       item,
-      key: `${item.layerId}-${item.feature.id ?? idx}`,
+      key: `${item.layerId}-${item.feature.id ?? ""}-${idx}`,
       name: getSearchResultName(item),
       distText: formatDistanceLabel(item.distanceM),
     })),

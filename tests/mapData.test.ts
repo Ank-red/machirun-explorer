@@ -2,12 +2,19 @@
  * `@ankred/toolkit-machirun` 連携マップデータ・OSC 座標変換ヘルパーの単体テスト。
  */
 import { describe, expect, test } from "bun:test";
-import type { MapFeatureHit } from "@ankred/toolkit-machirun";
+import { PositionTracker } from "@ankred/toolkit-machirun";
+import type { MapFeatureHit, MapLayerSource } from "@ankred/toolkit-machirun";
 import {
   buildLocalRoadNetwork,
+  buildTransformKey,
   CLOUD_MAP_CATALOG_URL,
+  collectCategorySummaries,
   compassLabelFromYaw,
   DEFAULT_WORLD_TRANSFORM,
+  extractTransitLayers,
+  formatDistanceLabel,
+  formatSpeedLabel,
+  getSearchResultName,
   parseLocalGeoJsonLayer,
   poseToGeoCenter,
   poseToPositionSample,
@@ -156,5 +163,147 @@ describe("mapData helpers", () => {
         [],
       ),
     ).toBeNull();
+  });
+
+  test("カテゴリ集計・交通レイヤー抽出・表示整形ヘルパーが正しく動作する", () => {
+    const busStop = parseLocalGeoJsonLayer(
+      "bus-stops.geojson",
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "中央停留所" },
+            geometry: { type: "Point", coordinates: [0, 0] },
+          },
+        ],
+      }),
+      "bus-stop",
+    ).layer;
+    const hiddenBusStop: MapLayerSource = { ...busStop, visible: false };
+    const road = parseLocalGeoJsonLayer(
+      "roads.geojson",
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "本通り" },
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                [0, 0],
+                [0.001, 0],
+              ],
+            },
+          },
+        ],
+      }),
+      "road",
+    ).layer;
+
+    const summaries = collectCategorySummaries([road, hiddenBusStop]);
+    expect(summaries.map((item) => item.category)).toEqual([
+      "bus-stop",
+      "road",
+    ]);
+    expect(summaries[0]?.featureCount).toBe(1);
+
+    const transitLayers = extractTransitLayers([road, hiddenBusStop]);
+    expect(transitLayers.length).toBe(1);
+    expect(transitLayers[0]?.entry.category).toBe("bus-stop");
+
+    expect(formatSpeedLabel(undefined)).toBe("0.0 m/s");
+    expect(formatSpeedLabel(3.26)).toBe("3.3 m/s");
+    expect(formatDistanceLabel(420.4)).toBe("420 m");
+    expect(formatDistanceLabel(1250)).toBe("1.25 km");
+    expect(
+      getSearchResultName({
+        layerId: hiddenBusStop.entry.id,
+        layerName: hiddenBusStop.entry.name,
+        category: "bus-stop",
+        feature: hiddenBusStop.collection.features[0]!,
+        center: [0, 0],
+        score: 1000,
+      }),
+    ).toBe("中央停留所");
+    expect(buildTransformKey(DEFAULT_WORLD_TRANSFORM)).toContain("111320");
+  });
+
+  test("マルチモーダル経路探索および現在地座標出発が動作する", () => {
+    const roadLayer = parseLocalGeoJsonLayer(
+      "roads.geojson",
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "東西通り" },
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                [0, 0],
+                [0.001, 0],
+                [0.002, 0],
+              ],
+            },
+          },
+        ],
+      }),
+      "road",
+    ).layer;
+    const net = buildLocalRoadNetwork([roadLayer]);
+    const goalId = net.endpoints[net.endpoints.length - 1]!.id;
+
+    const drivingPlan = solveLocalRoute(
+      net.graph,
+      { x: 50, y: 0, z: 0 },
+      goalId,
+      { mode: "driving", coordinateTransform: DEFAULT_WORLD_TRANSFORM },
+    );
+    const walkingPlan = solveLocalRoute(
+      net.graph,
+      { x: 50, y: 0, z: 0 },
+      goalId,
+      { mode: "walking", coordinateTransform: DEFAULT_WORLD_TRANSFORM },
+    );
+    const transitPlan = solveLocalRoute(
+      net.graph,
+      { x: 50, y: 0, z: 0 },
+      goalId,
+      {
+        mode: "transit",
+        transitLayers: [],
+        coordinateTransform: DEFAULT_WORLD_TRANSFORM,
+      },
+    );
+
+    expect(drivingPlan).not.toBeNull();
+    expect(walkingPlan).not.toBeNull();
+    expect(transitPlan).not.toBeNull();
+    expect(walkingPlan!.estimatedDurationSec!).toBeGreaterThan(
+      drivingPlan!.estimatedDurationSec!,
+    );
+  });
+
+  test("PositionTracker が coordinateTransform 付きで自動方位補正を行う", () => {
+    const tracker = new PositionTracker({
+      coordinateTransform: DEFAULT_WORLD_TRANSFORM,
+    });
+    const baseMs = 1_700_000_000_000;
+    let last = tracker.pushSample(
+      poseToPositionSample({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }, baseMs)!,
+    );
+    for (let i = 1; i <= 5; i += 1) {
+      last = tracker.pushSample(
+        poseToPositionSample(
+          { x: i * 2, y: 0, z: 0, rx: 0, ry: 0, rz: 0 },
+          baseMs + i * 1000,
+        )!,
+      );
+    }
+    expect(last.headingCalibrated).toBe(true);
+    expect(last.speedMps).toBeGreaterThan(0);
+    expect(last.yawDeg).toBeCloseTo(90, 0);
   });
 });

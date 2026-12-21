@@ -2,6 +2,7 @@
 <script lang="ts">
   import { VrOverlayService } from "../core/vrOverlay.ts";
   import SettingsVrMinimapPreview from "./SettingsVrMinimapPreview.svelte";
+  import type { PositionSnapshot } from "@ankred/toolkit-machirun";
   import type {
     CoexistenceMode,
     MountPreset,
@@ -47,6 +48,7 @@
     status,
     previewDataUrl = "",
     latestPose = null,
+    positionSnapshot = null,
     surveyMode = false,
     isBusy = false,
     isRenderingPreview = false,
@@ -69,6 +71,7 @@
     status: VrOverlayStatus;
     previewDataUrl: string;
     latestPose: Pose | null;
+    positionSnapshot?: PositionSnapshot | null;
     surveyMode: boolean;
     isBusy: boolean;
     isRenderingPreview: boolean;
@@ -158,7 +161,7 @@
         </button>
       </div>
 
-      <SettingsVrMinimapPreview {latestPose} {surveyMode} />
+      <SettingsVrMinimapPreview {latestPose} {positionSnapshot} {surveyMode} />
 
       {#if status.peers.length >= 2}
         <div class="peers-box fill round small-padding">

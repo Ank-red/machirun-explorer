@@ -1,27 +1,42 @@
 <!-- 現在地周辺ミニマップ 2D プレビュー（VR オーバーレイ設定欄補助表示） -->
 <script lang="ts">
-  import { compassLabelFromYaw } from "../core/mapData.ts";
+  import { compassLabelFromYaw, formatSpeedLabel } from "../core/mapData.ts";
+  import type { PositionSnapshot } from "@ankred/toolkit-machirun";
   import type { Pose } from "../core/types.ts";
 
   let {
     latestPose = null,
+    positionSnapshot = null,
     surveyMode = false,
   }: {
     latestPose: Pose | null;
+    positionSnapshot?: PositionSnapshot | null;
     surveyMode: boolean;
   } = $props();
 
-  const headingDeg = $derived(
-    latestPose ? ((latestPose.ry % 360) + 360) % 360 : 0,
+  const hasPosition = $derived(
+    positionSnapshot !== null || latestPose !== null,
   );
+  const posX = $derived(positionSnapshot?.x ?? latestPose?.x ?? 0);
+  const posZ = $derived(positionSnapshot?.z ?? latestPose?.z ?? 0);
+  const headingDeg = $derived.by(() => {
+    const raw = positionSnapshot?.yawDeg ?? latestPose?.ry;
+    if (raw === undefined || !Number.isFinite(raw)) return 0;
+    return ((raw % 360) + 360) % 360;
+  });
   const cardinal = $derived(
-    latestPose ? compassLabelFromYaw(headingDeg) : "--",
+    hasPosition ? compassLabelFromYaw(headingDeg) : "--",
   );
+  const isCalibrated = $derived(positionSnapshot?.headingCalibrated ?? false);
+  const speedLabel = $derived(formatSpeedLabel(positionSnapshot?.speedMps));
 </script>
 
 <div class="minimap-card fill round small-padding">
   <div class="row compact-row small-text">
     <strong class="max">現在地周辺ミニマップ</strong>
+    {#if isCalibrated}
+      <span class="chip tiny secondary">自動補正済</span>
+    {/if}
     <span class={["chip tiny", surveyMode ? "primary" : "border"]}>
       {surveyMode ? "調査中" : "待機"}
     </span>
@@ -55,7 +70,7 @@
       >N</text
     >
 
-    {#if latestPose}
+    {#if hasPosition}
       <g transform={`translate(90 60) rotate(${headingDeg})`}>
         <polygon points="0,-16 9,10 0,5 -9,10" fill="#38bdf8" />
         <circle cx="0" cy="0" r="3.5" fill="#ffffff" />
@@ -67,12 +82,15 @@
     {/if}
   </svg>
 
-  <div class="small-text muted tabular">
-    {#if latestPose}
-      X:{latestPose.x.toFixed(1)} / Z:{latestPose.z.toFixed(1)} ({cardinal}
-      {headingDeg.toFixed(0)}°)
+  <div class="small-text muted tabular metrics-row">
+    {#if hasPosition}
+      <span>
+        X:{posX.toFixed(1)} / Z:{posZ.toFixed(1)} ({cardinal}
+        {headingDeg.toFixed(0)}°)
+      </span>
+      <span>速度: {speedLabel}</span>
     {:else}
-      OSC 受信で方位・位置を表示
+      <span>OSC 受信で方位・位置・速度を表示</span>
     {/if}
   </div>
 </div>
@@ -80,7 +98,14 @@
 <style>
   .compact-row {
     align-items: center;
-    gap: 0.4rem;
+    gap: 0.35rem;
+  }
+
+  .metrics-row {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.2rem 0.65rem;
+    justify-content: space-between;
   }
 
   .minimap-card {

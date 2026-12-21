@@ -52,7 +52,11 @@
   });
 
   $effect(() => {
-    mapState.syncOscCenter(report.latestPose);
+    mapState.pushPose(report.latestPose, report.lastPoseReceivedAt);
+  });
+
+  $effect(() => {
+    vrOverlay.updatePositionSnapshot(mapState.positionSnapshot);
   });
 
   $effect(() => {
@@ -230,6 +234,7 @@
         isTogglingOsc={report.isTogglingOsc}
         hasPose={report.hasPose}
         latestPose={report.latestPose}
+        positionSnapshot={vrOverlay.positionSnapshot}
         surveyMode={report.surveyMode}
         oscStatusLabel={report.oscStatusLabel}
         lastPoseTimeLabel={report.lastPoseTimeLabel}

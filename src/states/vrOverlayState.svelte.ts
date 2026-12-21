@@ -1,6 +1,7 @@
 /**
  * 簡略 VR オーバーレイ状態・設定同期・ライブプレビュー管理クラス。
  */
+import type { PositionSnapshot } from "@ankred/toolkit-machirun";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { IS_TAURI } from "../core/platform.ts";
 import { ReportService } from "../core/report.ts";
@@ -50,6 +51,9 @@ export class VrOverlayState {
   /** 診断ログ出力先パス入力文字列 */
   diagnosticsLogPathInput = $state<string>("");
 
+  /** `PositionTracker` で自動方位補正・速度平滑化済みの現在地スナップショット */
+  positionSnapshot = $state<PositionSnapshot | null>(null);
+
   private readonly deps: VrOverlayStateDeps;
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -61,6 +65,12 @@ export class VrOverlayState {
   readonly statusBadgeLabel: string;
   /** 外部競合が存在するか */
   readonly hasExternalConflicts: boolean;
+  /** 自動方位補正後の進行方位角（度、未確定時は `null`） */
+  readonly headingDeg: number | null;
+  /** 平滑化済みの移動速度（メートル/秒） */
+  readonly speedMps: number;
+  /** 自動方位補正が確立済みかどうか */
+  readonly headingCalibrated: boolean;
 
   constructor(deps: VrOverlayStateDeps) {
     this.deps = deps;
@@ -71,11 +81,21 @@ export class VrOverlayState {
     this.hasExternalConflicts = $derived(
       this.status.externalConflicts.length > 0,
     );
+    this.headingDeg = $derived(this.positionSnapshot?.yawDeg ?? null);
+    this.speedMps = $derived(this.positionSnapshot?.speedMps ?? 0);
+    this.headingCalibrated = $derived(
+      this.positionSnapshot?.headingCalibrated ?? false,
+    );
     this.statusBadgeLabel = $derived.by(() => {
       if (!this.status.running) return "停止中";
       if (!this.status.steamvrConnected) return "SteamVR 接続待ち";
       return this.status.visible ? "VR 表示中" : "待機中";
     });
+  }
+
+  /** 自動方位補正・速度平滑化済みの現在地スナップショットを反映する */
+  updatePositionSnapshot(snapshot: PositionSnapshot | null): void {
+    this.positionSnapshot = snapshot;
   }
 
   /** 初期ステータス同期および Tauri イベント購読を開始する */

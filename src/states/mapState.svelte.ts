@@ -1,32 +1,64 @@
 /**
  * `@ankred/toolkit-machirun` 統合地図タブの状態管理クラス。
  */
-import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
-import type {
-  GeoPoint,
-  MapBackgroundConfig,
-  MapFeatureHit,
-  MapLayerSource,
-  PositionSample,
-  RoadGraph,
-  RouteEndpointOption,
-  RouteGuidanceStep,
-  RoutePlan,
-  WorldCoordinateTransform,
-} from "@ankred/toolkit-machirun";
+
+// ─── ① 外部・標準モジュール import ───────────────────────────
+
 import {
+  PositionTracker,
+  searchMapFeatures,
+  worldToGeo,
+} from "@ankred/toolkit-machirun";
+import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
+import {
+  buildTransformKey,
   CLOUD_MAP_CATALOG_URL,
+  collectCategorySummaries,
+  CURRENT_POSITION_ENDPOINT_ID,
   DEFAULT_MAP_CENTER,
   DEFAULT_WORLD_TRANSFORM,
+  extractTransitLayers,
   poseToGeoCenter,
   poseToPositionSample,
   resolveRouteEndpointFromHit,
   solveLocalRoute,
+  TRAVEL_MODE_LABELS,
 } from "../core/mapData.ts";
+
+// ─── ② 型インポート ─────────────────────────────────────────
+
+import type {
+  GeoPoint,
+  GeoPosition,
+  MapBackgroundConfig,
+  MapFeatureHit,
+  MapLayerCategory,
+  MapLayerSource,
+  MapOrientationMode,
+  MapSearchResult,
+  PositionSample,
+  PositionSnapshot,
+  RoadGraph,
+  RouteEndpointOption,
+  RouteGuidanceStep,
+  RoutePlan,
+  TravelMode,
+  WorldCoordinateTransform,
+  WorldPoint,
+} from "@ankred/toolkit-machirun";
+import type { MapCategorySummary } from "../core/mapData.ts";
 import type { Pose } from "../core/types.ts";
 
+// ─── ③ 定数 ─────────────────────────────────────────────────
+
+/** 検索結果の最大表示・ハイライト件数 */
+const MAX_SEARCH_RESULTS = 30;
+
+// ─── ⑤ 公開クラス ───────────────────────────────────────────
+
 /**
- * クラウド地図の自動読込・レイヤー表示切替・経路探索・現在地追従を担う状態クラス
+ * クラウド地図の自動読込・検索・カテゴリフィルタ・Heading-Up・マルチモーダル経路探索・
+ * 自動方位補正付き位置追跡を担う状態クラス
  */
 export class MapState {
   /** 読み込み済みの地図レイヤー一覧 */
@@ -35,14 +67,29 @@ export class MapState {
   /** 背景レイヤー設定 */
   background = $state<MapBackgroundConfig>({ kind: "none" });
 
-  /** レイヤー検索クエリ */
+  /** Google マップ型検索バーのクエリ */
   searchQuery = $state<string>("");
+
+  /** 折りたたみ詳細レイヤーパネル内の検索クエリ */
+  layerSearchQuery = $state<string>("");
+
+  /** 選択中の検索カテゴリチップ一覧（空配列時は全カテゴリ対象） */
+  selectedCategories = $state<MapLayerCategory[]>([]);
 
   /** 現在の地図中心地理座標 */
   center = $state<GeoPoint>({ ...DEFAULT_MAP_CENTER });
 
   /** 現在のズームレベル */
   zoom = $state<number>(15);
+
+  /** 地図の時計回り回転角（度、0 = North-Up） */
+  bearingDeg = $state<number>(0);
+
+  /** 地図の回転追従モード（`north-up` / `heading-up`） */
+  orientationMode = $state<MapOrientationMode>("north-up");
+
+  /** 現在地へ地図中心を追従するかどうか */
+  followPosition = $state<boolean>(false);
 
   /** ワールド座標⇔地理座標変換パラメータ */
   coordinateTransform = $state<WorldCoordinateTransform>({
@@ -52,11 +99,14 @@ export class MapState {
   /** 選択中の地物ヒット情報 */
   selectedHit = $state<MapFeatureHit | null>(null);
 
-  /** 経路探索用の出発ノード ID */
+  /** 経路探索用の出発ノード ID（または `CURRENT_POSITION_ENDPOINT_ID`） */
   routeStartId = $state<string>("");
 
-  /** 経路探索用の目的ノード ID */
+  /** 経路探索用の目的ノード ID（または `CURRENT_POSITION_ENDPOINT_ID`） */
   routeGoalId = $state<string>("");
+
+  /** 選択中の移動手段（`driving` / `transit` / `walking`） */
+  travelMode = $state<TravelMode>("driving");
 
   /** 探索済み経路計画 */
   routePlan = $state<RoutePlan | null>(null);
@@ -67,8 +117,8 @@ export class MapState {
   /** 経路探索の候補端点一覧 */
   routeEndpoints = $state<RouteEndpointOption[]>([]);
 
-  /** 現在地を受信した際に地図中心を追従するかどうか */
-  followOscPosition = $state<boolean>(false);
+  /** 自動方位補正・平滑化済みの現在地スナップショット */
+  positionSnapshot = $state<PositionSnapshot | null>(null);
 
   /** クラウド地図を読み込み中かどうか */
   isLoading = $state<boolean>(false);
@@ -82,28 +132,163 @@ export class MapState {
   /** 読み込み完了・操作直後の案内メッセージ */
   noticeMessage = $state<string>("");
 
-  /** 最新の VRChat 座標を変換した位置サンプル */
+  /** 実データに存在するカテゴリチップ集計一覧 */
+  readonly availableCategories: MapCategorySummary[];
+
+  /** 検索クエリ・選択カテゴリに基づく横断検索結果（未指定時は空） */
+  readonly searchResults: MapSearchResult[];
+
+  /** 親レイヤー非表示時でも強調表示する検索結果一覧 */
+  readonly highlightedFeatures: MapSearchResult[];
+
+  /** 検索またはカテゴリ絞り込みが有効かどうか */
+  readonly hasActiveSearch: boolean;
+
+  /** 有効な現在地スナップショットを保持しているかどうか */
+  readonly hasCurrentPosition: boolean;
+
+  private positionTracker: PositionTracker;
+  private trackerTransformKey: string;
+  private lastTrackedPoseKey = "";
+  private lastPoseInput: { pose: Pose; receivedAtIso?: string | null } | null =
+    null;
+
+  constructor() {
+    this.trackerTransformKey = buildTransformKey(DEFAULT_WORLD_TRANSFORM);
+    this.positionTracker = new PositionTracker({
+      coordinateTransform: DEFAULT_WORLD_TRANSFORM,
+    });
+
+    this.availableCategories = $derived(collectCategorySummaries(this.layers));
+    this.hasActiveSearch = $derived(
+      this.searchQuery.trim().length > 0 || this.selectedCategories.length > 0,
+    );
+    this.hasCurrentPosition = $derived(this.positionSnapshot !== null);
+
+    this.searchResults = $derived.by(() => {
+      if (!this.hasActiveSearch) return [];
+      const transform = $state.snapshot(this.coordinateTransform);
+      const snap = this.positionSnapshot;
+      const referenceGeo = snap
+        ? worldToGeo({ x: snap.x, y: snap.y, z: snap.z }, transform)
+        : this.center;
+      const referencePoint: GeoPosition = [referenceGeo.lon, referenceGeo.lat];
+
+      return searchMapFeatures($state.snapshot(this.layers), {
+        query: this.searchQuery,
+        categories: $state.snapshot(this.selectedCategories),
+        referencePoint,
+        limit: MAX_SEARCH_RESULTS,
+      });
+    });
+
+    this.highlightedFeatures = $derived(this.searchResults);
+  }
+
+  /** OSC 生座標を変換した位置サンプルを返す */
   toPositionSample(pose: Pose | null): PositionSample | null {
     return poseToPositionSample(pose);
   }
 
-  /** 現在地追従が有効な場合に現在地へ中心を寄せる */
-  syncOscCenter(pose: Pose | null): void {
-    if (!this.followOscPosition || !pose) return;
-    this.center = poseToGeoCenter(
-      pose,
-      $state.snapshot(this.coordinateTransform),
-    );
+  /**
+   * 最新の VRChat OSC 座標を `PositionTracker` へ投入し、
+   * 自動方位補正・速度平滑化済みスナップショットを更新する
+   * @param pose OSC 座標・姿勢（未取得時は `null`）
+   * @param receivedAtIso 受信日時 ISO-8601 文字列
+   */
+  pushPose(
+    pose: Pose | null,
+    receivedAtIso?: string | null,
+  ): PositionSnapshot | null {
+    if (!pose) {
+      this.lastPoseInput = null;
+      this.resetPositionTracking();
+      return null;
+    }
+
+    this.lastPoseInput = { pose, receivedAtIso };
+    const parsedTime = receivedAtIso ? Date.parse(receivedAtIso) : Number.NaN;
+    const timestampMs = Number.isFinite(parsedTime) ? parsedTime : Date.now();
+    const poseKey = `${timestampMs}:${pose.x}:${pose.y}:${pose.z}:${pose.ry}`;
+    if (poseKey === this.lastTrackedPoseKey && this.positionSnapshot) {
+      return this.positionSnapshot;
+    }
+
+    const sample = poseToPositionSample(pose, timestampMs);
+    if (!sample) return this.positionSnapshot;
+
+    this.ensurePositionTracker($state.snapshot(this.coordinateTransform));
+    const snapshot = this.positionTracker.pushSample(sample);
+    this.lastTrackedPoseKey = poseKey;
+    this.positionSnapshot = snapshot;
+    return snapshot;
   }
 
-  /** 現在地へ地図中心を即座に移動する */
+  /** 位置追跡履歴と自動方位補正バイアスを初期化する */
+  resetPositionTracking(): void {
+    this.positionTracker.reset();
+    this.lastTrackedPoseKey = "";
+    this.positionSnapshot = null;
+  }
+
+  /** 現在地へ地図中心を即座に移動し、追従を有効化する */
   centerOnPose(pose: Pose | null): void {
+    const snap = this.positionSnapshot;
+    if (snap) {
+      this.center = worldToGeo(
+        { x: snap.x, y: snap.y, z: snap.z },
+        $state.snapshot(this.coordinateTransform),
+      );
+      this.followPosition = true;
+      this.noticeMessage = "現在地へ移動しました";
+      return;
+    }
     if (!pose) return;
     this.center = poseToGeoCenter(
       pose,
       $state.snapshot(this.coordinateTransform),
     );
+    this.followPosition = true;
     this.noticeMessage = "現在地へ移動しました";
+  }
+
+  /** 地図の向き追従モードを切り替える（`north-up` / `heading-up`） */
+  toggleOrientationMode(): void {
+    this.orientationMode =
+      this.orientationMode === "north-up" ? "heading-up" : "north-up";
+    if (this.orientationMode === "north-up") {
+      this.bearingDeg = 0;
+    }
+  }
+
+  /** 検索カテゴリチップの選択状態をトグルする */
+  toggleCategory(category: MapLayerCategory): void {
+    if (this.selectedCategories.includes(category)) {
+      this.selectedCategories = this.selectedCategories.filter(
+        (item) => item !== category,
+      );
+    } else {
+      this.selectedCategories = [...this.selectedCategories, category];
+    }
+  }
+
+  /** 検索クエリと選択カテゴリをクリアする */
+  clearSearch(): void {
+    this.searchQuery = "";
+    this.selectedCategories = [];
+  }
+
+  /** 検索結果を選択し、地図中心を該当施設へ移動する */
+  selectSearchResult(result: MapSearchResult): void {
+    this.selectedHit = {
+      layerId: result.layerId,
+      feature: result.feature,
+      distancePx: 0,
+      geometryType: result.feature.geometry.type,
+    };
+    this.followPosition = false;
+    this.center = { lon: result.center[0], lat: result.center[1] };
+    this.zoom = Math.max(this.zoom, 16);
   }
 
   /** クラウド配信中の最新地図データを一括取得して反映する */
@@ -121,19 +306,37 @@ export class MapState {
       this.coordinateTransform = { ...bundle.coordinateTransform };
       this.roadGraph = bundle.roadGraph;
       this.routeEndpoints = [...bundle.routeEndpoints];
+      this.followPosition = false;
       this.center = { ...bundle.center };
       this.zoom = bundle.zoom;
       this.background = { kind: "none" };
       this.selectedHit = null;
       this.routePlan = null;
 
+      this.ensurePositionTracker(bundle.coordinateTransform);
+      if (this.lastPoseInput) {
+        this.lastTrackedPoseKey = "";
+        this.pushPose(
+          this.lastPoseInput.pose,
+          this.lastPoseInput.receivedAtIso,
+        );
+      }
+
       const validNodeIds = new Set(
         bundle.roadGraph.nodes.map((node) => node.id),
       );
-      if (this.routeStartId && !validNodeIds.has(this.routeStartId)) {
+      if (
+        this.routeStartId &&
+        this.routeStartId !== CURRENT_POSITION_ENDPOINT_ID &&
+        !validNodeIds.has(this.routeStartId)
+      ) {
         this.routeStartId = "";
       }
-      if (this.routeGoalId && !validNodeIds.has(this.routeGoalId)) {
+      if (
+        this.routeGoalId &&
+        this.routeGoalId !== CURRENT_POSITION_ENDPOINT_ID &&
+        !validNodeIds.has(this.routeGoalId)
+      ) {
         this.routeGoalId = "";
       }
 
@@ -152,7 +355,7 @@ export class MapState {
     }
   }
 
-  /** レイヤー表示状態を切り替える（道路ネットワークとスポット候補は維持する） */
+  /** レイヤー表示状態を切り替える */
   toggleLayer(layerId: string, visible: boolean): void {
     this.layers = this.layers.map((layer) =>
       layer.entry.id === layerId ? { ...layer, visible } : layer,
@@ -169,8 +372,25 @@ export class MapState {
     this.assignRouteEndpointFromHit(hit, "goal");
   }
 
-  /** 道路グラフ上で 2 点間の経路を探索する */
-  findRoute(startId: string, goalId: string): void {
+  /** 移動手段を切り替え、両端点が指定済みであれば即座に再探索する */
+  changeTravelMode(mode: TravelMode): void {
+    this.travelMode = mode;
+    if (
+      this.routeStartId &&
+      this.routeGoalId &&
+      this.routeStartId !== this.routeGoalId
+    ) {
+      this.findRoute(this.routeStartId, this.routeGoalId, mode);
+    }
+  }
+
+  /**
+   * 道路・公共交通ネットワーク上で 2 点間の経路を探索する
+   * @param startId 出発地ノード ID または `CURRENT_POSITION_ENDPOINT_ID`
+   * @param goalId 目的地ノード ID または `CURRENT_POSITION_ENDPOINT_ID`
+   * @param modeOverride 移動手段の上書き指定（省略時は `this.travelMode`）
+   */
+  findRoute(startId: string, goalId: string, modeOverride?: TravelMode): void {
     this.errorMessage = "";
     this.noticeMessage = "";
     if (!startId || !goalId) {
@@ -182,10 +402,37 @@ export class MapState {
       this.errorMessage = "出発地と目的地には別の地点を指定してください";
       return;
     }
-    const plan = solveLocalRoute(this.roadGraph, startId, goalId);
+
+    const startTarget = this.resolveRouteTarget(startId);
+    const goalTarget = this.resolveRouteTarget(goalId);
+    if (!startTarget || !goalTarget) {
+      this.routePlan = null;
+      this.errorMessage =
+        "現在地が未取得のため、現在地を使った経路検索ができません";
+      return;
+    }
+
+    const mode = modeOverride ?? this.travelMode;
+    const transitLayers = extractTransitLayers($state.snapshot(this.layers));
+    const transform = $state.snapshot(this.coordinateTransform);
+    const plan = solveLocalRoute(
+      $state.snapshot(this.roadGraph),
+      startTarget,
+      goalTarget,
+      {
+        mode,
+        startYawDeg:
+          startId === CURRENT_POSITION_ENDPOINT_ID
+            ? this.positionSnapshot?.yawDeg
+            : undefined,
+        transitLayers,
+        coordinateTransform: transform,
+      },
+    );
+
     if (!plan) {
       this.routePlan = null;
-      this.errorMessage = "指定された 2 点間の経路が見つかりませんでした";
+      this.errorMessage = `指定された 2 点間の${TRAVEL_MODE_LABELS[mode]}経路が見つかりませんでした`;
       return;
     }
     this.routePlan = plan;
@@ -198,6 +445,7 @@ export class MapState {
 
   /** 案内ステップ位置へ地図中心を移動する */
   focusStep(step: RouteGuidanceStep): void {
+    this.followPosition = false;
     this.center = poseToGeoCenter(
       {
         x: step.point.x,
@@ -209,6 +457,23 @@ export class MapState {
       },
       $state.snapshot(this.coordinateTransform),
     );
+  }
+
+  private ensurePositionTracker(transform: WorldCoordinateTransform): void {
+    const nextKey = buildTransformKey(transform);
+    if (nextKey === this.trackerTransformKey) return;
+    this.trackerTransformKey = nextKey;
+    this.positionTracker = new PositionTracker({
+      coordinateTransform: transform,
+    });
+    this.lastTrackedPoseKey = "";
+  }
+
+  private resolveRouteTarget(id: string): string | WorldPoint | null {
+    if (id !== CURRENT_POSITION_ENDPOINT_ID) return id;
+    const snap = this.positionSnapshot;
+    if (!snap) return null;
+    return { x: snap.x, y: snap.y, z: snap.z };
   }
 
   private assignRouteEndpointFromHit(

@@ -52,7 +52,11 @@
   });
 
   $effect(() => {
-    mapState.syncOscCenter(report.latestPose);
+    mapState.pushPose(report.latestPose, report.lastPoseReceivedAt);
+  });
+
+  $effect(() => {
+    vrOverlay.updatePositionSnapshot(mapState.positionSnapshot);
   });
 
   $effect(() => {
@@ -71,6 +75,7 @@
     const cleanupWin = win.mount();
     const cleanupReport = report.mount();
     const cleanupVrOverlay = vrOverlay.mount();
+    void mapState.loadCloudMap();
     if (IS_TAURI) {
       updater.checkOnStartup();
     }
@@ -229,6 +234,7 @@
         isTogglingOsc={report.isTogglingOsc}
         hasPose={report.hasPose}
         latestPose={report.latestPose}
+        positionSnapshot={vrOverlay.positionSnapshot}
         surveyMode={report.surveyMode}
         oscStatusLabel={report.oscStatusLabel}
         lastPoseTimeLabel={report.lastPoseTimeLabel}

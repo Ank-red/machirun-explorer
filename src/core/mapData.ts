@@ -1,28 +1,50 @@
 /**
- * `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換ヘルパー。
+ * `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。
  */
+
+// ─── ① 外部・標準モジュール import ───────────────────────────
 
 import {
   buildRoadGraphFromGeoJson,
   computeGeoBoundsFromFeatures,
   findRoute,
+  isMapLayerCategory,
   MAP_CATEGORY_SPECS,
   parseSafeGeoJson,
+  resolveCategorySpec,
+  resolveFeatureNearestRoadNodeId,
   worldToGeo,
 } from "@ankred/toolkit-machirun";
+
+// ─── ② 型インポート ─────────────────────────────────────────
+
 import type {
+  CategoryVisualSpec,
   GeoBounds,
   GeoPoint,
   MapFeature,
+  MapFeatureHit,
   MapLayerCategory,
   MapLayerSource,
+  MapSearchResult,
   PositionSample,
   RoadGraph,
   RouteEndpointOption,
   RoutePlan,
+  TravelMode,
   WorldCoordinateTransform,
+  WorldPoint,
 } from "@ankred/toolkit-machirun";
 import type { Pose } from "./types.ts";
+
+// ─── ③ 定数 ─────────────────────────────────────────────────
+
+/** クラウド配信される地図カタログ JSON の既定 URL */
+export const CLOUD_MAP_CATALOG_URL =
+  "https://maps.machirun.ank.red/catalog.json";
+
+/** 経路探索で「現在地」を選択肢として扱う際の予約 ID */
+export const CURRENT_POSITION_ENDPOINT_ID = "__current_position__";
 
 /** ワールド座標から地理座標へ投影するための既定パラメータ（1m ≈ 1/111320度） */
 export const DEFAULT_WORLD_TRANSFORM: WorldCoordinateTransform = {
@@ -40,6 +62,34 @@ export const DEFAULT_WORLD_TRANSFORM: WorldCoordinateTransform = {
 /** 初期表示の地図中心座標 */
 export const DEFAULT_MAP_CENTER: GeoPoint = { lon: 0, lat: 0 };
 
+/** Google マップ型カテゴリチップの表示優先順 */
+export const MAP_CATEGORY_CHIP_ORDER: readonly MapLayerCategory[] = [
+  "bus-stop",
+  "public",
+  "tourism",
+  "shop",
+  "landmark",
+  "building",
+  "bus-route",
+  "road",
+  "custom",
+];
+
+/** 公共交通ルート探索で利用するカテゴリ集合 */
+const TRANSIT_LAYER_CATEGORIES = new Set<MapLayerCategory>([
+  "bus-route",
+  "bus-stop",
+]);
+
+/** 移動手段の日本語ラベル定義 */
+export const TRAVEL_MODE_LABELS: Record<TravelMode, string> = {
+  driving: "自動車",
+  transit: "交通機関",
+  walking: "徒歩",
+};
+
+// ─── ④ 型定義 ───────────────────────────────────────────────
+
 /** 道路グラフ構築時の結果型 */
 export interface ParsedLocalGeoJsonResult {
   /** 検証・構築された単一レイヤー */
@@ -47,6 +97,42 @@ export interface ParsedLocalGeoJsonResult {
   /** 地物群から計算された境界矩形（地物が空の場合は `null`） */
   readonly bounds: GeoBounds | null;
 }
+
+/** 地物ヒットから経路探索の端点候補を解決した結果型 */
+export interface ResolvedHitRouteEndpoint {
+  /** 出発地または目的地に設定する候補端点 */
+  readonly endpoint: RouteEndpointOption;
+  /** 必要に応じて追加反映した後の候補一覧 */
+  readonly nextEndpoints: RouteEndpointOption[];
+  /** 既存候補に未登録で新規追加したかどうか */
+  readonly added: boolean;
+}
+
+/** 経路探索実行オプション */
+export interface LocalRouteOptions {
+  /** 移動手段（既定: `"driving"`） */
+  readonly mode?: TravelMode;
+  /** 出発時の進行方位角（度、0〜360、省略可） */
+  readonly startYawDeg?: number;
+  /** 交通機関探索時に使用する路線・停留所レイヤー群 */
+  readonly transitLayers?: readonly MapLayerSource[];
+  /** 公共交通レイヤーのワールド⇔地理座標変換パラメータ */
+  readonly coordinateTransform?: WorldCoordinateTransform;
+  /** 平均移動速度の上書き値（メートル/秒、省略時は手段別の既定値を使用） */
+  readonly averageSpeedMps?: number;
+}
+
+/** カテゴリチップ表示用の集計情報 */
+export interface MapCategorySummary {
+  /** カテゴリ識別子 */
+  readonly category: MapLayerCategory;
+  /** カテゴリ描画仕様（日本語ラベル・アイコン・既定色） */
+  readonly spec: CategoryVisualSpec;
+  /** 該当カテゴリに含まれる総地物数 */
+  readonly featureCount: number;
+}
+
+// ─── ⑤ 公開関数 ─────────────────────────────────────────────
 
 /**
  * ローカル選択された GeoJSON ファイル文字列を安全に検証し、表示用レイヤーへ変換する
@@ -83,6 +169,7 @@ export function parseLocalGeoJsonLayer(
 /**
  * 読み込み済みレイヤー群から道路グラフを構築し、経路探索用の候補一覧を返す
  * @param layers 現在読み込まれている地図レイヤー配列
+ * @param coordinateTransform ワールド⇔地理座標変換パラメータ
  */
 export function buildLocalRoadNetwork(
   layers: readonly MapLayerSource[],
@@ -126,18 +213,126 @@ export function buildLocalRoadNetwork(
 }
 
 /**
- * 道路グラフ上で 2 点間の経路を探索する
+ * 読み込み済みレイヤーから公共交通探索用の路線・停留所レイヤーを抽出する（非表示含む）
+ * @param layers 読み込み済みレイヤー一覧
+ */
+export function extractTransitLayers(
+  layers: readonly MapLayerSource[],
+): MapLayerSource[] {
+  return layers.filter((layer) =>
+    TRANSIT_LAYER_CATEGORIES.has(layer.entry.category),
+  );
+}
+
+/**
+ * 読み込み済みレイヤー群からカテゴリ別の地物数を集計し、チップ表示順で返す
+ * @param layers 読み込み済みレイヤー一覧
+ */
+export function collectCategorySummaries(
+  layers: readonly MapLayerSource[],
+): MapCategorySummary[] {
+  const counts = new Map<MapLayerCategory, number>();
+  for (const layer of layers) {
+    for (const feature of layer.collection.features) {
+      const cat = isMapLayerCategory(feature.properties.category)
+        ? feature.properties.category
+        : resolveCategorySpec(layer.entry.category).category;
+      counts.set(cat, (counts.get(cat) ?? 0) + 1);
+    }
+  }
+  return MAP_CATEGORY_CHIP_ORDER.filter(
+    (category) => (counts.get(category) ?? 0) > 0,
+  ).map((category) => ({
+    category,
+    spec: MAP_CATEGORY_SPECS[category],
+    featureCount: counts.get(category) ?? 0,
+  }));
+}
+
+/**
+ * 選択した地物の最寄り道路ノード ID を解決し、候補一覧に未登録であれば追加した一覧を返す
+ * @param hit 選択された地物ヒット情報
+ * @param layers 現在読み込まれている地図レイヤー一覧
+ * @param roadGraph 探索対象の道路グラフ
+ * @param coordinateTransform 座標変換パラメータ
+ * @param existingEndpoints 既存の経路端点候補一覧
+ * @returns 解決結果（近くに道路ノードがない場合は `null`）
+ */
+export function resolveRouteEndpointFromHit(
+  hit: MapFeatureHit,
+  layers: readonly MapLayerSource[],
+  roadGraph: RoadGraph,
+  coordinateTransform: WorldCoordinateTransform,
+  existingEndpoints: readonly RouteEndpointOption[],
+): ResolvedHitRouteEndpoint | null {
+  const nodeId = resolveFeatureNearestRoadNodeId(
+    hit.feature,
+    roadGraph,
+    coordinateTransform,
+  );
+  if (!nodeId) return null;
+
+  const existing = existingEndpoints.find((option) => option.id === nodeId);
+  if (existing) {
+    return {
+      endpoint: existing,
+      nextEndpoints: [...existingEndpoints],
+      added: false,
+    };
+  }
+
+  const rawName = hit.feature.properties.name;
+  const label =
+    typeof rawName === "string" && rawName.trim().length > 0
+      ? rawName.trim()
+      : "選択した地点";
+  const category: MapLayerCategory = isMapLayerCategory(
+    hit.feature.properties.category,
+  )
+    ? hit.feature.properties.category
+    : (layers.find((layer) => layer.entry.id === hit.layerId)?.entry.category ??
+      "landmark");
+
+  const endpoint: RouteEndpointOption = { id: nodeId, label, category };
+  return {
+    endpoint,
+    nextEndpoints: [...existingEndpoints, endpoint],
+    added: true,
+  };
+}
+
+/**
+ * 道路・公共交通ネットワーク上で 2 点間の経路を探索する
  * @param graph 道路グラフ
- * @param startId 出発ノード ID
- * @param goalId 目的ノード ID
+ * @param start 出発地（ノード ID またはワールド座標）
+ * @param goal 目的地（ノード ID またはワールド座標）
+ * @param options 移動手段・公共交通レイヤー・座標変換等の探索オプション
  */
 export function solveLocalRoute(
   graph: RoadGraph,
-  startId: string,
-  goalId: string,
+  start: string | WorldPoint,
+  goal: string | WorldPoint,
+  options: LocalRouteOptions = {},
 ): RoutePlan | null {
-  if (!startId || !goalId || startId === goalId) return null;
-  return findRoute(graph, startId, goalId, { averageSpeedMps: 10 });
+  if (typeof start === "string" && !start.trim()) return null;
+  if (typeof goal === "string" && !goal.trim()) return null;
+  if (typeof start === "string" && typeof goal === "string" && start === goal) {
+    return null;
+  }
+  const mode: TravelMode = options.mode ?? "driving";
+  return findRoute(graph, start, goal, {
+    mode,
+    ...(options.startYawDeg !== undefined
+      ? { startYawDeg: options.startYawDeg }
+      : {}),
+    ...(options.averageSpeedMps !== undefined
+      ? { averageSpeedMps: options.averageSpeedMps }
+      : {}),
+    ...(options.transitLayers ? { transitLayers: options.transitLayers } : {}),
+    ...(options.coordinateTransform
+      ? { coordinateTransform: options.coordinateTransform }
+      : {}),
+  });
 }
 
 /**
@@ -174,6 +369,24 @@ export function poseToGeoCenter(
   transform: WorldCoordinateTransform = DEFAULT_WORLD_TRANSFORM,
 ): GeoPoint {
   return worldToGeo({ x: pose.x, y: pose.y, z: pose.z }, transform);
+}
+
+/**
+ * 座標変換パラメータの同一性判定用キーを生成する
+ * @param transform ワールド⇔地理座標変換パラメータ
+ */
+export function buildTransformKey(transform: WorldCoordinateTransform): string {
+  return [
+    transform.originX,
+    transform.originZ,
+    transform.originLon,
+    transform.originLat,
+    transform.metersPerDegreeLon,
+    transform.metersPerDegreeLat,
+    transform.rotationDeg ?? 0,
+    transform.invertZ ? 1 : 0,
+    transform.originY ?? 0,
+  ].join(":");
 }
 
 /**
@@ -219,4 +432,50 @@ export function compassLabelFromYaw(yawDeg: number | undefined): string {
   const norm = ((yawDeg % 360) + 360) % 360;
   const dirs = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"] as const;
   return dirs[Math.floor((norm + 22.5) / 45) % 8] ?? "N";
+}
+
+/**
+ * 検索結果オブジェクトから利用者向け表示名を抽出する
+ * @param result 横断検索結果
+ */
+export function getSearchResultName(result: MapSearchResult): string {
+  const props = result.feature.properties;
+  const candidates = [
+    props.name,
+    props.RouteName,
+    props.routeName,
+    props.BusStopName,
+    props.busStopName,
+  ];
+  for (const candidate of candidates) {
+    if (typeof candidate === "string" && candidate.trim().length > 0) {
+      return candidate.trim();
+    }
+  }
+  return result.layerName;
+}
+
+/**
+ * 移動速度（m/s）を表示用文字列へ整形する
+ * @param speedMps 移動速度（メートル/秒）
+ */
+export function formatSpeedLabel(speedMps: number | undefined): string {
+  if (speedMps === undefined || !Number.isFinite(speedMps) || speedMps <= 0) {
+    return "0.0 m/s";
+  }
+  return `${speedMps.toFixed(1)} m/s`;
+}
+
+/**
+ * 水平距離（m）を表示用文字列へ整形する
+ * @param distanceM 距離（メートル）
+ */
+export function formatDistanceLabel(distanceM: number | undefined): string {
+  if (distanceM === undefined || !Number.isFinite(distanceM) || distanceM < 0) {
+    return "";
+  }
+  if (distanceM >= 1000) {
+    return `${(distanceM / 1000).toFixed(2)} km`;
+  }
+  return `${Math.round(distanceM)} m`;
 }

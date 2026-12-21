@@ -3,6 +3,7 @@
   import { IS_TAURI } from "../core/platform.ts";
   import SettingsOscCard from "./SettingsOscCard.svelte";
   import SettingsVrOverlayCard from "./SettingsVrOverlayCard.svelte";
+  import type { PositionSnapshot } from "@ankred/toolkit-machirun";
   import type {
     CoexistenceMode,
     MountPreset,
@@ -36,6 +37,7 @@
     isTogglingOsc = false,
     hasPose = false,
     latestPose = null,
+    positionSnapshot = null,
     surveyMode = false,
     oscStatusLabel = "OSC 停止中",
     lastPoseTimeLabel = "未受信",
@@ -83,6 +85,7 @@
     isTogglingOsc: boolean;
     hasPose: boolean;
     latestPose: Pose | null;
+    positionSnapshot?: PositionSnapshot | null;
     surveyMode: boolean;
     oscStatusLabel: string;
     lastPoseTimeLabel: string;
@@ -322,6 +325,7 @@
       status={vrOverlayStatus}
       previewDataUrl={vrPreviewDataUrl}
       {latestPose}
+      {positionSnapshot}
       {surveyMode}
       isBusy={isVrOverlayBusy}
       isRenderingPreview={isVrRenderingPreview}

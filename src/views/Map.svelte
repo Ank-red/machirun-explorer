@@ -1,4 +1,4 @@
-<!-- `@ankred/toolkit-machirun/svelte` 統合地図タブ画面 -->
+<!-- `@ankred/toolkit-machirun/svelte` 統合地図タブ画面（Google マップ型検索・Heading-Up・マルチモーダル経路探索） -->
 <script lang="ts">
   import {
     MapCanvas,
@@ -6,6 +6,13 @@
     MapLayerPanel,
     MapRoutePanel,
   } from "@ankred/toolkit-machirun/svelte";
+  import {
+    compassLabelFromYaw,
+    CURRENT_POSITION_ENDPOINT_ID,
+    formatDistanceLabel,
+    formatSpeedLabel,
+    getSearchResultName,
+  } from "../core/mapData.ts";
   import { IS_TAURI } from "../core/platform.ts";
   import type { MapState } from "../states/mapState.svelte.ts";
   import type { Pose } from "../core/types.ts";
@@ -24,14 +31,26 @@
     ontogglesurveymode: (enabled: boolean) => void;
   } = $props();
 
-  let fileInputEl = $state<HTMLInputElement | null>(null);
-  const positionSample = $derived(mapState.toPositionSample(latestPose));
-
-  function handleFileChange(event: Event): void {
-    const input = event.currentTarget as HTMLInputElement;
-    void mapState.loadLocalGeoJsonFiles(input.files);
-    input.value = "";
-  }
+  const activePosition = $derived(mapState.positionSnapshot);
+  const headingDeg = $derived(activePosition?.yawDeg ?? null);
+  const headingLabel = $derived(
+    headingDeg !== null ? compassLabelFromYaw(headingDeg) : "--",
+  );
+  const speedLabel = $derived(formatSpeedLabel(activePosition?.speedMps));
+  const categoryItems = $derived(
+    mapState.availableCategories.map((cat) => ({
+      ...cat,
+      selected: mapState.selectedCategories.includes(cat.category),
+    })),
+  );
+  const searchResultRows = $derived(
+    mapState.searchResults.map((item, idx) => ({
+      item,
+      key: `${item.layerId}-${item.feature.id ?? ""}-${idx}`,
+      name: getSearchResultName(item),
+      distText: formatDistanceLabel(item.distanceM),
+    })),
+  );
 </script>
 
 <section class="map-container">
@@ -42,34 +61,15 @@
         <span>インタラクティブ地図</span>
       </h6>
 
-      <input
-        bind:this={fileInputEl}
-        type="file"
-        accept=".geojson,.json,application/geo+json,application/json"
-        multiple
-        class="sr-file-input"
-        onchange={handleFileChange}
-      />
-
       <button
         type="button"
         class="primary small"
-        onclick={() => fileInputEl?.click()}
+        disabled={mapState.isLoading}
+        onclick={() => void mapState.loadCloudMap()}
       >
-        <i>upload_file</i>
-        <span>GeoJSON を読込</span>
+        <i>{mapState.isLoading ? "sync" : "refresh"}</i>
+        <span>{mapState.isLoading ? "読み込み中..." : "最新の地図に更新"}</span>
       </button>
-
-      {#if mapState.layers.length > 0}
-        <button
-          type="button"
-          class="border small"
-          onclick={() => mapState.clearLayers()}
-        >
-          <i>layers_clear</i>
-          <span>クリア</span>
-        </button>
-      {/if}
 
       {#if IS_TAURI}
         <button
@@ -84,31 +84,60 @@
         <button
           type="button"
           class="border small"
-          disabled={!latestPose}
+          disabled={!activePosition && !latestPose}
           onclick={() => mapState.centerOnPose(latestPose)}
         >
           <i>my_location</i>
           <span>現在地へ</span>
         </button>
 
+        <button
+          type="button"
+          class={mapState.orientationMode === "heading-up"
+            ? "secondary small"
+            : "border small"}
+          aria-pressed={mapState.orientationMode === "heading-up"}
+          onclick={() => mapState.toggleOrientationMode()}
+        >
+          <i>explore</i>
+          <span
+            >{mapState.orientationMode === "heading-up"
+              ? "進行方向上向き"
+              : "北上向き"}</span
+          >
+        </button>
+
         <label class="checkbox follow-check">
-          <input type="checkbox" bind:checked={mapState.followOscPosition} />
-          <span class="small-text">OSC 追従</span>
+          <input type="checkbox" bind:checked={mapState.followPosition} />
+          <span class="small-text">現在地追従</span>
         </label>
       {/if}
     </div>
 
-    {#if IS_TAURI}
-      <div class="small-text muted top-xs">
-        {#if latestPose}
-          OSC 現在地受信中: X {latestPose.x.toFixed(1)} / Z {latestPose.z.toFixed(
-            1,
-          )}
-        {:else if isOscListening}
-          OSC 受信待機中（VRChat 側から `/usercamera/Pose`
-          が送信されるとピンを表示します）
-        {:else}
-          OSC 停止中（「調査中 ON」で現在地ピンを受信できます）
+    {#if IS_TAURI || mapState.lastLoadedAt}
+      <div class="row wrap small-text muted top-xs status-meta">
+        {#if IS_TAURI}
+          <span class="row wrap status-position-meta tabular">
+            {#if activePosition}
+              <span>現在地を表示中</span>
+              {#if headingDeg !== null}
+                <span>
+                  方位: {headingLabel} ({headingDeg.toFixed(0)}°)
+                  {activePosition.headingCalibrated ? "・自動補正済" : ""}
+                </span>
+              {/if}
+              <span>速度: {speedLabel}</span>
+            {:else if isOscListening}
+              <span>VRChat 連携待機中</span>
+            {:else}
+              <span
+                >VRChat 連携停止中（「調査中 ON」で現在地を表示できます）</span
+              >
+            {/if}
+          </span>
+        {/if}
+        {#if mapState.lastLoadedAt}
+          <span>最終更新: {mapState.lastLoadedAt}</span>
         {/if}
       </div>
     {/if}
@@ -132,54 +161,164 @@
         coordinateTransform={mapState.coordinateTransform}
         bind:center={mapState.center}
         bind:zoom={mapState.zoom}
+        bind:bearingDeg={mapState.bearingDeg}
+        bind:orientationMode={mapState.orientationMode}
+        bind:followPosition={mapState.followPosition}
         selectedFeature={mapState.selectedHit?.feature ?? null}
+        highlightedFeatures={mapState.highlightedFeatures}
+        allowHiddenPoiSelect={true}
+        showNavigationControls={true}
         routePlan={mapState.routePlan}
-        position={positionSample}
+        position={activePosition}
         onSelectFeature={(hit) => {
           mapState.selectedHit = hit;
         }}
       />
-      {#if mapState.layers.length === 0 && !positionSample}
+      {#if mapState.isLoading && mapState.layers.length === 0}
+        <div class="canvas-empty small-text muted">地図を読み込み中...</div>
+      {:else if !mapState.isLoading && mapState.layers.length === 0 && !activePosition}
         <div class="canvas-empty small-text muted">
-          「GeoJSON を読込」からローカル地図データを追加してください。
+          地図データを表示できません。「最新の地図に更新」をお試しください。
         </div>
       {/if}
     </div>
 
     <aside class="side-panels">
+      <article class="border round padding search-card">
+        <div class="field prefix suffix border small no-margin">
+          <i>search</i>
+          <input
+            type="search"
+            aria-label="スポット・停留所・路線を検索"
+            placeholder="スポット・停留所・路線を検索"
+            bind:value={mapState.searchQuery}
+          />
+          {#if mapState.hasActiveSearch}
+            <button
+              type="button"
+              class="circle transparent small front clear-search-btn"
+              aria-label="検索と絞り込みをクリア"
+              onclick={() => mapState.clearSearch()}
+            >
+              <i>close</i>
+            </button>
+          {/if}
+        </div>
+
+        {#if categoryItems.length > 0}
+          <div class="category-chips top-xs" role="group" aria-label="カテゴリ">
+            {#each categoryItems as cat (cat.category)}
+              <button
+                type="button"
+                class={[
+                  "chip tiny no-margin category-chip",
+                  cat.selected ? "fill primary" : "border",
+                ]}
+                aria-pressed={cat.selected}
+                onclick={() => mapState.toggleCategory(cat.category)}
+              >
+                <i
+                  class="tiny-icon"
+                  style={cat.selected
+                    ? undefined
+                    : `color: ${cat.spec.defaultColor};`}
+                >
+                  {cat.spec.icon}
+                </i>
+                <span>{cat.spec.label}</span>
+              </button>
+            {/each}
+          </div>
+        {/if}
+
+        {#if mapState.hasActiveSearch}
+          <div class="search-results top-xs">
+            <div class="small-text muted result-count">
+              検索結果: {searchResultRows.length} 件
+            </div>
+            {#if searchResultRows.length === 0}
+              <p class="small-text muted no-margin empty-search">
+                条件に一致する地点が見つかりませんでした。
+              </p>
+            {:else}
+              <div class="list border round result-list">
+                {#each searchResultRows as row (row.key)}
+                  <button
+                    type="button"
+                    class="transparent row result-btn"
+                    onclick={() => mapState.selectSearchResult(row.item)}
+                  >
+                    <i class="small">place</i>
+                    <span class="max left-align result-text">
+                      <span class="result-name truncate">{row.name}</span>
+                      <span class="small-text muted truncate">
+                        {row.item.layerName}
+                      </span>
+                    </span>
+                    {#if row.distText}
+                      <span class="small-text muted tabular"
+                        >{row.distText}</span
+                      >
+                    {/if}
+                  </button>
+                {/each}
+              </div>
+            {/if}
+          </div>
+        {/if}
+      </article>
+
       {#if mapState.selectedHit}
         <MapFeatureSheet
           hit={mapState.selectedHit}
+          showTechnicalMeta={false}
           onClose={() => {
             mapState.selectedHit = null;
           }}
+          onSetRouteStart={(hit) => mapState.setRouteStartFromHit(hit)}
+          onSetRouteGoal={(hit) => mapState.setRouteGoalFromHit(hit)}
         />
       {/if}
-
-      <MapLayerPanel
-        layers={mapState.layers}
-        background={mapState.background}
-        bind:searchQuery={mapState.searchQuery}
-        onToggleLayer={(id, visible) => mapState.toggleLayer(id, visible)}
-        onBackgroundChange={(next) => mapState.updateBackground(next)}
-      />
 
       <MapRoutePanel
         nodes={mapState.routeEndpoints}
         bind:startId={mapState.routeStartId}
         bind:goalId={mapState.routeGoalId}
+        bind:travelMode={mapState.travelMode}
+        hasCurrentPosition={mapState.hasCurrentPosition}
+        currentPositionId={CURRENT_POSITION_ENDPOINT_ID}
         routePlan={mapState.routePlan}
         onFindRoute={(s, g) => mapState.findRoute(s, g)}
         onClearRoute={() => mapState.clearRoute()}
         onSelectStep={(step) => mapState.focusStep(step)}
+        onChangeTravelMode={(mode) => mapState.changeTravelMode(mode)}
       />
+
+      {#if mapState.layers.length > 0}
+        <details class="border round surface-container-low layer-details">
+          <summary class="row small-text bold layer-summary">
+            <i class="small">layers</i>
+            <span class="max">詳細レイヤー表示 ({mapState.layers.length})</span>
+            <i class="small">expand_more</i>
+          </summary>
+          <div class="layer-panel-wrap">
+            <MapLayerPanel
+              layers={mapState.layers}
+              background={mapState.background}
+              showAdvancedControls={false}
+              bind:searchQuery={mapState.layerSearchQuery}
+              onToggleLayer={(id, visible) => mapState.toggleLayer(id, visible)}
+            />
+          </div>
+        </details>
+      {/if}
     </aside>
   </div>
 </section>
 
 <style>
   .canvas-card {
-    block-size: 30rem;
+    block-size: 32rem;
     min-width: 0;
     overflow: hidden;
     position: relative;
@@ -196,8 +335,49 @@
     position: absolute;
   }
 
+  .category-chip {
+    block-size: 1.75rem;
+    font-size: 0.75rem;
+    gap: 0.25rem;
+    padding-inline: 0.55rem;
+  }
+
+  .category-chips {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.35rem;
+  }
+
+  .clear-search-btn {
+    inset: 0.25rem 0.25rem auto auto;
+    position: absolute;
+    z-index: 12;
+  }
+
+  .empty-search {
+    padding: 0.35rem 0.1rem 0;
+  }
+
   .follow-check {
     margin: 0;
+  }
+
+  .layer-details {
+    overflow: hidden;
+  }
+
+  .layer-panel-wrap {
+    max-block-size: 22rem;
+    overflow: auto;
+    padding: 0 0.5rem 0.5rem;
+  }
+
+  .layer-summary {
+    align-items: center;
+    cursor: pointer;
+    gap: 0.4rem;
+    padding: 0.65rem 0.85rem;
+    user-select: none;
   }
 
   .map-container {
@@ -205,19 +385,56 @@
     flex-direction: column;
     gap: 1rem;
     margin: 0 auto;
-    max-inline-size: 68rem;
+    max-inline-size: 72rem;
     padding-bottom: 2rem;
   }
 
   .map-layout {
     display: grid;
     gap: 1rem;
-    grid-template-columns: minmax(0, 1fr) 20rem;
+    grid-template-columns: minmax(0, 1fr) 21rem;
     min-width: 0;
   }
 
   .muted {
     opacity: 0.78;
+  }
+
+  .result-btn {
+    block-size: auto;
+    border-radius: 0;
+    gap: 0.5rem;
+    inline-size: 100%;
+    margin: 0;
+    min-inline-size: 0;
+    padding: 0.45rem 0.65rem;
+  }
+
+  .result-count {
+    margin-bottom: 0.25rem;
+  }
+
+  .result-list {
+    max-block-size: 14rem;
+    overflow: auto;
+  }
+
+  .result-name {
+    font-size: 0.82rem;
+    font-weight: 600;
+  }
+
+  .result-text {
+    display: flex;
+    flex-direction: column;
+    gap: 0.05rem;
+    min-width: 0;
+  }
+
+  .search-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.25rem;
   }
 
   .section-heading {
@@ -234,12 +451,25 @@
     min-width: 0;
   }
 
-  .sr-file-input {
-    display: none;
-  }
-
   .status-box {
     padding: 0.55rem 0.75rem;
+  }
+
+  .status-meta {
+    gap: 0.35rem 1rem;
+    justify-content: space-between;
+  }
+
+  .status-position-meta {
+    gap: 0.25rem 0.85rem;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+
+  .tiny-icon {
+    font-size: 0.95rem;
   }
 
   .toolbar-row {
@@ -249,6 +479,13 @@
 
   .top-xs {
     margin-top: 0.45rem;
+  }
+
+  .truncate {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   @media (max-width: 900px) {

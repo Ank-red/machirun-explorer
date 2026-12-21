@@ -4,6 +4,7 @@ import { createAppDefines, extractAppMeta } from "@ankred/toolkit-dev/vite";
 import { svelte } from "@sveltejs/vite-plugin-svelte";
 import { defineConfig } from "vite";
 import packageJson from "./package.json" with { type: "json" };
+import { beercssFontSanitizerPlugin } from "./scripts/viteBeercssFonts.ts";
 import {
   patchReadmeDefines,
   readmeAssetsPlugin,
@@ -41,6 +42,7 @@ export default defineConfig(() => {
       appMeta.APP_REPOSITORY_URL,
     ),
     plugins: [
+      beercssFontSanitizerPlugin(),
       readmeAssetsPlugin(import.meta.dirname),
       {
         name: "html-transform",

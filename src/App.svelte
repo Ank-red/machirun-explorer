@@ -71,6 +71,7 @@
     const cleanupWin = win.mount();
     const cleanupReport = report.mount();
     const cleanupVrOverlay = vrOverlay.mount();
+    void mapState.loadCloudMap();
     if (IS_TAURI) {
       updater.checkOnStartup();
     }

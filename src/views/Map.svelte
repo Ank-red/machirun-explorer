@@ -24,14 +24,7 @@
     ontogglesurveymode: (enabled: boolean) => void;
   } = $props();
 
-  let fileInputEl = $state<HTMLInputElement | null>(null);
   const positionSample = $derived(mapState.toPositionSample(latestPose));
-
-  function handleFileChange(event: Event): void {
-    const input = event.currentTarget as HTMLInputElement;
-    void mapState.loadLocalGeoJsonFiles(input.files);
-    input.value = "";
-  }
 </script>
 
 <section class="map-container">
@@ -42,34 +35,15 @@
         <span>インタラクティブ地図</span>
       </h6>
 
-      <input
-        bind:this={fileInputEl}
-        type="file"
-        accept=".geojson,.json,application/geo+json,application/json"
-        multiple
-        class="sr-file-input"
-        onchange={handleFileChange}
-      />
-
       <button
         type="button"
         class="primary small"
-        onclick={() => fileInputEl?.click()}
+        disabled={mapState.isLoading}
+        onclick={() => void mapState.loadCloudMap()}
       >
-        <i>upload_file</i>
-        <span>GeoJSON を読込</span>
+        <i>{mapState.isLoading ? "sync" : "refresh"}</i>
+        <span>{mapState.isLoading ? "読み込み中..." : "最新の地図に更新"}</span>
       </button>
-
-      {#if mapState.layers.length > 0}
-        <button
-          type="button"
-          class="border small"
-          onclick={() => mapState.clearLayers()}
-        >
-          <i>layers_clear</i>
-          <span>クリア</span>
-        </button>
-      {/if}
 
       {#if IS_TAURI}
         <button
@@ -93,22 +67,26 @@
 
         <label class="checkbox follow-check">
           <input type="checkbox" bind:checked={mapState.followOscPosition} />
-          <span class="small-text">OSC 追従</span>
+          <span class="small-text">現在地追従</span>
         </label>
       {/if}
     </div>
 
-    {#if IS_TAURI}
-      <div class="small-text muted top-xs">
-        {#if latestPose}
-          OSC 現在地受信中: X {latestPose.x.toFixed(1)} / Z {latestPose.z.toFixed(
-            1,
-          )}
-        {:else if isOscListening}
-          OSC 受信待機中（VRChat 側から `/usercamera/Pose`
-          が送信されるとピンを表示します）
-        {:else}
-          OSC 停止中（「調査中 ON」で現在地ピンを受信できます）
+    {#if IS_TAURI || mapState.lastLoadedAt}
+      <div class="row wrap small-text muted top-xs status-meta">
+        {#if IS_TAURI}
+          <span>
+            {#if latestPose}
+              現在地を表示中
+            {:else if isOscListening}
+              VRChat 連携待機中
+            {:else}
+              VRChat 連携停止中（「調査中 ON」で現在地を表示できます）
+            {/if}
+          </span>
+        {/if}
+        {#if mapState.lastLoadedAt}
+          <span>最終更新: {mapState.lastLoadedAt}</span>
         {/if}
       </div>
     {/if}
@@ -139,9 +117,11 @@
           mapState.selectedHit = hit;
         }}
       />
-      {#if mapState.layers.length === 0 && !positionSample}
+      {#if mapState.isLoading && mapState.layers.length === 0}
+        <div class="canvas-empty small-text muted">地図を読み込み中...</div>
+      {:else if !mapState.isLoading && mapState.layers.length === 0 && !positionSample}
         <div class="canvas-empty small-text muted">
-          「GeoJSON を読込」からローカル地図データを追加してください。
+          地図データを表示できません。「最新の地図に更新」をお試しください。
         </div>
       {/if}
     </div>
@@ -150,18 +130,21 @@
       {#if mapState.selectedHit}
         <MapFeatureSheet
           hit={mapState.selectedHit}
+          showTechnicalMeta={false}
           onClose={() => {
             mapState.selectedHit = null;
           }}
+          onSetRouteStart={(hit) => mapState.setRouteStartFromHit(hit)}
+          onSetRouteGoal={(hit) => mapState.setRouteGoalFromHit(hit)}
         />
       {/if}
 
       <MapLayerPanel
         layers={mapState.layers}
         background={mapState.background}
+        showAdvancedControls={false}
         bind:searchQuery={mapState.searchQuery}
         onToggleLayer={(id, visible) => mapState.toggleLayer(id, visible)}
-        onBackgroundChange={(next) => mapState.updateBackground(next)}
       />
 
       <MapRoutePanel
@@ -234,12 +217,13 @@
     min-width: 0;
   }
 
-  .sr-file-input {
-    display: none;
-  }
-
   .status-box {
     padding: 0.55rem 0.75rem;
+  }
+
+  .status-meta {
+    gap: 0.35rem 1rem;
+    justify-content: space-between;
   }
 
   .toolbar-row {

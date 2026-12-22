@@ -31,8 +31,8 @@
   - 本リポジトリのコード・ビルド・CI から Private リポジトリへ依存してはならない。
   - 公開 Markdown 内に `../ankred-handler-one/` への Markdown リンク記法を書かず、非リンクのインラインコード表記とする。
   - 暗号化アーカイブ（`age` 等）や非公開サーバー連携機能を持ち込まない。
-- **公式配布サイトの配信責務**:
-  - 公式ダウンロード＆使い方ページ（`dist-site/` → GitHub Pages `https://machirun-explorer.ank.red/`）は本リポジトリ自身が管理・配信する。
+- **公式配布サイトの統合方針**:
+  - 公式ダウンロード案内は統合ポータル（`https://machirun.ank.red/download/explorer/`）へ集約し、旧単独配布サイト（`site/`・`dist-site/`）は撤去済みである。
 
 ## 4. ブランチ・開発運用
 
@@ -46,7 +46,6 @@
 - `bun run check`
 - `bun test`
 - `bun run build`
-- `bun run build:site`
 - `cargo fmt --manifest-path src-tauri/Cargo.toml -- --check`
 - `cargo clippy --manifest-path src-tauri/Cargo.toml --all-targets -- -D warnings`
 - `cargo test --manifest-path src-tauri/Cargo.toml --lib`

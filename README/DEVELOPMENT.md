@@ -27,9 +27,8 @@ bun run check
 # フロントエンド単体テスト
 bun test
 
-# 本番ビルド（デスクトップ UI / 公式サイト）
+# 本番ビルド（デスクトップ UI）
 bun run build
-bun run build:site
 
 # Rust 側検証
 cargo fmt --manifest-path src-tauri/Cargo.toml -- --check
@@ -52,4 +51,4 @@ ANKRED の公開 Tauri アプリでは共通の minisign 署名鍵を使用し�
 ## リリース運用
 
 - `prime` ブランチへのマージを契機に `.github/workflows/ci.yml` が検証・Draft 作成・Windows/Linux ビルド・`--fix-updater-json` 付き公開を実行します。
-- 安定版リリース公開時または手動 `deploy_site` 指定時に `dist-site/` が GitHub Pages へ配備されます。
+- 公式ダウンロードページは統合ポータル（`https://machirun.ank.red/download/explorer/`）から配信されます。

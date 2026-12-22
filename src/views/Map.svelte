@@ -65,7 +65,7 @@
         type="button"
         class="primary small"
         disabled={mapState.isLoading}
-        onclick={() => void mapState.loadCloudMap()}
+        onclick={() => void mapState.loadCloudMap({ bustCache: true })}
       >
         <i>{mapState.isLoading ? "sync" : "refresh"}</i>
         <span>{mapState.isLoading ? "読み込み中..." : "最新の地図に更新"}</span>

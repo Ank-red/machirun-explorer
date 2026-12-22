@@ -3,6 +3,7 @@
  */
 import { describe, expect, test } from "bun:test";
 import { PositionTracker } from "@ankred/toolkit-machirun";
+import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
 import type { MapFeatureHit, MapLayerSource } from "@ankred/toolkit-machirun";
 import {
   buildLocalRoadNetwork,
@@ -305,5 +306,100 @@ describe("mapData helpers", () => {
     expect(last.headingCalibrated).toBe(true);
     expect(last.speedMps).toBeGreaterThan(0);
     expect(last.yawDeg).toBeCloseTo(90, 0);
+  });
+
+  test("fetchCloudMapBundle が bustCache オプションに応じてキャッシュ回避を伝搬する", async () => {
+    const createMockFetch = () => {
+      const calls: Array<{ url: string; cache?: RequestCache }> = [];
+      const mockFetch = (async (
+        input: RequestInfo | URL,
+        init?: RequestInit,
+      ) => {
+        const url = String(input);
+        calls.push({ url, cache: init?.cache });
+        const parsedUrl = new URL(url);
+        const path = parsedUrl.pathname;
+
+        if (path === "/catalog.json") {
+          return new Response(
+            JSON.stringify({
+              schemaVersion: 1,
+              generatedAt: "2026-12-22T00:00:00Z",
+              defaultWorldId: "sample-world",
+              worlds: [
+                {
+                  id: "sample-world",
+                  name: "サンプル街",
+                  manifestUrl: "./worlds/sample/manifest.json",
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+
+        if (path === "/worlds/sample/manifest.json") {
+          return new Response(
+            JSON.stringify({
+              schemaVersion: 2,
+              generatedAt: "2026-12-22T00:00:00Z",
+              dataVersion: "v20261222",
+              layers: [
+                {
+                  id: "roads",
+                  name: "道路",
+                  category: "road",
+                  url: "./roads.geojson",
+                },
+              ],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+
+        if (path === "/worlds/sample/roads.geojson") {
+          return new Response(
+            JSON.stringify({
+              type: "FeatureCollection",
+              features: [],
+            }),
+            { status: 200, headers: { "content-type": "application/json" } },
+          );
+        }
+
+        return new Response("Not Found", { status: 404 });
+      }) as typeof fetch;
+
+      return { calls, mockFetch };
+    };
+
+    const normal = createMockFetch();
+    await fetchCloudMapBundle({
+      catalogUrl: CLOUD_MAP_CATALOG_URL,
+      fetchFn: normal.mockFetch,
+    });
+    expect(normal.calls.length).toBe(3);
+    for (const call of normal.calls) {
+      expect(call.cache).toBeUndefined();
+      expect(new URL(call.url).searchParams.has("_cb")).toBe(false);
+    }
+    expect(new URL(normal.calls[2]!.url).searchParams.get("v")).toBe(
+      "v20261222",
+    );
+
+    const busted = createMockFetch();
+    await fetchCloudMapBundle({
+      catalogUrl: CLOUD_MAP_CATALOG_URL,
+      bustCache: true,
+      fetchFn: busted.mockFetch,
+    });
+    expect(busted.calls.length).toBe(3);
+    for (const call of busted.calls) {
+      expect(call.cache).toBe("no-store");
+      expect(new URL(call.url).searchParams.has("_cb")).toBe(true);
+    }
+    expect(new URL(busted.calls[2]!.url).searchParams.get("v")).toBe(
+      "v20261222",
+    );
   });
 });

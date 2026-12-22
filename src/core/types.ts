@@ -369,6 +369,16 @@ export interface VrOverlayConfig {
   headLocked: VrHeadLockedConfig;
 }
 
+/** フロントエンドから Rust 側 VR パネルへ同期する較正済み方位・速度情報 */
+export interface VrCalibratedHeadingPayload {
+  /** 自動方位補正適用後の進行方位角（度、0〜360 未満） */
+  yawDeg: number;
+  /** 自動方位補正が確立済みかどうか */
+  headingCalibrated: boolean;
+  /** 平滑化済みの移動速度（メートル/秒、0 以上） */
+  speedMps: number;
+}
+
 /** 同一手上の対応ピア情報 */
 export interface VrOverlayPeerInfo {
   /** アプリ ID */

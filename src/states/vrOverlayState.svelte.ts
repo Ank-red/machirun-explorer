@@ -56,6 +56,7 @@ export class VrOverlayState {
 
   private readonly deps: VrOverlayStateDeps;
   private previewTimer: ReturnType<typeof setTimeout> | null = null;
+  private lastSyncedHeadingKey = "";
 
   /** オーバーレイスレッド稼働中かどうか */
   readonly isRunning: boolean;
@@ -93,9 +94,44 @@ export class VrOverlayState {
     });
   }
 
-  /** 自動方位補正・速度平滑化済みの現在地スナップショットを反映する */
-  updatePositionSnapshot(snapshot: PositionSnapshot | null): void {
+  /** 自動方位補正・速度平滑化済みの現在地スナップショットを反映し、変化時はバックエンドへ同期する */
+  updatePositionSnapshot(
+    snapshot: PositionSnapshot | null,
+    refreshPreview = true,
+  ): void {
     this.positionSnapshot = snapshot;
+    const payload =
+      snapshot &&
+      snapshot.yawDeg !== undefined &&
+      Number.isFinite(snapshot.yawDeg)
+        ? {
+            yawDeg: ((snapshot.yawDeg % 360) + 360) % 360,
+            headingCalibrated: snapshot.headingCalibrated ?? false,
+            speedMps: Math.max(
+              0,
+              snapshot.speedMps !== undefined &&
+                Number.isFinite(snapshot.speedMps)
+                ? snapshot.speedMps
+                : 0,
+            ),
+          }
+        : null;
+    const nextKey = payload
+      ? `${payload.yawDeg.toFixed(1)}:${payload.headingCalibrated ? 1 : 0}:${payload.speedMps.toFixed(1)}`
+      : "none";
+    if (nextKey === this.lastSyncedHeadingKey) return;
+    this.lastSyncedHeadingKey = nextKey;
+
+    if (!IS_TAURI) return;
+    void VrOverlayService.syncHeading(payload)
+      .then(() => {
+        if (refreshPreview) {
+          this.schedulePreviewRefresh();
+        }
+      })
+      .catch(() => {
+        // 終了時・未起動時の同期失敗は静かに無視
+      });
   }
 
   /** 初期ステータス同期および Tauri イベント購読を開始する */

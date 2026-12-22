@@ -56,7 +56,11 @@
   });
 
   $effect(() => {
-    vrOverlay.updatePositionSnapshot(mapState.positionSnapshot);
+    const snap = mapState.positionSnapshot;
+    void snap?.yawDeg;
+    void snap?.headingCalibrated;
+    void snap?.speedMps;
+    vrOverlay.updatePositionSnapshot(snap, report.currentMode === "settings");
   });
 
   $effect(() => {
@@ -66,6 +70,9 @@
     void report.isOscListening;
     void report.latestPose?.x;
     void report.latestPose?.z;
+    void report.latestPose?.ry;
+    void mapState.positionSnapshot?.yawDeg;
+    void mapState.positionSnapshot?.headingCalibrated;
     if (!report.isInitializing) {
       vrOverlay.schedulePreviewRefresh();
     }

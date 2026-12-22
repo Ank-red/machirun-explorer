@@ -12,6 +12,7 @@ import type {
   PanelPlacement,
   PointerHand,
   ScreenSide,
+  VrCalibratedHeadingPayload,
   VrHeadLockedConfig,
   VrOverlayConfig,
   VrOverlayStatus,
@@ -363,6 +364,14 @@ export class VrOverlayService {
   static async switchPeer(targetAppId: string): Promise<void> {
     if (!IS_TAURI) return;
     await invoke<void>("switch_vr_overlay_peer", { targetAppId });
+  }
+
+  /** 自動方位補正済みの方位・速度スナップショットを Rust 側 VR パネルへ同期する */
+  static async syncHeading(
+    heading: VrCalibratedHeadingPayload | null,
+  ): Promise<void> {
+    if (!IS_TAURI) return;
+    await invoke<void>("sync_vr_overlay_heading", { heading });
   }
 
   /** 状態変化イベントを購読する */

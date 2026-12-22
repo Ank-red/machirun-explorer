@@ -6,9 +6,9 @@ use toolkit_vr::OverlayRuntimeStatus;
 use crate::error::ExplorerError;
 use crate::models::VrOverlayConfig;
 use crate::services::vr_overlay::{
-    build_explorer_panel, encode_png_data_url, start_overlay, stop_overlay,
+    build_explorer_panel, encode_png_data_url, start_overlay, stop_overlay, sync_overlay_panel,
 };
-use crate::state::{AppState, lock_or_err};
+use crate::state::{AppState, CalibratedHeading, lock_or_err};
 
 /// SteamVR / OpenVR オーバーレイを開始する
 #[tauri::command]
@@ -64,4 +64,25 @@ pub fn switch_vr_overlay_peer(
     target_app_id: String,
 ) -> Result<(), ExplorerError> {
     lock_or_err(&state.vr_overlay)?.switch_active_peer(target_app_id)
+}
+
+/// フロントエンドの自動方位補正済み方位・速度スナップショットを VR パネルへ同期する
+#[tauri::command]
+pub fn sync_vr_overlay_heading(
+    state: State<'_, AppState>,
+    heading: Option<CalibratedHeading>,
+) -> Result<(), ExplorerError> {
+    let normalized = heading.and_then(|h| {
+        if !h.yaw_deg.is_finite() || !h.speed_mps.is_finite() {
+            return None;
+        }
+        Some(CalibratedHeading {
+            yaw_deg: h.yaw_deg.rem_euclid(360.0),
+            heading_calibrated: h.heading_calibrated,
+            speed_mps: h.speed_mps.max(0.0),
+        })
+    });
+    *lock_or_err(&state.calibrated_heading)? = normalized;
+    sync_overlay_panel(&state);
+    Ok(())
 }

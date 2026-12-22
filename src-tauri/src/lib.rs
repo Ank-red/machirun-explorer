@@ -27,8 +27,19 @@ pub(crate) fn shutdown_background_services(app: &AppHandle) {
         running.signal_stop();
     }
 
-    if let Ok(mut overlay) = state.vr_overlay.lock() {
-        let handle = overlay.take_handle();
+    if let Ok(mut heading) = state.calibrated_heading.lock() {
+        *heading = None;
+    }
+
+    let overlay_session = state
+        .vr_overlay
+        .lock()
+        .ok()
+        .map(|mut overlay| overlay.take_session());
+    if let Some((watcher, handle)) = overlay_session {
+        if let Some(w) = watcher {
+            w.stop();
+        }
         drop(handle);
     }
 }
@@ -66,6 +77,7 @@ pub fn run() {
             commands::vr_overlay::update_vr_overlay_config,
             commands::vr_overlay::render_vr_overlay_preview,
             commands::vr_overlay::switch_vr_overlay_peer,
+            commands::vr_overlay::sync_vr_overlay_heading,
             commands::updater::check_update_with_endpoint,
             commands::updater::install_update_with_endpoint,
         ])

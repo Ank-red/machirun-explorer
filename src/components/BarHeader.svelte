@@ -14,7 +14,7 @@
       id: "map",
       label: "地図",
       icon: "map",
-      title: "ローカル GeoJSON 地図閲覧・経路探索・OSC 現在地表示",
+      title: "クラウド地図の自動読込・閲覧・経路探索・OSC 現在地表示",
     },
     {
       id: "history",

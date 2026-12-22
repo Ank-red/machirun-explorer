@@ -136,12 +136,12 @@
         </h6>
         <button
           type="button"
-          class="chip small border"
+          class="chip small border org-chip"
           title="設定タブで組織名・宛先・表題・受付印ラベルを編集"
           onclick={onopensettings}
         >
           <i>style</i>
-          <span>
+          <span class="truncate">
             {template.organizationName
               ? `${template.organizationName} / ${template.documentTitle}`
               : template.documentTitle}
@@ -519,10 +519,16 @@
     opacity: 0.78;
   }
 
+  .org-chip {
+    max-inline-size: 100%;
+    min-width: 0;
+  }
+
   .photo-picker {
     display: flex;
     flex-direction: column;
     gap: 0.25rem;
+    min-width: 0;
   }
 
   .photo-preview-box {

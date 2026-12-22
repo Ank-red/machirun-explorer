@@ -67,6 +67,7 @@ pub async fn stop_osc_internal(state: &AppState) -> Result<OscStatus, ExplorerEr
         running.stop().await;
     }
 
+    *lock_or_err(&state.calibrated_heading)? = None;
     let latest_pose = *lock_or_err(&state.latest_pose)?;
     let last_received_at = *lock_or_err(&state.last_pose_received_at)?;
     let status = lock_or_err(&state.osc)?.status(latest_pose, last_received_at);

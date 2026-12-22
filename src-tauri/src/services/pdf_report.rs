@@ -304,6 +304,24 @@ fn display_or_dash(val: &str) -> &str {
     if trimmed.is_empty() { "-" } else { trimmed }
 }
 
+fn stamp_label_font_size(label: &str) -> f32 {
+    if label.chars().count() >= 5 {
+        15.0
+    } else {
+        20.0
+    }
+}
+
+fn truncate_metadata_value(
+    glyphs: &mut GlyphCache<'_>,
+    value: &str,
+    size_px: f32,
+    max_width_px: i32,
+) -> String {
+    let single_line = value.replace("\r\n", " ").replace(['\r', '\n'], " ");
+    glyphs.truncate_to_width(&single_line, size_px, max_width_px)
+}
+
 fn draw_official_page_frame(page: &mut RgbCanvas) {
     page.stroke_rect(
         MARGIN_X - 24,
@@ -365,26 +383,38 @@ fn draw_header_block(
         page.fill_rect(stamp_cx - 48, stamp_cy - 1, 96, 2, COLOR_STAMP_RED);
 
         if !template.stamp_top.is_empty() {
-            let top_label = glyphs.truncate_to_width(&template.stamp_top, 20.0, 88);
-            let tw = glyphs.measure_text(&top_label, 20.0).ceil() as i32;
+            let font_size = stamp_label_font_size(&template.stamp_top);
+            let top_label = glyphs.truncate_to_width(&template.stamp_top, font_size, 88);
+            let tw = glyphs.measure_text(&top_label, font_size).ceil() as i32;
+            let top_y = if font_size <= 15.0 {
+                stamp_cy - 28
+            } else {
+                stamp_cy - 34
+            };
             glyphs.draw_text(
                 page,
                 &top_label,
                 stamp_cx - tw / 2,
-                stamp_cy - 34,
-                20.0,
+                top_y,
+                font_size,
                 COLOR_STAMP_RED,
             );
         }
         if !template.stamp_bottom.is_empty() {
-            let bottom_label = glyphs.truncate_to_width(&template.stamp_bottom, 20.0, 88);
-            let bw = glyphs.measure_text(&bottom_label, 20.0).ceil() as i32;
+            let font_size = stamp_label_font_size(&template.stamp_bottom);
+            let bottom_label = glyphs.truncate_to_width(&template.stamp_bottom, font_size, 88);
+            let bw = glyphs.measure_text(&bottom_label, font_size).ceil() as i32;
+            let bottom_y = if font_size <= 15.0 {
+                stamp_cy + 10
+            } else {
+                stamp_cy + 8
+            };
             glyphs.draw_text(
                 page,
                 &bottom_label,
                 stamp_cx - bw / 2,
-                stamp_cy + 8,
-                20.0,
+                bottom_y,
+                font_size,
                 COLOR_STAMP_RED,
             );
         }
@@ -404,8 +434,7 @@ fn draw_header_block(
     }
 
     if !template.recipient_title.is_empty() {
-        let recipient_label =
-            glyphs.truncate_to_width(&template.recipient_title, 28.0, CONTENT_WIDTH);
+        let recipient_label = glyphs.truncate_to_width(&template.recipient_title, 28.0, left_max_w);
         glyphs.draw_text(
             page,
             &recipient_label,
@@ -507,11 +536,10 @@ fn draw_metadata_table(
 
         glyphs.draw_text(page, label, MARGIN_X + 18, y + 14, 23.0, COLOR_INK);
 
-        let lines = glyphs.wrap_text(value, 23.0, val_col_w - 36);
-        let first_line = lines.first().map(String::as_str).unwrap_or("-");
+        let single_line_val = truncate_metadata_value(glyphs, value, 23.0, val_col_w - 36);
         glyphs.draw_text(
             page,
-            first_line,
+            &single_line_val,
             MARGIN_X + label_col_w + 18,
             y + 14,
             23.0,

@@ -110,8 +110,12 @@
                   {report.title || report.id}
                 </span>
                 {#if report.organizationName}
-                  <span class="chip tiny border">{report.organizationName}</span
+                  <span
+                    class="chip tiny border org-chip"
+                    title={report.organizationName}
                   >
+                    <span class="truncate">{report.organizationName}</span>
+                  </span>
                 {/if}
                 <span class="chip tiny border">
                   {report.poseStatus === "cached"
@@ -212,6 +216,11 @@
     opacity: 0.78;
   }
 
+  .org-chip {
+    max-inline-size: 100%;
+    min-width: 0;
+  }
+
   .report-info {
     display: flex;
     flex: 1 1 14rem;
@@ -250,6 +259,7 @@
 
   .title-line {
     gap: 0.4rem;
+    min-width: 0;
   }
 
   .truncate {

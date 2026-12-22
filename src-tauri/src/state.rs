@@ -6,12 +6,25 @@ use crate::services::osc::OscService;
 use crate::services::vr_overlay::VrOverlayService;
 use crate::services::watcher::WatcherService;
 use chrono::{DateTime, Utc};
+use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
 use std::sync::atomic::AtomicBool;
 use std::sync::{Arc, Mutex, MutexGuard};
 
 const MAX_PHOTO_POSE_CACHE: usize = 512;
+
+/// フロントエンドから同期される較正済み方位・速度スナップショット（インメモリ保持のみ）
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CalibratedHeading {
+    /// 自動方位補正を適用した進行方位角（度、0〜360 未満へ正規化して保持）
+    pub yaw_deg: f32,
+    /// 自動方位補正が確立済みかどうか（`true`: 自動補正済 / `false`: 未補正）
+    pub heading_calibrated: bool,
+    /// 平滑化済みの移動速度（メートル/秒、0 以上）
+    pub speed_mps: f32,
+}
 
 /// シャッター検知写真ごとの OSC 座標インメモリキャッシュ（ディスク保存禁止）
 #[derive(Default)]
@@ -83,6 +96,8 @@ pub struct AppState {
     pub latest_pose: Arc<Mutex<Option<Pose>>>,
     /// 直近で OSC 座標を受信した日時（UTC）
     pub last_pose_received_at: Arc<Mutex<Option<DateTime<Utc>>>>,
+    /// フロントエンドの `PositionTracker` から同期された較正済み方位スナップショット
+    pub calibrated_heading: Mutex<Option<CalibratedHeading>>,
     /// 写真パスごとの OSC 座標インメモリキャッシュ（シャッター検知時のみ記録）
     pub photo_pose_cache: Arc<Mutex<PhotoPoseCache>>,
     /// VRChat OSC Read-Only 受信サービス
@@ -100,6 +115,7 @@ impl AppState {
             watch_dir: Mutex::new(None),
             latest_pose: Arc::new(Mutex::new(None)),
             last_pose_received_at: Arc::new(Mutex::new(None)),
+            calibrated_heading: Mutex::new(None),
             photo_pose_cache: Arc::new(Mutex::new(PhotoPoseCache::default())),
             osc: Arc::new(Mutex::new(OscService::new())),
             vr_overlay: Mutex::new(VrOverlayService::new()),

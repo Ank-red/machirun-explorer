@@ -164,6 +164,7 @@
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
+    min-width: 0;
     padding: 0.45rem 0.55rem;
   }
 
@@ -176,6 +177,10 @@
   .pose-value {
     font-size: 0.92rem;
     font-variant-numeric: tabular-nums;
+    max-inline-size: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
 
   .section-heading {
@@ -198,13 +203,15 @@
     margin-top: 0.45rem;
   }
 
+  @media (max-width: 760px) {
+    .pose-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+    }
+  }
+
   @media (max-width: 640px) {
     .config-grid {
       grid-template-columns: minmax(0, 1fr);
-    }
-
-    .pose-grid {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
     }
   }
 </style>

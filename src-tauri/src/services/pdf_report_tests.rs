@@ -144,3 +144,89 @@ fn splits_long_findings_and_caps_pages_at_twenty() {
     let generated = generate_official_report_pdf(&input).expect("上限付き PDF 生成失敗");
     assert_eq!(generated.page_count, MAX_PDF_PAGES);
 }
+
+#[test]
+fn clamps_recipient_width_away_from_stamp_and_scales_long_stamp_labels() {
+    assert_eq!(stamp_label_font_size("受付"), 20.0);
+    assert_eq!(stamp_label_font_size("確認済です"), 15.0);
+    assert_eq!(stamp_label_font_size("確認完了印鑑"), 15.0);
+    assert_eq!(stamp_label_font_size("1234"), 20.0);
+
+    let input = PdfReportInput {
+        template: ReportTemplateSettings {
+            organization_name: "非常に長い名前のサンプル調査委員会テスト組織".to_string(),
+            recipient_title: "非常に長い宛先名テスト運営管理委員会御中および関係者各位様一同"
+                .to_string(),
+            document_title: "現地調査報告書".to_string(),
+            stamp_top: "確認完了印鑑".to_string(),
+            stamp_bottom: "受理済テスト".to_string(),
+            footer_name: "Machirun Explorer".to_string(),
+        },
+        document_number: "DOC-OVERLAP-001".to_string(),
+        report_date: "2026-12-22".to_string(),
+        title: "宛先と受付印の重なり回避検証".to_string(),
+        reporter: "担当".to_string(),
+        area: "全域".to_string(),
+        summary:
+            "長文の宛先名が受付印領域へ侵入しないこと、5〜6文字の印影が枠内に収まることを確認する。"
+                .to_string(),
+        source_photo_name: None,
+        photo_bytes: None,
+    };
+
+    let generated = generate_official_report_pdf(&input).expect("重なり検証用 PDF 生成失敗");
+    let streams = extract_pdf_flate_streams(&generated.bytes);
+    let rgb = &streams[0];
+    let width = PAGE_WIDTH as usize;
+
+    // 宛先名描画行（MARGIN_TOP + 110..MARGIN_TOP + 144）のうち、受付印予約領域（right_edge 以降）に黒系インクがないこと
+    let stamp_guard_x = (MARGIN_X + CONTENT_WIDTH - 148) as usize;
+    let frame_inner_right = (MARGIN_X + CONTENT_WIDTH - 2) as usize;
+    for y in (MARGIN_TOP + 108) as usize..(MARGIN_TOP + 144) as usize {
+        for x in stamp_guard_x..frame_inner_right {
+            let idx = (y * width + x) * 3;
+            let [r, g, b] = [rgb[idx], rgb[idx + 1], rgb[idx + 2]];
+            let is_dark_ink = r < 100 && g < 100 && b < 100;
+            assert!(
+                !is_dark_ink,
+                "宛先名インクが受付印領域 ({x}, {y}) へはみ出しています: rgb=({r},{g},{b})"
+            );
+        }
+    }
+
+    // 5〜6 文字の印影文字が 15.0px に縮小され、円枠（stamp_cx ± 58）外に赤インクが出ないこと
+    let stamp_cx = MARGIN_X + CONTENT_WIDTH - 64;
+    let stamp_cy = MARGIN_TOP + 62;
+    let stamp_outer_right = (stamp_cx + 58) as usize;
+    let stamp_outer_left = (stamp_cx - 58) as usize;
+    for y in (stamp_cy - 48) as usize..(stamp_cy + 48) as usize {
+        for x in [stamp_outer_left - 2, stamp_outer_right + 2] {
+            let idx = (y * width + x) * 3;
+            let [r, g, b] = [rgb[idx], rgb[idx + 1], rgb[idx + 2]];
+            let is_red = r > 150 && g < 80 && b < 80;
+            assert!(
+                !is_red,
+                "印影文字の赤インクが外枠外 ({x}, {y}) へはみ出しています"
+            );
+        }
+    }
+}
+
+#[test]
+fn truncates_long_or_multiline_metadata_values_with_ellipsis() {
+    let font = bundled_font().expect("同梱フォント読込失敗");
+    let mut glyphs = GlyphCache::new(font);
+
+    let long_value = "とても長い調査件名と対象地区の説明テキスト".repeat(6);
+    let truncated = truncate_metadata_value(&mut glyphs, &long_value, 23.0, 260);
+    assert!(
+        truncated.ends_with('…'),
+        "長文メタデータが省略記号で保護されていません: {truncated}"
+    );
+    assert!(glyphs.measure_text(&truncated, 23.0) <= 260.0 + 1.0);
+
+    let multiline = "1行目のテキスト\n2行目のテキスト".repeat(4);
+    let truncated_multi = truncate_metadata_value(&mut glyphs, &multiline, 23.0, 260);
+    assert!(!truncated_multi.contains('\n'));
+    assert!(truncated_multi.ends_with('…'));
+}

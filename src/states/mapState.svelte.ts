@@ -291,8 +291,11 @@ export class MapState {
     this.zoom = Math.max(this.zoom, 16);
   }
 
-  /** クラウド配信中の最新地図データを一括取得して反映する */
-  async loadCloudMap(): Promise<void> {
+  /**
+   * クラウド配信中の最新地図データを一括取得して反映する
+   * @param options 取得オプション（`bustCache: true` でキャッシュを回避して再取得）
+   */
+  async loadCloudMap(options?: { bustCache?: boolean }): Promise<void> {
     if (this.isLoading) return;
     this.isLoading = true;
     this.errorMessage = "";
@@ -301,6 +304,7 @@ export class MapState {
     try {
       const bundle = await fetchCloudMapBundle({
         catalogUrl: CLOUD_MAP_CATALOG_URL,
+        bustCache: options?.bustCache,
       });
       this.layers = [...bundle.layers];
       this.coordinateTransform = { ...bundle.coordinateTransform };

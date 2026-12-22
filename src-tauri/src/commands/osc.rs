@@ -32,7 +32,7 @@ pub async fn start_osc_internal(
     }
 
     let app_handle = app.clone();
-    let running = spawn_osc_listener(
+    let running = match spawn_osc_listener(
         &config,
         Arc::clone(&state.latest_pose),
         Arc::clone(&state.last_pose_received_at),
@@ -41,7 +41,19 @@ pub async fn start_osc_internal(
             sync_overlay_panel(&app_handle.state::<AppState>());
         },
     )
-    .await?;
+    .await
+    {
+        Ok(running) => running,
+        Err(err) => {
+            if matches!(err, ExplorerError::OscConflict(_))
+                && let Ok(mut osc) = state.osc.lock()
+            {
+                osc.set_conflict(config);
+            }
+            sync_overlay_panel(state);
+            return Err(err);
+        }
+    };
 
     let latest_pose = *lock_or_err(&state.latest_pose)?;
     let last_received_at = *lock_or_err(&state.last_pose_received_at)?;

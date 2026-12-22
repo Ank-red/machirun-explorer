@@ -8,6 +8,7 @@
     CoexistenceMode,
     MountPreset,
     OscConfig,
+    OscRelayRole,
     PanelPlacement,
     Pose,
     ReportTemplateSettings,
@@ -34,6 +35,8 @@
     vrStatusBadgeLabel = "停止中",
     hasVrExternalConflicts = false,
     isOscListening = false,
+    oscRelayRole = "stopped",
+    oscRelayRoleLabel = "停止中",
     isTogglingOsc = false,
     hasPose = false,
     latestPose = null,
@@ -82,6 +85,8 @@
     vrStatusBadgeLabel: string;
     hasVrExternalConflicts: boolean;
     isOscListening: boolean;
+    oscRelayRole?: OscRelayRole;
+    oscRelayRoleLabel?: string;
     isTogglingOsc: boolean;
     hasPose: boolean;
     latestPose: Pose | null;
@@ -303,6 +308,8 @@
     <SettingsOscCard
       bind:oscConfig
       {isOscListening}
+      {oscRelayRole}
+      {oscRelayRoleLabel}
       {isTogglingOsc}
       {hasPose}
       {oscStatusLabel}

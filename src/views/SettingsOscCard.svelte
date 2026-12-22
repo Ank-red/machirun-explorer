@@ -1,10 +1,12 @@
 <!-- ローカルループバック OSC Read-Only 受信設定カード -->
 <script lang="ts">
-  import type { OscConfig } from "../core/types.ts";
+  import type { OscConfig, OscRelayRole } from "../core/types.ts";
 
   let {
     oscConfig = $bindable(),
     isOscListening = false,
+    oscRelayRole = "stopped",
+    oscRelayRoleLabel = "停止中",
     isTogglingOsc = false,
     hasPose = false,
     oscStatusLabel = "OSC 停止中",
@@ -20,6 +22,8 @@
   }: {
     oscConfig: OscConfig;
     isOscListening: boolean;
+    oscRelayRole?: OscRelayRole;
+    oscRelayRoleLabel?: string;
     isTogglingOsc: boolean;
     hasPose: boolean;
     oscStatusLabel: string;
@@ -44,9 +48,10 @@
     <span
       class={[
         "chip small",
-        isOscListening && hasPose && "primary",
-        isOscListening && !hasPose && "fill",
-        !isOscListening && "border",
+        oscRelayRole === "conflict" && "error-container",
+        oscRelayRole !== "conflict" && isOscListening && hasPose && "primary",
+        oscRelayRole !== "conflict" && isOscListening && !hasPose && "fill",
+        oscRelayRole !== "conflict" && !isOscListening && "border",
       ]}
     >
       {oscStatusLabel}
@@ -97,8 +102,18 @@
     </div>
   </div>
 
-  <div class="row wrap small-text muted top-xs">
+  <div class="row wrap small-text muted top-xs meta-row">
     <span>受信ポート: <code>{oscConfig.host}:{oscConfig.recvPort}</code></span>
+    <span
+      class={[
+        "chip tiny",
+        oscRelayRole === "conflict" && "error-container",
+        oscRelayRole === "follower" && "fill",
+        (oscRelayRole === "leader" || oscRelayRole === "stopped") && "border",
+      ]}
+    >
+      リレー: {oscRelayRoleLabel}
+    </span>
     <span class="max"></span>
     <span>最終受信: <code>{lastPoseTimeLabel}</code></span>
   </div>
@@ -153,6 +168,11 @@
     display: grid;
     gap: 0.65rem;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+  }
+
+  .meta-row {
+    align-items: center;
+    gap: 0.4rem 0.65rem;
   }
 
   .muted {

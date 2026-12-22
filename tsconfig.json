@@ -28,18 +28,9 @@
     "src/**/*.ts",
     "src/**/*.js",
     "src/**/*.svelte",
-    "site/**/*.ts",
-    "site/**/*.svelte",
     "scripts/**/*.ts",
     "tests/**/*.ts",
-    "vite.config.ts",
-    "vite.site.config.ts"
+    "vite.config.ts"
   ],
-  "exclude": [
-    "node_modules",
-    "dist",
-    "dist-site",
-    "src-tauri/target",
-    ".worktrees"
-  ]
+  "exclude": ["node_modules", "dist", "src-tauri/target", ".worktrees"]
 }

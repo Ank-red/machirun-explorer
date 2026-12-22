@@ -1,5 +1,6 @@
 <!-- ソフトウェア情報・自動更新（デスクトップ限定）・内蔵ガイド・ライセンス・変更履歴画面 -->
 <script lang="ts">
+  import BrandWordmark from "../components/BrandWordmark.svelte";
   import { IS_TAURI } from "../core/platform.ts";
   import type { InfoState } from "../states/infoState.svelte.ts";
   import type {
@@ -54,9 +55,8 @@
   <article class="border round info-card">
     <div class="row wrap card-header">
       <div class="title-area max">
-        <div class="row compact-row">
-          <i class="primary-text">explore</i>
-          <h5 class="no-margin bold truncate">{info.title}</h5>
+        <div class="row compact-row wordmark-row">
+          <BrandWordmark height="1.6rem" label={info.title} />
         </div>
         <div class="row wrap badge-row">
           <span class="chip small primary bold">v{info.version}</span>
@@ -538,6 +538,10 @@
 
   .top-margin {
     margin-top: 0.3rem;
+  }
+
+  .wordmark-row {
+    min-block-size: 1.85rem;
   }
 
   .truncate {

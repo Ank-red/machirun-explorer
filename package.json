@@ -2,9 +2,9 @@
   "name": "machirun-explorer",
   "appTitle": "Machirun Explorer",
   "private": true,
-  "version": "1.0.0",
+  "version": "1.0.1",
   "description": "VRChat 向け汎用現地調査報告書 PDF 作成・Discord テキスト出力・地図閲覧・簡略 VR オーバーレイアプリ",
-  "homepage": "https://machirun-explorer.ank.red/",
+  "homepage": "https://machirun.ank.red/download/explorer/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Ank-red/machirun-explorer.git"
@@ -25,9 +25,7 @@
   "scripts": {
     "dev": "bun --bun vite",
     "build": "bun --bun vite build",
-    "build:site": "bun --bun vite build --config vite.site.config.ts",
     "preview": "bun --bun vite preview",
-    "preview:site": "bun --bun vite preview --config vite.site.config.ts",
     "tauri:build:local": "tauri build --bundles nsis --config \"{\\\"bundle\\\":{\\\"createUpdaterArtifacts\\\":false}}\"",
     "check": "bun run check:svelte && bun check --no-script && bun fmt",
     "check:svelte": "bun --bun svelte-check --tsconfig ./tsconfig.json",

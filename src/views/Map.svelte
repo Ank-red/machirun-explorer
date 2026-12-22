@@ -22,13 +22,17 @@
     latestPose = null,
     isOscListening = false,
     surveyMode = false,
+    errorMessage = "",
     ontogglesurveymode,
+    onclearerror,
   }: {
     mapState: MapState;
     latestPose: Pose | null;
     isOscListening: boolean;
     surveyMode: boolean;
+    errorMessage?: string;
     ontogglesurveymode: (enabled: boolean) => void;
+    onclearerror?: () => void;
   } = $props();
 
   const activePosition = $derived(mapState.positionSnapshot);
@@ -54,6 +58,25 @@
 </script>
 
 <section class="map-container">
+  {#if errorMessage}
+    <article class="border round padding error-container error-banner">
+      <div class="row">
+        <i>error</i>
+        <div class="max small-text">{errorMessage}</div>
+        {#if onclearerror}
+          <button
+            type="button"
+            class="circle transparent small"
+            aria-label="エラーを閉じる"
+            onclick={onclearerror}
+          >
+            <i>close</i>
+          </button>
+        {/if}
+      </div>
+    </article>
+  {/if}
+
   <article class="border round padding">
     <div class="row wrap toolbar-row">
       <h6 class="max no-margin section-heading">
@@ -352,6 +375,10 @@
     inset: 0.25rem 0.25rem auto auto;
     position: absolute;
     z-index: 12;
+  }
+
+  .error-banner {
+    margin: 0;
   }
 
   .empty-search {

@@ -270,6 +270,21 @@ impl Default for OscConfig {
     }
 }
 
+/// ローカルループバック OSC 共有リレー上の稼働役割
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default, Serialize, Deserialize)]
+#[serde(rename_all = "camelCase")]
+pub enum OscRelayRole {
+    /// 受信停止中
+    #[default]
+    Stopped,
+    /// UDP ポートを排他バインドして直接受信・他アプリへ転送中
+    Leader,
+    /// 既存リーダーからループバック経由で共有受信中
+    Follower,
+    /// 外部の非 Machirun アプリにポートを占有され開始できなかった状態
+    Conflict,
+}
+
 /// フロントエンドへ返す OSC 受信サービスの稼働ステータス
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
@@ -280,6 +295,8 @@ pub struct OscStatus {
     pub host: String,
     /// 受信ポート番号
     pub recv_port: u16,
+    /// 共有リレー上の現在役割（`stopped` / `leader` / `follower` / `conflict`）
+    pub relay_role: OscRelayRole,
     /// 直近で受信した座標・姿勢（インメモリのみ）
     pub latest_pose: Option<Pose>,
     /// 最終受信日時（UTC）

@@ -23,6 +23,10 @@ pub enum ExplorerError {
     #[error("OSC通信エラー: {0}")]
     Osc(String),
 
+    /// 外部アプリ占有による OSC UDP ポート競合エラー
+    #[error("{0}")]
+    OscConflict(String),
+
     /// 報告書・PDF 生成または保存エラー
     #[error("報告書処理エラー: {0}")]
     Report(String),

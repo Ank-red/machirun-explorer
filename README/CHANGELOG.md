@@ -1,5 +1,18 @@
 # 更新履歴
 
+## [1.0.0] - 2026-12-22
+
+### 🛠️ 変更・改善
+
+- 画面上部の地図案内をクラウド地図の自動読込仕様へ更新 ([`8682f69`](https://github.com/Ank-red/machirun-explorer/commit/8682f69))
+
+### 🐛 修正
+
+- 地図閲覧と検索時の動作が重くなる問題を改善 ([`5a01720`](https://github.com/Ank-red/machirun-explorer/commit/5a01720))
+- 長い組織名や入力項目が画面枠からはみ出す問題を修正 ([`12cfd69`](https://github.com/Ank-red/machirun-explorer/commit/12cfd69))
+- 立体空間パネルの方位補正連携と文字切れおよび起動待機を改善 ([`9437cc6`](https://github.com/Ank-red/machirun-explorer/commit/9437cc6))
+- 報告書の宛先と受付印の重なりや長文の途切れを修正 ([`433720a`](https://github.com/Ank-red/machirun-explorer/commit/433720a))
+
 ## [1.0.0-pre.4] - 2026-12-22
 
 ### 🐛 修正

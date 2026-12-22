@@ -216,6 +216,7 @@
     inset-block-start: calc(100% + 0.3rem);
     inset-inline-start: 0;
     max-block-size: 16rem;
+    max-inline-size: 100%;
     min-inline-size: 100%;
     overflow-y: auto;
     padding: 0.35rem;

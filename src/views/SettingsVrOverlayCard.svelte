@@ -363,6 +363,10 @@
     gap: 0.5rem;
   }
 
+  .mode-row button {
+    flex: 1 1 9.5rem;
+  }
+
   .muted {
     opacity: 0.78;
   }

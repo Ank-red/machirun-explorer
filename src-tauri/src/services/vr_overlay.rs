@@ -2,7 +2,7 @@
 //!
 //! 以下の 2 要素のみに絞った簡潔なパネル構成を提供する。
 //! 1. **調査中モードの ON/OFF 切替ボタン**（VRChat 写真監視＋OSC 受信を一括制御）
-//! 2. **現在地周辺ミニマップ情報**（`toolkit-vr = "2.0"` の `PanelSpec` は埋め込み画像スロットを持たないため、
+//! 2. **現在地周辺ミニマップ情報**（`toolkit-vr = "2.1"` の `PanelSpec::image` 埋め込みは未接続のため、
 //!    VR パネル上では位置・方位・方角バッジおよびフッターミニマップ要約として表現し、
 //!    デスクトップ設定画面のプレビュー欄で 2D ミニマップ Canvas を併設表示する）
 
@@ -283,6 +283,7 @@ pub fn build_explorer_panel(state: &AppState) -> PanelSpec {
         badges,
         buttons,
         footer_note: Some(minimap_note),
+        image: None,
     }
 }
 

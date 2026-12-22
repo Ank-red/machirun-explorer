@@ -42,7 +42,7 @@ image = { version = "0.25", default-features = false, features = [
   "jpeg",
   "webp",
 ] }
-toolkit-vr = "2.0"
+toolkit-vr = "2.1"
 
 [profile.release]
 codegen-units = 1

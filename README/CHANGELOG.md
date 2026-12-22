@@ -1,17 +1,24 @@
 # 更新履歴
 
-## [1.0.0] - 2026-12-22
+## [1.0.1] - 2026-12-23
 
 ### 🛠️ 変更・改善
 
+- 情報画面に新しいロゴ画像を表示するよう変更 ([`0c391cd`](https://github.com/Ank-red/machirun-explorer/commit/0c391cd))
 - 画面上部の地図案内をクラウド地図の自動読込仕様へ更新 ([`8682f69`](https://github.com/Ank-red/machirun-explorer/commit/8682f69))
 
 ### 🐛 修正
 
+- 受信設定が初期値に戻る不具合を直し複数アプリ共有受信と競合通知およびヘッダーロゴに対応 ([`6e2d172`](https://github.com/Ank-red/machirun-explorer/commit/6e2d172))
+- 立体空間パネルの更新が停止する不具合を修正 ([`3e0fac6`](https://github.com/Ank-red/machirun-explorer/commit/3e0fac6))
 - 地図閲覧と検索時の動作が重くなる問題を改善 ([`5a01720`](https://github.com/Ank-red/machirun-explorer/commit/5a01720))
 - 長い組織名や入力項目が画面枠からはみ出す問題を修正 ([`12cfd69`](https://github.com/Ank-red/machirun-explorer/commit/12cfd69))
 - 立体空間パネルの方位補正連携と文字切れおよび起動待機を改善 ([`9437cc6`](https://github.com/Ank-red/machirun-explorer/commit/9437cc6))
 - 報告書の宛先と受付印の重なりや長文の途切れを修正 ([`433720a`](https://github.com/Ank-red/machirun-explorer/commit/433720a))
+
+### 🗑️ 削除
+
+- 旧単独配布サイト構成を撤去し配布先案内を統一 ([`96c0389`](https://github.com/Ank-red/machirun-explorer/commit/96c0389))
 
 ## [1.0.0-pre.4] - 2026-12-22
 

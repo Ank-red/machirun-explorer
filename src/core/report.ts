@@ -177,6 +177,7 @@ export class ReportService {
           isListening: false,
           host: "127.0.0.1",
           recvPort: 9001,
+          relayRole: "stopped",
           latestPose: null,
           lastReceivedAt: null,
         },

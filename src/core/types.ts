@@ -189,6 +189,9 @@ export interface OscConfig {
   recvPort: number;
 }
 
+/** ローカルループバック OSC 共有リレー上の稼働役割 */
+export type OscRelayRole = "stopped" | "leader" | "follower" | "conflict";
+
 /** バックエンドから取得する OSC 受信サービスの稼働ステータス */
 export interface OscStatus {
   /** UDP 受信ループが稼働中かどうか */
@@ -197,6 +200,8 @@ export interface OscStatus {
   host: string;
   /** 受信ポート番号 */
   recvPort: number;
+  /** 共有リレー上の現在役割（`stopped` / `leader` / `follower` / `conflict`） */
+  relayRole: OscRelayRole;
   /** 直近で受信した空間座標・姿勢 */
   latestPose: Pose | null;
   /** 直近の座標受信日時（UTC ISO-8601 文字列） */

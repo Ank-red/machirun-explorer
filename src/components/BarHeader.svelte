@@ -1,7 +1,8 @@
 <!-- アプリ上部の 5 タブ切替および調査中モード・OSC 状態表示ヘッダーバー -->
 <script lang="ts">
+  import BrandWordmark from "./BrandWordmark.svelte";
   import { IS_TAURI } from "../core/platform.ts";
-  import type { AppMode } from "../core/types.ts";
+  import type { AppMode, OscRelayRole } from "../core/types.ts";
 
   const TABS: { id: AppMode; label: string; icon: string; title: string }[] = [
     {
@@ -41,6 +42,7 @@
     surveyMode = false,
     surveyModeLabel = "待機中 (OFF)",
     isOscListening = false,
+    oscRelayRole = "stopped",
     hasPose = false,
     oscStatusLabel = "OSC 停止中",
     hasAvailableUpdate = false,
@@ -51,6 +53,7 @@
     surveyMode?: boolean;
     surveyModeLabel?: string;
     isOscListening?: boolean;
+    oscRelayRole?: OscRelayRole;
     hasPose?: boolean;
     oscStatusLabel?: string;
     hasAvailableUpdate?: boolean;
@@ -61,6 +64,15 @@
 
 <header class="transparent app-header">
   <nav class="responsive toolbar elevate padding app-toolbar">
+    <button
+      type="button"
+      class="transparent brand-slot"
+      aria-label="Machirun Explorer ホーム（報告書タブ）へ"
+      onclick={() => onchangemode("report")}
+    >
+      <BrandWordmark height="1.25rem" />
+    </button>
+
     <div class="mode-switch" role="tablist" aria-label="画面切替">
       {#each TABS as tab (tab.id)}
         <button
@@ -97,12 +109,22 @@
         <span
           class={[
             "chip small",
-            isOscListening && hasPose && "primary",
-            isOscListening && !hasPose && "fill",
-            !isOscListening && "border",
+            oscRelayRole === "conflict" && "error-container",
+            oscRelayRole !== "conflict" &&
+              isOscListening &&
+              hasPose &&
+              "primary",
+            oscRelayRole !== "conflict" && isOscListening && !hasPose && "fill",
+            oscRelayRole !== "conflict" && !isOscListening && "border",
           ]}
         >
-          <i>{isOscListening ? "wifi_tethering" : "wifi_tethering_off"}</i>
+          <i
+            >{oscRelayRole === "conflict"
+              ? "warning"
+              : isOscListening
+                ? "wifi_tethering"
+                : "wifi_tethering_off"}</i
+          >
           <span>{oscStatusLabel}</span>
         </span>
 
@@ -140,6 +162,16 @@
     width: 100%;
   }
 
+  .brand-slot {
+    align-items: center;
+    block-size: auto;
+    display: inline-flex;
+    flex-shrink: 0;
+    margin: 0;
+    min-inline-size: 0;
+    padding: 0.2rem 0.35rem 0.2rem 0.15rem;
+  }
+
   .mode-switch {
     align-items: center;
     display: inline-flex;
@@ -160,6 +192,12 @@
   .tab-btn {
     margin: 0;
     padding-inline: 0.7rem;
+  }
+
+  @media (max-width: 900px) {
+    .brand-slot {
+      display: none;
+    }
   }
 
   @media (max-width: 720px) {
@@ -185,6 +223,16 @@
 
     .app-toolbar {
       padding: 0.35rem 0.45rem;
+    }
+
+    .brand-slot {
+      align-items: center;
+      block-size: auto;
+      display: inline-flex;
+      flex-shrink: 0;
+      margin: 0;
+      min-inline-size: 0;
+      padding: 0.2rem 0.35rem 0.2rem 0.15rem;
     }
 
     .mode-switch {

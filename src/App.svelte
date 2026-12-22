@@ -36,6 +36,7 @@
     onNotice: (msg) => report.showNotice(msg),
     onError: (msg) => {
       report.errorMessage = msg;
+      report.showNotice(msg);
     },
     onSurveyRefresh: () => {
       void report.refreshSurveyStatus();
@@ -151,6 +152,7 @@
     surveyMode={report.surveyMode}
     surveyModeLabel={report.surveyModeLabel}
     isOscListening={report.isOscListening}
+    oscRelayRole={report.oscRelayRole}
     hasPose={report.hasPose}
     oscStatusLabel={report.oscStatusLabel}
     hasAvailableUpdate={updater.availableUpdate !== null}
@@ -204,7 +206,9 @@
         latestPose={report.latestPose}
         isOscListening={report.isOscListening}
         surveyMode={report.surveyMode}
+        errorMessage={report.errorMessage}
         ontogglesurveymode={(enabled) => report.handleToggleSurveyMode(enabled)}
+        onclearerror={() => report.clearError()}
       />
     {:else if report.currentMode === "history"}
       <History
@@ -238,6 +242,8 @@
         vrStatusBadgeLabel={vrOverlay.statusBadgeLabel}
         hasVrExternalConflicts={vrOverlay.hasExternalConflicts}
         isOscListening={report.isOscListening}
+        oscRelayRole={report.oscRelayRole}
+        oscRelayRoleLabel={report.oscRelayRoleLabel}
         isTogglingOsc={report.isTogglingOsc}
         hasPose={report.hasPose}
         latestPose={report.latestPose}

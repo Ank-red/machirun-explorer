@@ -642,8 +642,11 @@ fn handle_overlay_event(app: &AppHandle, event: OverlayEvent) {
                     let state = app_clone.state::<AppState>();
                     let next = !state.survey_mode.load(Ordering::SeqCst);
                     match apply_survey_mode_internal(&app_clone, &state, next, None, None).await {
-                        Ok(_) => {
+                        Ok(result) => {
                             let _ = app_clone.emit(EVENT_SURVEY_REFRESH, ());
+                            if let Some(warning) = result.warning {
+                                let _ = app_clone.emit(EVENT_OVERLAY_ERROR, warning);
+                            }
                         }
                         Err(err) => {
                             let _ = app_clone.emit(EVENT_OVERLAY_ERROR, err.to_string());

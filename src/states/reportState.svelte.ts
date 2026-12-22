@@ -8,7 +8,7 @@ import {
   DISCORD_MAX_CHARS,
   formatDiscordReport,
 } from "../core/discordReport.ts";
-import { OscService } from "../core/osc.ts";
+import { OscService, resolveSurveyStatusOscConfig } from "../core/osc.ts";
 import { IS_TAURI } from "../core/platform.ts";
 import { ReportService } from "../core/report.ts";
 import { DEFAULT_REPORT_TEMPLATE } from "../core/types.ts";
@@ -16,8 +16,10 @@ import type {
   AppMode,
   CreateReportResult,
   OscConfig,
+  OscRelayRole,
   Pose,
   ReportTemplateSettings,
+  SurveyStatus,
   VrchatPhotoItem,
 } from "../core/types.ts";
 
@@ -102,6 +104,9 @@ export class ReportState {
   /** OSC UDP 受信稼働中フラグ */
   isOscListening = $state<boolean>(false);
 
+  /** OSC 共有リレー上の現在役割 */
+  oscRelayRole = $state<OscRelayRole>("stopped");
+
   /** 直近で受信した OSC 生座標・姿勢 */
   latestPose = $state<Pose | null>(null);
 
@@ -144,6 +149,9 @@ export class ReportState {
   /** OSC 受信の状態ラベル */
   readonly oscStatusLabel: string;
 
+  /** OSC 共有リレー役割の日本語ラベル */
+  readonly oscRelayRoleLabel: string;
+
   /** 最終 OSC 受信時刻の整形文字列 */
   readonly lastPoseTimeLabel: string;
 
@@ -182,8 +190,15 @@ export class ReportState {
           : "調査中 (OSC のみ)"
         : "待機中 (OFF)",
     );
+    this.oscRelayRoleLabel = $derived(
+      OscService.relayRoleLabel(this.oscRelayRole),
+    );
     this.oscStatusLabel = $derived.by(() => {
+      if (this.oscRelayRole === "conflict") return "OSC ポート競合";
       if (!this.isOscListening) return "OSC 停止中";
+      if (this.oscRelayRole === "follower") {
+        return this.hasPose ? "OSC 共有受信中" : "OSC 共有待機中";
+      }
       return this.hasPose ? "OSC 受信中" : "OSC 待機中";
     });
     this.lastPoseTimeLabel = $derived(
@@ -374,6 +389,7 @@ export class ReportState {
       this.applySurveyStatus(result.status);
       if (result.warning) {
         this.errorMessage = result.warning;
+        this.showNotice(result.warning);
       } else {
         this.showNotice(
           result.status.surveyMode
@@ -382,7 +398,9 @@ export class ReportState {
         );
       }
     } catch (err) {
-      this.errorMessage = ReportService.extractErrorMessage(err);
+      const msg = ReportService.extractErrorMessage(err);
+      this.errorMessage = msg;
+      this.showNotice(msg);
     } finally {
       this.isBusy = false;
     }
@@ -402,16 +420,31 @@ export class ReportState {
         ? await OscService.start(snapshot)
         : await OscService.stop();
       this.isOscListening = status.isListening;
+      this.oscRelayRole = status.relayRole;
+      if (status.isListening) {
+        this.oscConfig = {
+          host: status.host,
+          recvPort: status.recvPort,
+        };
+      }
       this.latestPose = status.latestPose;
       this.lastPoseReceivedAt = status.lastReceivedAt;
       this.showNotice(
         status.isListening
-          ? `OSC 受信を開始しました (${status.host}:${status.recvPort})`
+          ? status.relayRole === "follower"
+            ? `OSC 共有受信を開始しました (${status.host}:${status.recvPort})`
+            : `OSC 受信を開始しました (${status.host}:${status.recvPort})`
           : "OSC 受信を停止しポートを解放しました",
       );
     } catch (err) {
-      if (target) this.isOscListening = false;
-      this.errorMessage = ReportService.extractErrorMessage(err);
+      if (target) {
+        this.isOscListening = false;
+        const latest = await OscService.getStatus().catch(() => null);
+        this.oscRelayRole = latest?.relayRole ?? "conflict";
+      }
+      const msg = ReportService.extractErrorMessage(err);
+      this.errorMessage = msg;
+      this.showNotice(msg);
     } finally {
       this.isTogglingOsc = false;
     }
@@ -544,26 +577,16 @@ export class ReportState {
     }
   }
 
-  private applySurveyStatus(status: {
-    surveyMode: boolean;
-    isMonitoring: boolean;
-    cachedPhotoCount: number;
-    osc: {
-      isListening: boolean;
-      host: string;
-      recvPort: number;
-      latestPose: Pose | null;
-      lastReceivedAt: string | null;
-    };
-  }): void {
+  private applySurveyStatus(status: SurveyStatus): void {
     this.surveyMode = status.surveyMode;
     this.isMonitoring = status.isMonitoring;
     this.cachedPhotoCount = status.cachedPhotoCount;
     this.isOscListening = status.osc.isListening;
-    this.oscConfig = {
-      host: status.osc.host,
-      recvPort: status.osc.recvPort,
-    };
+    this.oscRelayRole = status.osc.relayRole;
+    this.oscConfig = resolveSurveyStatusOscConfig(
+      $state.snapshot(this.oscConfig),
+      status.osc,
+    );
     this.latestPose = status.osc.latestPose;
     this.lastPoseReceivedAt = status.osc.lastReceivedAt;
   }

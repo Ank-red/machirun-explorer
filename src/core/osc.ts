@@ -5,7 +5,12 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { IS_TAURI, readStorageJson, writeStorageJson } from "./platform.ts";
-import type { OscConfig, OscPoseEvent, OscStatus } from "./types.ts";
+import type {
+  OscConfig,
+  OscPoseEvent,
+  OscRelayRole,
+  OscStatus,
+} from "./types.ts";
 
 /** OSC 接続設定を永続化する localStorage キー */
 const OSC_SETTINGS_STORAGE_KEY = "explorer_osc_settings";
@@ -18,6 +23,32 @@ export const DEFAULT_OSC_CONFIG: OscConfig = {
   host: "127.0.0.1",
   recvPort: 9001,
 };
+
+/** OSC 共有リレー役割ごとの日本語表示ラベル */
+const OSC_RELAY_ROLE_LABELS: Record<OscRelayRole, string> = {
+  stopped: "停止中",
+  leader: "共有親 (leader)",
+  follower: "共有受信 (follower)",
+  conflict: "ポート競合 (conflict)",
+};
+
+/**
+ * 調査ステータス反映後の OSC 接続設定を解決する（停止時は既存設定を上書きしない）
+ * @param current 現在 UI が保持している接続設定（`localStorage` 復元値含む）
+ * @param osc バックエンドから返された OSC 稼働ステータス
+ */
+export function resolveSurveyStatusOscConfig(
+  current: OscConfig,
+  osc: Pick<OscStatus, "isListening" | "host" | "recvPort">,
+): OscConfig {
+  if (!osc.isListening) {
+    return current;
+  }
+  return {
+    host: osc.host,
+    recvPort: osc.recvPort,
+  };
+}
 
 /**
  * VRChat OSC Read-Only 受信の Tauri 連携・ループバック検証・設定永続化を担うサービスクラス
@@ -105,6 +136,7 @@ export class OscService {
       return {
         isListening: false,
         ...validated,
+        relayRole: "stopped",
         latestPose: null,
         lastReceivedAt: null,
       };
@@ -118,6 +150,7 @@ export class OscService {
       return {
         isListening: false,
         ...DEFAULT_OSC_CONFIG,
+        relayRole: "stopped",
         latestPose: null,
         lastReceivedAt: null,
       };
@@ -131,11 +164,17 @@ export class OscService {
       return {
         isListening: false,
         ...DEFAULT_OSC_CONFIG,
+        relayRole: "stopped",
         latestPose: null,
         lastReceivedAt: null,
       };
     }
     return invoke<OscStatus>("get_osc_status");
+  }
+
+  /** 共有リレー役割の日本語表示ラベルを返す */
+  static relayRoleLabel(role: OscRelayRole): string {
+    return OSC_RELAY_ROLE_LABELS[role];
   }
 
   /** Rust 側からのリアルタイム座標イベントを購読する */

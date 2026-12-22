@@ -46,6 +46,9 @@ export const CLOUD_MAP_CATALOG_URL =
 /** 経路探索で「現在地」を選択肢として扱う際の予約 ID */
 export const CURRENT_POSITION_ENDPOINT_ID = "__current_position__";
 
+/** 検索距離ソート用の現在地参照座標を更新する最小水平移動距離（メートル） */
+export const SEARCH_REFERENCE_MOVE_THRESHOLD_M = 25;
+
 /** ワールド座標から地理座標へ投影するための既定パラメータ（1m ≈ 1/111320度） */
 export const DEFAULT_WORLD_TRANSFORM: WorldCoordinateTransform = {
   originX: 0,
@@ -387,6 +390,35 @@ export function buildTransformKey(transform: WorldCoordinateTransform): string {
     transform.invertZ ? 1 : 0,
     transform.originY ?? 0,
   ].join(":");
+}
+
+/**
+ * 検索距離ソート用の現在地参照座標を、水平移動距離が閾値以上のときだけ更新する
+ * 閾値未満の移動や高頻度受信時は既存参照をそのまま返し、不要な再検索を抑止する
+ * @param current 現在保持している参照ワールド座標（未設定時は `null`）
+ * @param next 最新のワールド座標（現在地消失時は `null`）
+ * @param thresholdM 更新を許可する最小水平移動距離（メートル、既定: `25`）
+ * @returns 更新後の参照座標（閾値未満または無効値の場合は `current` と同一参照）
+ */
+export function updateSearchReferenceWorld(
+  current: WorldPoint | null,
+  next: WorldPoint | null,
+  thresholdM: number = SEARCH_REFERENCE_MOVE_THRESHOLD_M,
+): WorldPoint | null {
+  if (!next) return null;
+  if (![next.x, next.y, next.z].every(Number.isFinite)) return current;
+  if (!current) {
+    return { x: next.x, y: next.y, z: next.z };
+  }
+  const minDistanceM =
+    Number.isFinite(thresholdM) && thresholdM >= 0
+      ? thresholdM
+      : SEARCH_REFERENCE_MOVE_THRESHOLD_M;
+  const distanceM = Math.hypot(next.x - current.x, next.z - current.z);
+  if (distanceM < minDistanceM) {
+    return current;
+  }
+  return { x: next.x, y: next.y, z: next.z };
 }
 
 /**

@@ -2,7 +2,11 @@
  * `@ankred/toolkit-machirun` 連携マップデータ・OSC 座標変換ヘルパーの単体テスト。
  */
 import { describe, expect, test } from "bun:test";
-import { PositionTracker } from "@ankred/toolkit-machirun";
+import {
+  PositionTracker,
+  searchMapFeatures,
+  worldToGeo,
+} from "@ankred/toolkit-machirun";
 import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
 import type { MapFeatureHit, MapLayerSource } from "@ankred/toolkit-machirun";
 import {
@@ -20,7 +24,9 @@ import {
   poseToGeoCenter,
   poseToPositionSample,
   resolveRouteEndpointFromHit,
+  SEARCH_REFERENCE_MOVE_THRESHOLD_M,
   solveLocalRoute,
+  updateSearchReferenceWorld,
 } from "../src/core/mapData.ts";
 
 describe("mapData helpers", () => {
@@ -401,5 +407,89 @@ describe("mapData helpers", () => {
     expect(new URL(busted.calls[2]!.url).searchParams.get("v")).toBe(
       "v20261222",
     );
+  });
+
+  test("updateSearchReferenceWorld は 25m 未満の移動を抑止し、25m 以上で更新する", () => {
+    expect(SEARCH_REFERENCE_MOVE_THRESHOLD_M).toBe(25);
+
+    const initial = updateSearchReferenceWorld(null, { x: 0, y: 1, z: 0 });
+    expect(initial).toEqual({ x: 0, y: 1, z: 0 });
+
+    // 水平 24.9m 以内の移動や垂直方向のみの変化では同一参照を維持する
+    const sameHorizontal = updateSearchReferenceWorld(initial, {
+      x: 15,
+      y: 20,
+      z: 19.9,
+    });
+    expect(sameHorizontal).toBe(initial);
+
+    // 水平 25m 到達で新しい座標へ切り替える
+    const moved = updateSearchReferenceWorld(initial, {
+      x: 15,
+      y: 2,
+      z: 20,
+    });
+    expect(moved).not.toBe(initial);
+    expect(moved).toEqual({ x: 15, y: 2, z: 20 });
+
+    // 更新直後に元の方向へ 24.9m 戻ってもチャタリングせず参照を維持する
+    const stayedAfterMove = updateSearchReferenceWorld(moved, {
+      x: 0.1,
+      y: 2,
+      z: 0,
+    });
+    expect(stayedAfterMove).toBe(moved);
+
+    // 無効値では既存参照を維持し、null ではリセットする
+    expect(
+      updateSearchReferenceWorld(moved, { x: Number.NaN, y: 0, z: 0 }),
+    ).toBe(moved);
+    expect(updateSearchReferenceWorld(moved, null)).toBeNull();
+  });
+
+  test("25m 閾値ゲート後の参照座標で searchMapFeatures の距離ソートが整合する", () => {
+    const landmarkLayer = parseLocalGeoJsonLayer(
+      "spots.geojson",
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            id: "west",
+            properties: { name: "西スポット" },
+            geometry: { type: "Point", coordinates: [0, 0] },
+          },
+          {
+            type: "Feature",
+            id: "east",
+            properties: { name: "東スポット" },
+            geometry: { type: "Point", coordinates: [0.0005, 0] },
+          },
+        ],
+      }),
+      "landmark",
+    ).layer;
+
+    const anchor0 = updateSearchReferenceWorld(null, { x: 0, y: 0, z: 0 })!;
+    const geo0 = worldToGeo(anchor0, DEFAULT_WORLD_TRANSFORM);
+    const results0 = searchMapFeatures([landmarkLayer], {
+      query: "スポット",
+      referencePoint: [geo0.lon, geo0.lat],
+    });
+    expect(results0.map((r) => r.feature.id)).toEqual(["west", "east"]);
+
+    // 20m 移動時はアンカー不変のため検索順も維持される
+    const anchor1 = updateSearchReferenceWorld(anchor0, { x: 20, y: 0, z: 0 })!;
+    expect(anchor1).toBe(anchor0);
+
+    // 60m（約 0.00054°）移動時はアンカー更新により東スポットが先頭になる
+    const anchor2 = updateSearchReferenceWorld(anchor1, { x: 60, y: 0, z: 0 })!;
+    expect(anchor2).not.toBe(anchor0);
+    const geo2 = worldToGeo(anchor2, DEFAULT_WORLD_TRANSFORM);
+    const results2 = searchMapFeatures([landmarkLayer], {
+      query: "スポット",
+      referencePoint: [geo2.lon, geo2.lat],
+    });
+    expect(results2.map((r) => r.feature.id)).toEqual(["east", "west"]);
   });
 });

@@ -23,6 +23,7 @@ import {
   resolveRouteEndpointFromHit,
   solveLocalRoute,
   TRAVEL_MODE_LABELS,
+  updateSearchReferenceWorld,
 } from "../core/mapData.ts";
 
 // ─── ② 型インポート ─────────────────────────────────────────
@@ -61,11 +62,11 @@ const MAX_SEARCH_RESULTS = 30;
  * 自動方位補正付き位置追跡を担う状態クラス
  */
 export class MapState {
-  /** 読み込み済みの地図レイヤー一覧 */
-  layers = $state<MapLayerSource[]>([]);
+  /** 読み込み済みの地図レイヤー一覧（大型データのため参照置換のみ追跡） */
+  layers = $state.raw<MapLayerSource[]>([]);
 
   /** 背景レイヤー設定 */
-  background = $state<MapBackgroundConfig>({ kind: "none" });
+  background = $state.raw<MapBackgroundConfig>({ kind: "none" });
 
   /** Google マップ型検索バーのクエリ */
   searchQuery = $state<string>("");
@@ -74,7 +75,7 @@ export class MapState {
   layerSearchQuery = $state<string>("");
 
   /** 選択中の検索カテゴリチップ一覧（空配列時は全カテゴリ対象） */
-  selectedCategories = $state<MapLayerCategory[]>([]);
+  selectedCategories = $state.raw<MapLayerCategory[]>([]);
 
   /** 現在の地図中心地理座標 */
   center = $state<GeoPoint>({ ...DEFAULT_MAP_CENTER });
@@ -92,12 +93,12 @@ export class MapState {
   followPosition = $state<boolean>(false);
 
   /** ワールド座標⇔地理座標変換パラメータ */
-  coordinateTransform = $state<WorldCoordinateTransform>({
+  coordinateTransform = $state.raw<WorldCoordinateTransform>({
     ...DEFAULT_WORLD_TRANSFORM,
   });
 
-  /** 選択中の地物ヒット情報 */
-  selectedHit = $state<MapFeatureHit | null>(null);
+  /** 選択中の地物ヒット情報（GeoJSON 地物を含むため参照置換のみ追跡） */
+  selectedHit = $state.raw<MapFeatureHit | null>(null);
 
   /** 経路探索用の出発ノード ID（または `CURRENT_POSITION_ENDPOINT_ID`） */
   routeStartId = $state<string>("");
@@ -108,17 +109,20 @@ export class MapState {
   /** 選択中の移動手段（`driving` / `transit` / `walking`） */
   travelMode = $state<TravelMode>("driving");
 
-  /** 探索済み経路計画 */
-  routePlan = $state<RoutePlan | null>(null);
+  /** 探索済み経路計画（参照置換のみ追跡） */
+  routePlan = $state.raw<RoutePlan | null>(null);
 
-  /** 構築済み道路グラフ */
-  roadGraph = $state<RoadGraph>({ schemaVersion: 1, nodes: [], edges: [] });
+  /** 構築済み道路グラフ（大型データのため参照置換のみ追跡） */
+  roadGraph = $state.raw<RoadGraph>({ schemaVersion: 1, nodes: [], edges: [] });
 
-  /** 経路探索の候補端点一覧 */
-  routeEndpoints = $state<RouteEndpointOption[]>([]);
+  /** 経路探索の候補端点一覧（参照置換のみ追跡） */
+  routeEndpoints = $state.raw<RouteEndpointOption[]>([]);
 
   /** 自動方位補正・平滑化済みの現在地スナップショット */
   positionSnapshot = $state<PositionSnapshot | null>(null);
+
+  /** 検索距離ソート用の現在地参照ワールド座標（25m 移動閾値で更新） */
+  private searchReferenceWorld = $state.raw<WorldPoint | null>(null);
 
   /** クラウド地図を読み込み中かどうか */
   isLoading = $state<boolean>(false);
@@ -167,16 +171,16 @@ export class MapState {
 
     this.searchResults = $derived.by(() => {
       if (!this.hasActiveSearch) return [];
-      const transform = $state.snapshot(this.coordinateTransform);
-      const snap = this.positionSnapshot;
-      const referenceGeo = snap
-        ? worldToGeo({ x: snap.x, y: snap.y, z: snap.z }, transform)
+      const transform = this.coordinateTransform;
+      const refWorld = this.searchReferenceWorld;
+      const referenceGeo = refWorld
+        ? worldToGeo(refWorld, transform)
         : this.center;
       const referencePoint: GeoPosition = [referenceGeo.lon, referenceGeo.lat];
 
-      return searchMapFeatures($state.snapshot(this.layers), {
+      return searchMapFeatures(this.layers, {
         query: this.searchQuery,
-        categories: $state.snapshot(this.selectedCategories),
+        categories: this.selectedCategories,
         referencePoint,
         limit: MAX_SEARCH_RESULTS,
       });
@@ -217,10 +221,17 @@ export class MapState {
     const sample = poseToPositionSample(pose, timestampMs);
     if (!sample) return this.positionSnapshot;
 
-    this.ensurePositionTracker($state.snapshot(this.coordinateTransform));
+    this.ensurePositionTracker(this.coordinateTransform);
     const snapshot = this.positionTracker.pushSample(sample);
     this.lastTrackedPoseKey = poseKey;
     this.positionSnapshot = snapshot;
+    const nextSearchRef = updateSearchReferenceWorld(
+      this.searchReferenceWorld,
+      { x: snapshot.x, y: snapshot.y, z: snapshot.z },
+    );
+    if (nextSearchRef !== this.searchReferenceWorld) {
+      this.searchReferenceWorld = nextSearchRef;
+    }
     return snapshot;
   }
 
@@ -229,6 +240,7 @@ export class MapState {
     this.positionTracker.reset();
     this.lastTrackedPoseKey = "";
     this.positionSnapshot = null;
+    this.searchReferenceWorld = null;
   }
 
   /** 現在地へ地図中心を即座に移動し、追従を有効化する */
@@ -237,17 +249,14 @@ export class MapState {
     if (snap) {
       this.center = worldToGeo(
         { x: snap.x, y: snap.y, z: snap.z },
-        $state.snapshot(this.coordinateTransform),
+        this.coordinateTransform,
       );
       this.followPosition = true;
       this.noticeMessage = "現在地へ移動しました";
       return;
     }
     if (!pose) return;
-    this.center = poseToGeoCenter(
-      pose,
-      $state.snapshot(this.coordinateTransform),
-    );
+    this.center = poseToGeoCenter(pose, this.coordinateTransform);
     this.followPosition = true;
     this.noticeMessage = "現在地へ移動しました";
   }
@@ -417,22 +426,17 @@ export class MapState {
     }
 
     const mode = modeOverride ?? this.travelMode;
-    const transitLayers = extractTransitLayers($state.snapshot(this.layers));
-    const transform = $state.snapshot(this.coordinateTransform);
-    const plan = solveLocalRoute(
-      $state.snapshot(this.roadGraph),
-      startTarget,
-      goalTarget,
-      {
-        mode,
-        startYawDeg:
-          startId === CURRENT_POSITION_ENDPOINT_ID
-            ? this.positionSnapshot?.yawDeg
-            : undefined,
-        transitLayers,
-        coordinateTransform: transform,
-      },
-    );
+    const transitLayers = extractTransitLayers(this.layers);
+    const transform = this.coordinateTransform;
+    const plan = solveLocalRoute(this.roadGraph, startTarget, goalTarget, {
+      mode,
+      startYawDeg:
+        startId === CURRENT_POSITION_ENDPOINT_ID
+          ? this.positionSnapshot?.yawDeg
+          : undefined,
+      transitLayers,
+      coordinateTransform: transform,
+    });
 
     if (!plan) {
       this.routePlan = null;
@@ -459,7 +463,7 @@ export class MapState {
         ry: 0,
         rz: 0,
       },
-      $state.snapshot(this.coordinateTransform),
+      this.coordinateTransform,
     );
   }
 
@@ -471,6 +475,7 @@ export class MapState {
       coordinateTransform: transform,
     });
     this.lastTrackedPoseKey = "";
+    this.searchReferenceWorld = null;
   }
 
   private resolveRouteTarget(id: string): string | WorldPoint | null {
@@ -486,10 +491,10 @@ export class MapState {
   ): void {
     const resolved = resolveRouteEndpointFromHit(
       hit,
-      $state.snapshot(this.layers),
-      $state.snapshot(this.roadGraph),
-      $state.snapshot(this.coordinateTransform),
-      $state.snapshot(this.routeEndpoints),
+      this.layers,
+      this.roadGraph,
+      this.coordinateTransform,
+      this.routeEndpoints,
     );
     if (!resolved) {
       this.noticeMessage = "";

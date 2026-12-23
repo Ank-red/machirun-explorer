@@ -30,9 +30,9 @@
 
   <rect x="340" y="106" width="280" height="256" rx="12" fill="#ffffff" stroke="#80801f" stroke-width="2" />
   <path d="M352 106 H608 A12 12 0 0 1 620 118 V142 H340 V118 A12 12 0 0 1 352 106 Z" fill="#80801f" />
-  <text x="480" y="129" class="f" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">2. Machirun Explorer（5 タブ）</text>
+  <text x="480" y="129" class="f" font-size="13" font-weight="700" fill="#ffffff" text-anchor="middle">2. Machirun Explorer（3 タブ＋設定）</text>
   <rect x="356" y="158" width="248" height="54" rx="8" fill="#f1f5f9" stroke="#cbd5e1" stroke-width="1" />
-  <text x="480" y="189" class="f" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">報告書 / 地図 / 履歴 / 設定 / 情報</text>
+  <text x="480" y="189" class="f" font-size="11.5" font-weight="700" fill="#334155" text-anchor="middle">報告書 / 地図 / 履歴（＋設定・情報）</text>
   <rect x="356" y="224" width="248" height="56" rx="8" fill="#f8fafc" stroke="#64748b" stroke-width="1.1" />
   <text x="370" y="247" class="f" font-size="12" font-weight="700" fill="#0f172a">汎用公文書 PDF エンジン（純 Rust）</text>
   <text x="370" y="266" class="f" font-size="11" fill="#334155">組織名・宛先・表題・印ラベル自由設定</text>

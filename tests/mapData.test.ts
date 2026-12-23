@@ -187,6 +187,26 @@ describe("mapData helpers", () => {
       }),
       "bus-stop",
     ).layer;
+    const railway = parseLocalGeoJsonLayer(
+      "railways.geojson",
+      JSON.stringify({
+        type: "FeatureCollection",
+        features: [
+          {
+            type: "Feature",
+            properties: { name: "町林本線" },
+            geometry: {
+              type: "LineString",
+              coordinates: [
+                [0, 0],
+                [0.002, 0],
+              ],
+            },
+          },
+        ],
+      }),
+      "railway",
+    ).layer;
     const hiddenBusStop: MapLayerSource = { ...busStop, visible: false };
     const road = parseLocalGeoJsonLayer(
       "roads.geojson",
@@ -209,9 +229,10 @@ describe("mapData helpers", () => {
       "road",
     ).layer;
 
-    const summaries = collectCategorySummaries([road, hiddenBusStop]);
+    const summaries = collectCategorySummaries([road, railway, hiddenBusStop]);
     expect(summaries.map((item) => item.category)).toEqual([
       "bus-stop",
+      "railway",
       "road",
     ]);
     expect(summaries[0]?.featureCount).toBe(1);
@@ -350,6 +371,27 @@ describe("mapData helpers", () => {
               schemaVersion: 2,
               generatedAt: "2026-12-22T00:00:00Z",
               dataVersion: "v20261222",
+              bounds: {
+                minLon: -0.01,
+                minLat: -0.01,
+                maxLon: 0.01,
+                maxLat: 0.01,
+              },
+              defaultBasemapId: "osm",
+              basemaps: [
+                {
+                  id: "vector",
+                  label: "ベクター",
+                  kind: "vector",
+                },
+                {
+                  id: "osm",
+                  label: "航空写真",
+                  kind: "xyz",
+                  url: "https://example.com/{z}/{x}/{y}.png",
+                  maxNativeZoom: 18,
+                },
+              ],
               layers: [
                 {
                   id: "roads",
@@ -380,9 +422,17 @@ describe("mapData helpers", () => {
     };
 
     const normal = createMockFetch();
-    await fetchCloudMapBundle({
+    const normalBundle = await fetchCloudMapBundle({
       catalogUrl: CLOUD_MAP_CATALOG_URL,
       fetchFn: normal.mockFetch,
+    });
+    expect(normalBundle.manifest.basemaps?.length).toBe(2);
+    expect(normalBundle.manifest.defaultBasemapId).toBe("osm");
+    expect(normalBundle.manifest.bounds).toEqual({
+      minLon: -0.01,
+      minLat: -0.01,
+      maxLon: 0.01,
+      maxLat: 0.01,
     });
     expect(normal.calls.length).toBe(3);
     for (const call of normal.calls) {

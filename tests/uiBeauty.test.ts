@@ -2,7 +2,7 @@
  * 構造美・アクセシビリティ・フォント・単一 DOM・キーボード操作性の自動検査テスト。
  */
 import { describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
 import { shiftReadmeHeadings } from "../scripts/viteReadmeAssets.ts";
 
@@ -72,7 +72,6 @@ describe("見出し階層（h1→h2→h3→h4）整合性", () => {
       "src/views/Report.svelte",
       "src/views/Map.svelte",
       "src/views/History.svelte",
-      "src/views/Info.svelte",
     ];
     for (const viewPath of pageViews) {
       const source = readRepoFile(viewPath);
@@ -115,8 +114,8 @@ describe("見出し階層（h1→h2→h3→h4）整合性", () => {
   });
 });
 
-describe("単一 DOM レスポンシブ", () => {
-  test("BarHeader は単一 tablist のみで構成され二重ナビツリーを持たない", () => {
+describe("単一 DOM レスポンシブと情報導線の一本化", () => {
+  test("BarHeader は単一 tablist の 3 タブ構成で二重ナビツリーを持たない", () => {
     const barHeader = readRepoFile("src/components/BarHeader.svelte");
     const tablistCount = (barHeader.match(/role\s*=\s*["']tablist["']/gi) ?? [])
       .length;
@@ -127,12 +126,46 @@ describe("単一 DOM レスポンシブ", () => {
     expect(barHeader).not.toMatch(
       /\b(desktop-nav|mobile-nav|nav-desktop|nav-mobile)\b/i,
     );
+    expect(barHeader).not.toContain('id: "info"');
+    expect(barHeader).toContain("repeat(3, minmax(0, 1fr))");
+    expect(barHeader).not.toContain("repeat(4, minmax(0, 1fr))");
+  });
+
+  test("Info.svelte が廃止され、ガイドは設定ダイアログ about パネル内へ統合されている", () => {
+    const appSvelte = readRepoFile("src/App.svelte");
+    const settingsSvelte = readRepoFile("src/views/Settings.svelte");
+    const typesTs = readRepoFile("src/core/types.ts");
+    const barTitle = readRepoFile("src/components/BarTitle.svelte");
+
+    expect(existsSync(resolve(ROOT, "src/views/Info.svelte"))).toBe(false);
+    expect(appSvelte).not.toContain("views/Info.svelte");
+    expect(appSvelte).not.toContain("<Info");
+    expect(typesTs).toContain(
+      'export type AppMode = "report" | "map" | "history";',
+    );
+    expect(settingsSvelte).toContain('class="readme-details border round"');
+    expect(settingsSvelte).toContain("使い方・概要ガイド");
+    expect(settingsSvelte).toContain("{@html info.readmeHtml}");
+    expect(barTitle).not.toContain('id: "mode-info"');
+    expect(barTitle).not.toContain('id: "guide-info"');
+    expect(barTitle).toContain('id: "open-about"');
+    expect(barTitle).toContain('label: "ソフトウェア情報・使い方ガイド"');
   });
 });
 
 describe("アクセシビリティ CSS 基盤とフォント", () => {
-  test("src/app.css に :focus-visible フォーカスリングと prefers-reduced-motion が存在する", () => {
+  test("src/app.css にスクロール拘束解除ガードと :focus-visible と prefers-reduced-motion が存在する", () => {
     const appCss = readRepoFile("src/app.css");
+    expect(appCss).toMatch(/\.ank-app-scroll\s*\{[^}]*display:\s*block;/);
+    expect(appCss).toMatch(
+      /\.ank-app-scroll\s*>\s*main\s*\{[^}]*grid-area:\s*auto;/,
+    );
+    expect(appCss).toMatch(
+      /\.ank-app-scroll\s*>\s*main\s*\{[^}]*min-block-size:\s*auto;/,
+    );
+    expect(appCss).toMatch(
+      /\.ank-app-scroll\s*>\s*main\s*\{[^}]*overflow:\s*visible;/,
+    );
     expect(appCss).toContain(":focus-visible");
     expect(appCss).toMatch(/outline\s*:\s*2px\s+solid/);
     expect(appCss).toMatch(

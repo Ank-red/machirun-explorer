@@ -22,7 +22,7 @@
 
 <style>
   .brand-wordmark {
-    --wordmark-color: #1e3700;
+    --wordmark-color: #80801f;
     aspect-ratio: 1396 / 192;
     block-size: var(--wordmark-height, 1.35rem);
     display: inline-block;
@@ -35,7 +35,7 @@
   }
 
   :global(body.dark) .brand-wordmark {
-    --wordmark-color: var(--primary, #90cdff);
+    --wordmark-color: var(--primary, #d4d47a);
   }
 
   .wordmark-glyph {

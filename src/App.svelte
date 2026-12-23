@@ -1,4 +1,4 @@
-<!-- Machirun Explorer アプリケーションシェル（タイトルバー・独立スクロール領域・4タブ＋設定ダイアログ） -->
+<!-- Machirun Explorer アプリケーションシェル（タイトルバー・独立スクロール領域・3タブ＋設定ダイアログ） -->
 <script lang="ts">
   import { onMount } from "svelte";
   import BarHeader from "./components/BarHeader.svelte";
@@ -16,7 +16,6 @@
   import { VrOverlayState } from "./states/vrOverlayState.svelte.ts";
   import { WindowState } from "./states/windowState.svelte.ts";
   import History from "./views/History.svelte";
-  import Info from "./views/Info.svelte";
   import MapView from "./views/Map.svelte";
   import Report from "./views/Report.svelte";
   import Settings from "./views/Settings.svelte";
@@ -89,7 +88,16 @@
     }
   });
 
+  function normalizeAppMode(mode: string): AppMode {
+    if (mode === "map" || mode === "history" || mode === "report") {
+      return mode;
+    }
+    // 旧 "info" モードなど未対応値は "report" へフォールバックする
+    return "report";
+  }
+
   onMount(() => {
+    report.currentMode = normalizeAppMode(report.currentMode);
     const cleanupWin = win.mount();
     const cleanupReport = report.mount();
     const cleanupVrOverlay = vrOverlay.mount();
@@ -107,10 +115,11 @@
 
   function handleModeChange(mode: AppMode): void {
     settingsOpen = false;
-    if (!report.handleChangeMode(mode)) return;
-    if (mode === "history") {
+    const nextMode = normalizeAppMode(mode);
+    if (!report.handleChangeMode(nextMode)) return;
+    if (nextMode === "history") {
       void history.refreshReports();
-    } else if (mode === "report") {
+    } else if (nextMode === "report") {
       void report.refreshPhotos();
     }
   }
@@ -234,7 +243,32 @@
     />
 
     <main class="responsive page-main">
-      {#if report.currentMode === "report"}
+      {#if report.currentMode === "map"}
+        <MapView
+          bind:this={mapViewRef}
+          {mapState}
+          latestPose={report.latestPose}
+          isOscListening={report.isOscListening}
+          surveyMode={report.surveyMode}
+          errorMessage={report.errorMessage}
+          ontogglesurveymode={(enabled) =>
+            report.handleToggleSurveyMode(enabled)}
+          onclearerror={() => report.clearError()}
+        />
+      {:else if report.currentMode === "history"}
+        <History
+          reportsBaseDir={report.reportsBaseDir}
+          localReports={history.reports}
+          isLoadingReports={history.isLoading}
+          copiedReportId={history.copiedReportId}
+          errorMessage={report.errorMessage}
+          onrefreshreports={() => history.refreshReports()}
+          onopenpath={(path) => report.handleOpenDirectory(path)}
+          onopenpdf={(path) => report.handleOpenReportPdf(path)}
+          oncopydiscord={(item) => history.copyReportForDiscord(item)}
+          onclearerror={() => report.clearError()}
+        />
+      {:else}
         <Report
           isInitializing={report.isInitializing}
           isCreatingReport={report.isCreatingReport}
@@ -274,42 +308,6 @@
           onopenpdf={(path) => report.handleOpenReportPdf(path)}
           onclearerror={() => report.clearError()}
           onopensettings={() => handleOpenSettings("template")}
-        />
-      {:else if report.currentMode === "map"}
-        <MapView
-          bind:this={mapViewRef}
-          {mapState}
-          latestPose={report.latestPose}
-          isOscListening={report.isOscListening}
-          surveyMode={report.surveyMode}
-          errorMessage={report.errorMessage}
-          ontogglesurveymode={(enabled) =>
-            report.handleToggleSurveyMode(enabled)}
-          onclearerror={() => report.clearError()}
-        />
-      {:else if report.currentMode === "history"}
-        <History
-          reportsBaseDir={report.reportsBaseDir}
-          localReports={history.reports}
-          isLoadingReports={history.isLoading}
-          copiedReportId={history.copiedReportId}
-          errorMessage={report.errorMessage}
-          onrefreshreports={() => history.refreshReports()}
-          onopenpath={(path) => report.handleOpenDirectory(path)}
-          onopenpdf={(path) => report.handleOpenReportPdf(path)}
-          oncopydiscord={(item) => history.copyReportForDiscord(item)}
-          onclearerror={() => report.clearError()}
-        />
-      {:else}
-        <Info
-          {info}
-          bind:availableUpdate={updater.availableUpdate}
-          bind:availableMajorUpdate={updater.availableMajorUpdate}
-          isUpdating={updater.isUpdating}
-          updateProgress={updater.updateProgress}
-          updateProgressEvent={updater.updateProgressEvent}
-          onupdate={() => updater.applySameMajorUpdate()}
-          onmajorupdate={() => updater.applyMajorUpdate()}
         />
       {/if}
     </main>

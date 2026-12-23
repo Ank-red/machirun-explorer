@@ -1,16 +1,15 @@
 # コーディング規約 — Machirun Explorer
 
-## 共通原則
+## 適用する共通規約
 
-- 応答・コードコメント・JSDoc / Rustdoc・ドキュメントは日本語で記述する。
-- 外部 Linter / Formatter（ESLint / Biome / Prettier 等）は導入せず、`bun check` / `bun fmt` / `cargo fmt` / `cargo clippy` を用いる。
-- 本体 TS / Svelte は 400〜600 行目安（上限 800 行）、Rust 本体は 600〜800 行目安で責務分割する。
+- 行動・運用ルール: `../ankred-handler-one/COMMON_AGENTS.md`（ローカル並列配置時のみ参照）
+- 全プロジェクト共通規約: `../ankred-handler-one/standards/common.md`（ローカル並列配置時のみ参照）
+- Svelte 5 / TypeScript / BeerCSS 規約: `../ankred-handler-one/standards/stack-svelte-ts.md`（ローカル並列配置時のみ参照）
+- Rust / Tauri v2 規約: `../ankred-handler-one/standards/stack-rust-tauri.md`（ローカル並列配置時のみ参照）
 
 ## フロントエンド（Svelte 5 / TypeScript / BeerCSS）
 
 - 単方向依存: `App.svelte` → `src/views/` → `src/components/` → `src/states/` → `src/core/`
-- 相対 `.ts` インポートには `.ts` 拡張子を明示し、型インポートは `import type { ... }` を用いる。
-- ファイル内宣言順序: ① 外部/標準 import → ② `import type` → ③ 定数 → ④ 型定義 → ⑤ 公開関数/クラス → ⑥ 内部補助関数
 - `$state` Proxy を `structuredClone()`・Tauri IPC 等へ渡す際は必ず `$state.snapshot()` を経由する。
 - 実行環境判定 `IS_TAURI` は `src/core/platform.ts` へ集約する。
 - **単一 DOM・マウント・アクセシビリティ**: `index.html` に `div#app` を置かず `src/main.ts` で `document.body` 直下へマウントする。ヘッダー／ナビゲーションは単一 DOM 構成とし、デスクトップ／モバイル別の二重ツリーを作らない。見出し階層（`h1` → `h2` → `h3` → `h4`）に飛び越しを設けない（`SettingsDialog` 埋め込みカードは見出しを `h4` とし、README HTML はビルド時に `shiftReadmeHeadings` で階層調整する）。`src/app.css` で `:focus-visible` フォーカスリングと `@media (prefers-reduced-motion: reduce)` を常時提供する。
@@ -19,7 +18,7 @@
 
 ## 共通 MPL-2.0 基盤
 
-本リポジトリ（`GPL-3.0-only`）が利用する以下の共通基盤は `MPL-2.0` ライセンスで分離管理されている。
+本リポジトリ（`GPL-3.0-only`）が利用する以下の共通基盤は `MPL-2.0` 単一ライセンスで分離管理されている。
 
 - `@ankred/toolkit-ui`: タイトルバー（`BarTitle`）・設定ダイアログ（`SettingsDialog`）・ソフトウェア情報パネル（`SettingsAboutPanel`）・スクロールシェル基盤
 - `@ankred/toolkit-machirun`: 地図キャンバス・背景切替・境界制限・レイヤー検証・経路探索・自動方位補正付き位置追跡基盤

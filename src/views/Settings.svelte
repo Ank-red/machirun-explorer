@@ -484,7 +484,6 @@
               <span>使い方・概要ガイド</span>
             </summary>
             <div class="readme-content">
-              <!-- eslint-disable-next-line svelte/no-at-html-tags -->
               {@html info.readmeHtml}
             </div>
           </details>

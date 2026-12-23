@@ -524,12 +524,23 @@ export class ReportState {
     }
   }
 
-  /** 実在フォルダまたは PDF ファイルを OS 既定アプリで開く */
+  /** 許可ルート配下の実在ディレクトリを OS 既定アプリで開く */
   async handleOpenDirectory(path: string): Promise<void> {
     if (!IS_TAURI) return;
     this.errorMessage = "";
     try {
       await ReportService.openDirectory(path);
+    } catch (err) {
+      this.errorMessage = ReportService.extractErrorMessage(err);
+    }
+  }
+
+  /** 許可された報告書保存先配下の実在 PDF ファイルを OS 既定アプリで開く */
+  async handleOpenReportPdf(path: string): Promise<void> {
+    if (!IS_TAURI) return;
+    this.errorMessage = "";
+    try {
+      await ReportService.openReportPdf(path);
     } catch (err) {
       this.errorMessage = ReportService.extractErrorMessage(err);
     }

@@ -129,18 +129,282 @@ fn creates_local_report_without_touching_source_and_strips_metadata() {
     let _ = fs::remove_dir_all(&root);
 }
 
+fn try_create_dir_link(link_path: &Path, target_dir: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(target_dir, link_path).is_ok()
+    }
+    #[cfg(windows)]
+    {
+        if std::os::windows::fs::symlink_dir(target_dir, link_path).is_ok() {
+            return true;
+        }
+        // 一般ユーザー権限では symlink_dir が失敗するため、権限不要のディレクトリジャンクションで検証する
+        std::process::Command::new("cmd")
+            .args(["/C", "mklink", "/J"])
+            .arg(link_path)
+            .arg(target_dir)
+            .status()
+            .is_ok_and(|s| s.success())
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (link_path, target_dir);
+        false
+    }
+}
+
+fn try_create_file_symlink(link_path: &Path, target_file: &Path) -> bool {
+    #[cfg(unix)]
+    {
+        std::os::unix::fs::symlink(target_file, link_path).is_ok()
+    }
+    #[cfg(windows)]
+    {
+        std::os::windows::fs::symlink_file(target_file, link_path).is_ok()
+    }
+    #[cfg(not(any(unix, windows)))]
+    {
+        let _ = (link_path, target_file);
+        false
+    }
+}
+
 #[test]
-fn validate_open_target_rejects_traversal_and_non_pdf_files() {
-    let root = make_temp_dir("open_target");
-    let real_pdf = root.join("report.pdf");
-    let exe_file = root.join("payload.exe");
-    fs::write(&real_pdf, b"%PDF-1.4\n%%EOF\n").expect("PDF 作成失敗");
+fn validate_open_directory_allows_root_and_real_subdirs_only() {
+    let base = make_temp_dir("open_dir_ok");
+    let allowed_root = base.join("allowed");
+    let nested_dir = allowed_root.join("20261223_sample");
+    let pdf_file = allowed_root.join("report.pdf");
+    let exe_file = allowed_root.join("payload.exe");
+    let outside_dir = base.join("outside");
+    let sibling_prefix_dir = base.join("allowed-evil");
+
+    fs::create_dir_all(&nested_dir).expect("許可サブディレクトリ作成失敗");
+    fs::create_dir_all(&outside_dir).expect("許可外ディレクトリ作成失敗");
+    fs::create_dir_all(&sibling_prefix_dir).expect("兄弟プレフィックス衝突ディレクトリ作成失敗");
+    fs::write(&pdf_file, b"%PDF-1.4\n%%EOF\n").expect("PDF 作成失敗");
     fs::write(&exe_file, b"MZ").expect("擬似 EXE 作成失敗");
 
-    assert!(validate_open_target(&root.to_string_lossy()).is_ok());
-    assert!(validate_open_target(&real_pdf.to_string_lossy()).is_ok());
-    assert!(validate_open_target(&exe_file.to_string_lossy()).is_err());
-    assert!(validate_open_target(&format!("{}/../report.pdf", root.display())).is_err());
+    let allowed_roots = vec![allowed_root.clone()];
 
-    let _ = fs::remove_dir_all(&root);
+    // 許可ルート自体および配下サブディレクトリは許可される
+    let validated_root =
+        validate_open_directory_in_roots(&allowed_root.to_string_lossy(), &allowed_roots)
+            .expect("許可ルート自体が開けるべき");
+    assert_eq!(
+        validated_root,
+        fs::canonicalize(&allowed_root).expect("canonicalize 失敗")
+    );
+
+    let validated_nested =
+        validate_open_directory_in_roots(&nested_dir.to_string_lossy(), &allowed_roots)
+            .expect("許可配下サブディレクトリが開けるべき");
+    assert_eq!(
+        validated_nested,
+        fs::canonicalize(&nested_dir).expect("canonicalize 失敗")
+    );
+
+    // 配下外・兄弟プレフィックス衝突 (foo vs foo-evil)・ファイル指定はすべて拒否
+    assert!(
+        validate_open_directory_in_roots(&outside_dir.to_string_lossy(), &allowed_roots).is_err()
+    );
+    assert!(
+        validate_open_directory_in_roots(&sibling_prefix_dir.to_string_lossy(), &allowed_roots)
+            .is_err()
+    );
+    assert!(validate_open_directory_in_roots(&pdf_file.to_string_lossy(), &allowed_roots).is_err());
+    assert!(validate_open_directory_in_roots(&exe_file.to_string_lossy(), &allowed_roots).is_err());
+
+    // 空文字・空白のみ・制御文字・相対パス・.. トラバーサルはすべて拒否
+    assert!(validate_open_directory_in_roots("", &allowed_roots).is_err());
+    assert!(validate_open_directory_in_roots("   ", &allowed_roots).is_err());
+    assert!(
+        validate_open_directory_in_roots(&format!("{}\0", allowed_root.display()), &allowed_roots)
+            .is_err()
+    );
+    assert!(
+        validate_open_directory_in_roots(&format!("{}\n", allowed_root.display()), &allowed_roots)
+            .is_err()
+    );
+    assert!(
+        validate_open_directory_in_roots(&format!("{}\r", allowed_root.display()), &allowed_roots)
+            .is_err()
+    );
+    assert!(validate_open_directory_in_roots("allowed/20261223_sample", &allowed_roots).is_err());
+    assert!(validate_open_directory_in_roots("./allowed", &allowed_roots).is_err());
+    assert!(
+        validate_open_directory_in_roots(
+            &format!("{}/../outside", allowed_root.display()),
+            &allowed_roots
+        )
+        .is_err()
+    );
+    assert!(
+        validate_open_directory_in_roots(
+            &format!("{}/../allowed", nested_dir.display()),
+            &allowed_roots
+        )
+        .is_err()
+    );
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn validate_open_directory_rejects_symlinks_and_reparse_ancestors() {
+    let base = make_temp_dir("open_dir_symlink");
+    let allowed_root = base.join("allowed");
+    let real_inside = allowed_root.join("real");
+    let real_inside_child = real_inside.join("child");
+    let outside_dir = base.join("outside");
+    let outside_child = outside_dir.join("secret");
+
+    fs::create_dir_all(&real_inside_child).expect("許可内実ディレクトリ作成失敗");
+    fs::create_dir_all(&outside_child).expect("許可外実ディレクトリ作成失敗");
+
+    let link_to_outside = allowed_root.join("link_outside");
+    let link_to_inside = allowed_root.join("link_inside");
+    let outside_link_to_allowed = base.join("outside_link_to_allowed");
+    let allowed_link_root = base.join("allowed_link_root");
+
+    let created_outside = try_create_dir_link(&link_to_outside, &outside_dir);
+    let created_inside = try_create_dir_link(&link_to_inside, &real_inside);
+    let created_reverse = try_create_dir_link(&outside_link_to_allowed, &allowed_root);
+    let created_root_link = try_create_dir_link(&allowed_link_root, &outside_dir);
+
+    let allowed_roots = vec![allowed_root.clone(), allowed_link_root.clone()];
+
+    if created_outside {
+        // 対象自体が許可外への symlink / ジャンクション
+        assert!(
+            validate_open_directory_in_roots(&link_to_outside.to_string_lossy(), &allowed_roots)
+                .is_err()
+        );
+        // 祖先ディレクトリが許可外へ抜ける symlink / ジャンクション
+        assert!(
+            validate_open_directory_in_roots(
+                &link_to_outside.join("secret").to_string_lossy(),
+                &allowed_roots
+            )
+            .is_err()
+        );
+    }
+
+    if created_inside {
+        // 対象自体が許可内を指す symlink / ジャンクションでも拒否
+        assert!(
+            validate_open_directory_in_roots(&link_to_inside.to_string_lossy(), &allowed_roots)
+                .is_err()
+        );
+        // 途中に symlink / ジャンクションを含む経路も拒否
+        assert!(
+            validate_open_directory_in_roots(
+                &link_to_inside.join("child").to_string_lossy(),
+                &allowed_roots
+            )
+            .is_err()
+        );
+    }
+
+    if created_reverse {
+        // 許可ルート外側の symlink 経由で許可ルート内へ到達するパスも拒否
+        assert!(
+            validate_open_directory_in_roots(
+                &outside_link_to_allowed.join("real").to_string_lossy(),
+                &allowed_roots
+            )
+            .is_err()
+        );
+    }
+
+    if created_root_link {
+        // 許可ルート自体が symlink / ジャンクションの場合はその配下を拒否
+        assert!(
+            validate_open_directory_in_roots(
+                &allowed_link_root.join("secret").to_string_lossy(),
+                &allowed_roots
+            )
+            .is_err()
+        );
+    }
+
+    // リンクのみ先に削除してから実ディレクトリを掃除する（Windows ジャンクション安全削除）
+    if created_outside {
+        let _ = fs::remove_dir(&link_to_outside);
+    }
+    if created_inside {
+        let _ = fs::remove_dir(&link_to_inside);
+    }
+    if created_reverse {
+        let _ = fs::remove_dir(&outside_link_to_allowed);
+    }
+    if created_root_link {
+        let _ = fs::remove_dir(&allowed_link_root);
+    }
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[test]
+fn validate_open_pdf_in_roots_enforces_root_extension_and_non_symlink() {
+    let base = make_temp_dir("open_pdf");
+    let allowed_root = base.join("reports");
+    let sibling_dir = base.join("reports-evil");
+    let outside_dir = base.join("outside");
+    let report_dir = allowed_root.join("20261223_case");
+    fs::create_dir_all(&report_dir).expect("報告書フォルダ作成失敗");
+    fs::create_dir_all(&sibling_dir).expect("兄弟フォルダ作成失敗");
+    fs::create_dir_all(&outside_dir).expect("許可外フォルダ作成失敗");
+
+    let valid_pdf = report_dir.join("report.pdf");
+    let upper_pdf = report_dir.join("SUMMARY.PDF");
+    let exe_file = report_dir.join("payload.exe");
+    let sibling_pdf = sibling_dir.join("report.pdf");
+    let outside_pdf = outside_dir.join("secret.pdf");
+
+    fs::write(&valid_pdf, b"%PDF-1.4\n%%EOF\n").expect("PDF 作成失敗");
+    fs::write(&upper_pdf, b"%PDF-1.4\n%%EOF\n").expect("大文字 PDF 作成失敗");
+    fs::write(&exe_file, b"MZ").expect("EXE 作成失敗");
+    fs::write(&sibling_pdf, b"%PDF-1.4\n%%EOF\n").expect("兄弟 PDF 作成失敗");
+    fs::write(&outside_pdf, b"%PDF-1.4\n%%EOF\n").expect("許可外 PDF 作成失敗");
+
+    let allowed_roots = vec![allowed_root.clone()];
+
+    assert!(validate_open_pdf_in_roots(&valid_pdf.to_string_lossy(), &allowed_roots).is_ok());
+    assert!(validate_open_pdf_in_roots(&upper_pdf.to_string_lossy(), &allowed_roots).is_ok());
+    assert!(validate_open_pdf_in_roots(&report_dir.to_string_lossy(), &allowed_roots).is_err());
+    assert!(validate_open_pdf_in_roots(&exe_file.to_string_lossy(), &allowed_roots).is_err());
+    assert!(validate_open_pdf_in_roots(&sibling_pdf.to_string_lossy(), &allowed_roots).is_err());
+    assert!(validate_open_pdf_in_roots(&outside_pdf.to_string_lossy(), &allowed_roots).is_err());
+    assert!(
+        validate_open_pdf_in_roots(
+            &format!("{}/../../outside/secret.pdf", report_dir.display()),
+            &allowed_roots
+        )
+        .is_err()
+    );
+
+    let symlink_pdf = report_dir.join("link.pdf");
+    let created_symlink_pdf = try_create_file_symlink(&symlink_pdf, &outside_pdf);
+    if created_symlink_pdf {
+        assert!(
+            validate_open_pdf_in_roots(&symlink_pdf.to_string_lossy(), &allowed_roots).is_err()
+        );
+        let _ = fs::remove_file(&symlink_pdf);
+    }
+
+    let _ = fs::remove_dir_all(&base);
+}
+
+#[cfg(windows)]
+#[test]
+fn to_opener_path_strips_windows_verbatim_prefixes() {
+    assert_eq!(
+        to_opener_path(Path::new(r"\\?\C:\Users\sample\Documents")),
+        PathBuf::from(r"C:\Users\sample\Documents")
+    );
+    assert_eq!(
+        to_opener_path(Path::new(r"\\?\UNC\server\share\reports")),
+        PathBuf::from(r"\\server\share\reports")
+    );
 }

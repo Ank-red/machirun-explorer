@@ -162,8 +162,75 @@ pub fn list_report_records(base_dir: &Path) -> Result<Vec<ReportRecordSummary>, 
     Ok(summaries)
 }
 
-/// OS 既定アプリで開く対象パスを検証する（シンボリックリンク・`..`・任意実行ファイル起動を拒否）
-pub fn validate_open_target(raw_path: &str) -> Result<PathBuf, ExplorerError> {
+/// OS 既定アプリで開く対象パスの許可種別
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum OpenTargetKind {
+    /// 非シンボリックリンクの実ディレクトリのみ許可
+    Directory,
+    /// 非シンボリックリンクの実 PDF ファイル（`.pdf`）のみ許可
+    PdfFile,
+}
+
+/// 指定した許可ベースディレクトリ配下にある非シンボリックリンク実ディレクトリかを厳格検証する
+pub fn validate_open_directory_in_roots(
+    raw_path: &str,
+    allowed_roots: &[PathBuf],
+) -> Result<PathBuf, ExplorerError> {
+    validate_target_path_in_roots(raw_path, allowed_roots, OpenTargetKind::Directory)
+}
+
+/// 指定した許可ベースディレクトリ配下にある非シンボリックリンク実 PDF ファイルかを厳格検証する
+pub fn validate_open_pdf_in_roots(
+    raw_path: &str,
+    allowed_roots: &[PathBuf],
+) -> Result<PathBuf, ExplorerError> {
+    validate_target_path_in_roots(raw_path, allowed_roots, OpenTargetKind::PdfFile)
+}
+
+/// OS 既定アプリ (`opener`) へ渡すためのパス形式へ変換する
+///
+/// Windows では `fs::canonicalize` が付与する Verbatim プレフィックスを除去して Shell 互換性を確保する。
+pub fn to_opener_path(canonical_path: &Path) -> PathBuf {
+    #[cfg(windows)]
+    {
+        let raw = canonical_path.to_string_lossy();
+        if let Some(rest) = raw.strip_prefix(r"\\?\UNC\") {
+            return PathBuf::from(format!(r"\\{rest}"));
+        }
+        if let Some(rest) = raw.strip_prefix(r"\\?\") {
+            return PathBuf::from(rest);
+        }
+    }
+    canonical_path.to_path_buf()
+}
+
+/// パスがシンボリックリンクまたは Windows リパースポイント（ジャンクション等）か判定する
+pub(crate) fn is_symlink_or_reparse_point(meta: &fs::Metadata) -> bool {
+    if meta.file_type().is_symlink() {
+        return true;
+    }
+    #[cfg(windows)]
+    {
+        use std::os::windows::fs::MetadataExt;
+        const FILE_ATTRIBUTE_REPARSE_POINT: u32 = 0x0400;
+        if meta.file_attributes() & FILE_ATTRIBUTE_REPARSE_POINT != 0 {
+            return true;
+        }
+    }
+    false
+}
+
+/// 入力文字列・メタデータ・許可ベース境界・祖先経路のシンボリックリンクを総合検証する
+fn validate_target_path_in_roots(
+    raw_path: &str,
+    allowed_roots: &[PathBuf],
+    kind: OpenTargetKind,
+) -> Result<PathBuf, ExplorerError> {
+    if raw_path.chars().any(char::is_control) {
+        return Err(ExplorerError::InvalidConfig(
+            "制御文字を含むパスは開けません".to_string(),
+        ));
+    }
     let trimmed = raw_path.trim();
     if trimmed.is_empty() {
         return Err(ExplorerError::InvalidConfig(
@@ -172,6 +239,17 @@ pub fn validate_open_target(raw_path: &str) -> Result<PathBuf, ExplorerError> {
     }
 
     let target = PathBuf::from(trimmed);
+    #[cfg(windows)]
+    if has_disallowed_windows_prefix(&target) {
+        return Err(ExplorerError::InvalidConfig(
+            "デバイスパスまたは不正な形式のパスは開けません".to_string(),
+        ));
+    }
+    if !target.is_absolute() {
+        return Err(ExplorerError::InvalidConfig(
+            "相対パスは開けません（絶対パスを指定してください）".to_string(),
+        ));
+    }
     if target
         .components()
         .any(|c| matches!(c, Component::ParentDir))
@@ -183,40 +261,169 @@ pub fn validate_open_target(raw_path: &str) -> Result<PathBuf, ExplorerError> {
 
     let meta = fs::symlink_metadata(&target).map_err(|_| {
         ExplorerError::InvalidConfig(format!(
-            "指定されたフォルダまたは PDF が見つかりません: {}",
+            "指定された対象が見つかりません: {}",
             target.display()
         ))
     })?;
 
-    if meta.file_type().is_symlink() {
+    if is_symlink_or_reparse_point(&meta) {
         return Err(ExplorerError::InvalidConfig(format!(
-            "シンボリックリンクは開けません: {}",
+            "シンボリックリンクまたはリパースポイントは開けません: {}",
             target.display()
         )));
     }
 
-    if meta.is_dir() {
-        return Ok(target);
-    }
-
-    if meta.is_file() {
-        let is_pdf = target
-            .extension()
-            .and_then(|e| e.to_str())
-            .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
-        if is_pdf {
-            return Ok(target);
+    match kind {
+        OpenTargetKind::Directory => {
+            if !meta.is_dir() {
+                return Err(ExplorerError::InvalidConfig(format!(
+                    "開ける対象は実在するディレクトリのみです: {}",
+                    target.display()
+                )));
+            }
         }
-        return Err(ExplorerError::InvalidConfig(format!(
-            "開けるファイルは実在する PDF (.pdf) またはディレクトリのみです: {}",
-            target.display()
-        )));
+        OpenTargetKind::PdfFile => {
+            let is_pdf = target
+                .extension()
+                .and_then(|e| e.to_str())
+                .is_some_and(|e| e.eq_ignore_ascii_case("pdf"));
+            if !meta.is_file() || !is_pdf {
+                return Err(ExplorerError::InvalidConfig(format!(
+                    "開けるファイルは実在する PDF (.pdf) のみです: {}",
+                    target.display()
+                )));
+            }
+        }
     }
 
-    Err(ExplorerError::InvalidConfig(format!(
-        "開けないファイル種別です: {}",
-        target.display()
-    )))
+    let canonical_target = fs::canonicalize(&target).map_err(|_| {
+        ExplorerError::InvalidConfig(format!(
+            "対象パスの正規化に失敗しました: {}",
+            target.display()
+        ))
+    })?;
+
+    let is_allowed = allowed_roots.iter().any(|root| {
+        if !root.is_absolute() {
+            return false;
+        }
+        let Ok(root_meta) = fs::symlink_metadata(root) else {
+            return false;
+        };
+        if is_symlink_or_reparse_point(&root_meta) || !root_meta.is_dir() {
+            return false;
+        }
+        let Ok(canonical_root) = fs::canonicalize(root) else {
+            return false;
+        };
+        if !canonical_target.starts_with(&canonical_root) {
+            return false;
+        }
+        has_no_symlink_components_under_root(root, &target)
+            || has_no_symlink_components_under_root(&canonical_root, &target)
+    });
+
+    if !is_allowed {
+        return Err(ExplorerError::InvalidConfig(
+            "許可されたディレクトリ配下ではないか、経路にシンボリックリンクが含まれています"
+                .to_string(),
+        ));
+    }
+
+    Ok(canonical_target)
+}
+
+#[cfg(windows)]
+fn has_disallowed_windows_prefix(path: &Path) -> bool {
+    use std::path::Prefix;
+    for comp in path.components() {
+        if let Component::Prefix(prefix) = comp {
+            return matches!(prefix.kind(), Prefix::DeviceNS(_) | Prefix::Verbatim(_));
+        }
+        if let Component::Normal(part) = comp
+            && part.to_string_lossy().contains(':')
+        {
+            return true;
+        }
+    }
+    false
+}
+
+fn has_no_symlink_components_under_root(root: &Path, target: &Path) -> bool {
+    let Some(relative) = strip_prefix_compat(target, root) else {
+        return false;
+    };
+    let mut current = root.to_path_buf();
+    for comp in relative.components() {
+        match comp {
+            Component::CurDir => continue,
+            Component::Normal(part) => {
+                current.push(part);
+                let Ok(meta) = fs::symlink_metadata(&current) else {
+                    return false;
+                };
+                if is_symlink_or_reparse_point(&meta) {
+                    return false;
+                }
+            }
+            Component::ParentDir | Component::RootDir | Component::Prefix(_) => return false,
+        }
+    }
+    true
+}
+
+fn strip_prefix_compat(target: &Path, root: &Path) -> Option<PathBuf> {
+    let mut target_iter = target.components().peekable();
+    let mut root_iter = root.components();
+
+    for root_comp in root_iter.by_ref() {
+        if matches!(root_comp, Component::CurDir) {
+            continue;
+        }
+        while matches!(target_iter.peek(), Some(Component::CurDir)) {
+            target_iter.next();
+        }
+        let target_comp = target_iter.next()?;
+        if !components_equal_compat(&target_comp, &root_comp) {
+            return None;
+        }
+    }
+
+    let mut relative = PathBuf::new();
+    for comp in target_iter {
+        if matches!(comp, Component::CurDir) {
+            continue;
+        }
+        relative.push(comp.as_os_str());
+    }
+    Some(relative)
+}
+
+fn components_equal_compat(a: &Component<'_>, b: &Component<'_>) -> bool {
+    #[cfg(windows)]
+    {
+        use std::path::Prefix;
+        match (a, b) {
+            (Component::Prefix(pa), Component::Prefix(pb)) => match (pa.kind(), pb.kind()) {
+                (Prefix::Disk(da), Prefix::Disk(db)) => da.eq_ignore_ascii_case(&db),
+                (Prefix::VerbatimDisk(da), Prefix::VerbatimDisk(db)) => {
+                    da.eq_ignore_ascii_case(&db)
+                }
+                _ => pa
+                    .as_os_str()
+                    .to_string_lossy()
+                    .eq_ignore_ascii_case(&pb.as_os_str().to_string_lossy()),
+            },
+            (Component::Normal(na), Component::Normal(nb)) => na
+                .to_string_lossy()
+                .eq_ignore_ascii_case(&nb.to_string_lossy()),
+            _ => a == b,
+        }
+    }
+    #[cfg(not(windows))]
+    {
+        a == b
+    }
 }
 
 /// フォルダ名・ファイル名に使用できない文字とパストラバーサル要素を除去する

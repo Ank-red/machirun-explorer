@@ -12,6 +12,7 @@
     errorMessage = "",
     onrefreshreports,
     onopenpath,
+    onopenpdf,
     oncopydiscord,
     onclearerror,
   }: {
@@ -22,6 +23,7 @@
     errorMessage: string;
     onrefreshreports: () => void;
     onopenpath: (path: string) => void;
+    onopenpdf: (path: string) => void;
     oncopydiscord: (report: ReportRecordSummary) => void;
     onclearerror: () => void;
   } = $props();
@@ -163,7 +165,7 @@
                 <button
                   type="button"
                   class="border small"
-                  onclick={() => onopenpath(report.pdfPath)}
+                  onclick={() => onopenpdf(report.pdfPath)}
                 >
                   <i>picture_as_pdf</i>
                   <span>PDF</span>

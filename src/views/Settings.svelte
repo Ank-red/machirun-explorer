@@ -51,7 +51,7 @@
           id: "about",
           label: "ソフトウェア情報",
           icon: "info",
-          description: "更新確認・ライセンス・更新履歴",
+          description: "更新確認・ライセンス・更新履歴・ガイド",
         },
       ]
     : [
@@ -65,7 +65,7 @@
           id: "about",
           label: "ソフトウェア情報",
           icon: "info",
-          description: "ライセンス・更新履歴",
+          description: "ライセンス・更新履歴・ガイド",
         },
       ];
 
@@ -476,6 +476,19 @@
             {/if}
           {/snippet}
         </SettingsAboutPanel>
+
+        {#if info.readmeHtml}
+          <details class="readme-details border round">
+            <summary class="readme-summary small-text bold">
+              <i>menu_book</i>
+              <span>使い方・概要ガイド</span>
+            </summary>
+            <div class="readme-content">
+              <!-- eslint-disable-next-line svelte/no-at-html-tags -->
+              {@html info.readmeHtml}
+            </div>
+          </details>
+        {/if}
       </div>
     {/if}
   {/snippet}
@@ -483,7 +496,79 @@
 
 <style>
   .about-wrapper {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
     min-width: 0;
+  }
+
+  .readme-details {
+    min-width: 0;
+    overflow-x: auto;
+  }
+
+  .readme-summary {
+    align-items: center;
+    cursor: pointer;
+    display: inline-flex;
+    gap: 0.5rem;
+    padding: 0.75rem 1rem;
+    user-select: none;
+  }
+
+  .readme-content {
+    line-height: 1.65;
+    overflow-wrap: anywhere;
+    overflow-x: auto;
+    padding: 0.25rem 1rem 1rem;
+  }
+
+  .readme-content :global(h1),
+  .readme-content :global(h2),
+  .readme-content :global(h3),
+  .readme-content :global(h4) {
+    font-weight: 700;
+    line-height: 1.35;
+    margin: 1rem 0 0.45rem;
+  }
+
+  .readme-content :global(h1) {
+    font-size: 1.15rem;
+    margin-top: 0;
+  }
+
+  .readme-content :global(h2) {
+    border-bottom: 1px solid var(--outline-variant);
+    font-size: 1rem;
+    padding-bottom: 0.2rem;
+  }
+
+  .readme-content :global(img) {
+    border-radius: 0.5rem;
+    display: block;
+    height: auto;
+    margin: 0.65rem 0;
+    max-width: 100%;
+  }
+
+  .readme-content :global(pre) {
+    overflow-x: auto;
+    padding: 0.75rem 0.9rem;
+  }
+
+  .readme-content :global(table) {
+    border-collapse: collapse;
+    display: block;
+    margin: 0.65rem 0;
+    max-width: 100%;
+    overflow-x: auto;
+  }
+
+  .readme-content :global(th),
+  .readme-content :global(td) {
+    border: 1px solid var(--outline-variant);
+    padding: 0.35rem 0.6rem;
+    text-align: left;
   }
 
   .error-banner {

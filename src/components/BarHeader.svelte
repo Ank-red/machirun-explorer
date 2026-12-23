@@ -1,4 +1,4 @@
-<!-- アプリ上部の 4 タブ切替・設定ダイアログ起動ボタン・調査中モード・OSC 状態表示ヘッダーバー -->
+<!-- アプリ上部の 3 タブ切替・設定ダイアログ起動ボタン・調査中モード・OSC 状態表示ヘッダーバー -->
 <script lang="ts">
   import BrandWordmark from "./BrandWordmark.svelte";
   import { KEYSHORTCUT_SETTINGS } from "../core/keyboard.ts";
@@ -27,12 +27,6 @@
       label: "履歴",
       icon: "history",
       title: "作成済み報告書の確認・PDF 閲覧・Discord コピー",
-    },
-    {
-      id: "info",
-      label: "ガイド",
-      icon: "menu_book",
-      title: "使い方ガイド・ソフトウェア情報・変更履歴",
     },
   ];
 
@@ -251,7 +245,7 @@
     .mode-switch {
       display: grid;
       gap: 0.25rem;
-      grid-template-columns: repeat(4, minmax(0, 1fr));
+      grid-template-columns: repeat(3, minmax(0, 1fr));
       width: 100%;
     }
 

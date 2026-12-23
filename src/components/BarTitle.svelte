@@ -81,13 +81,6 @@
           selected: !settingsOpen && currentMode === "history",
           onSelect: () => onchangemode("history"),
         },
-        {
-          id: "mode-info",
-          label: "情報",
-          icon: "info",
-          selected: !settingsOpen && currentMode === "info",
-          onSelect: () => onchangemode("info"),
-        },
         { kind: "separator" },
         {
           id: "open-settings",
@@ -144,15 +137,9 @@
           : []),
         {
           id: "open-about",
-          label: "ソフトウェア情報",
+          label: "ソフトウェア情報・使い方ガイド",
           icon: "info",
           onSelect: () => onopensettings("about"),
-        },
-        {
-          id: "guide-info",
-          label: "使い方ガイド",
-          icon: "menu_book",
-          onSelect: () => onchangemode("info"),
         },
         { kind: "separator" },
         {

@@ -1,11 +1,15 @@
 # 更新履歴
 
-## [1.0.2] - 2026-12-23
+## [1.0.3] - 2026-12-23
 
 ### 🛠️ 変更・改善
 
 - 地図の背景切替と表示範囲の制限および鉄道路線絞り込みに対応 ([`c5ba1c9`](https://github.com/Ank-red/machirun-explorer/commit/c5ba1c9))
 - 共通設定画面と等幅フォントを導入し画面上部の表示と操作を整理 ([`d3335ba`](https://github.com/Ank-red/machirun-explorer/commit/d3335ba))
+
+### 🐛 修正
+
+- アプリから開けるフォルダと報告書ファイルの範囲を許可済みの保存先のみに制限 ([`4b18851`](https://github.com/Ank-red/machirun-explorer/commit/4b18851))
 
 ## [1.0.1] - 2026-12-23
 

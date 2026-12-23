@@ -552,6 +552,7 @@ impl VrOverlayConfig {
             diagnostics_log_path: self.diagnostics_log_path.clone(),
             placement: self.placement,
             head_locked: self.head_locked,
+            max_upload_hz: None,
         }
     }
 }

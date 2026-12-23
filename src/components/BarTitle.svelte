@@ -7,12 +7,13 @@
     TitlebarMenu,
     TitlebarWindowAdapter,
   } from "@ankred/toolkit-ui/types";
-  import type { AppMode } from "../core/types.ts";
+  import type { AppMode, SettingsCategoryId } from "../core/types.ts";
 
   let {
     title = "Machirun Explorer",
-    version = "1.0.0-pre.1",
+    version = "1.0.2",
     currentMode = "report",
+    settingsOpen = false,
     surveyMode = false,
     isVrOverlayRunning = false,
     isMaximized = false,
@@ -22,6 +23,7 @@
     windowAdapter,
     ontogglemaximize,
     onchangemode,
+    onopensettings,
     ontogglecolormode,
     onreload,
     ontogglesurveymode,
@@ -33,6 +35,7 @@
     title?: string;
     version?: string;
     currentMode: AppMode;
+    settingsOpen: boolean;
     surveyMode: boolean;
     isVrOverlayRunning: boolean;
     isMaximized: boolean;
@@ -42,6 +45,7 @@
     windowAdapter: TitlebarWindowAdapter;
     ontogglemaximize: () => void;
     onchangemode: (mode: AppMode) => void;
+    onopensettings: (categoryId?: SettingsCategoryId) => void;
     ontogglecolormode: () => void;
     onreload: () => void;
     ontogglesurveymode: () => void;
@@ -60,38 +64,38 @@
           id: "mode-report",
           label: "報告書",
           icon: "description",
-          selected: currentMode === "report",
+          selected: !settingsOpen && currentMode === "report",
           onSelect: () => onchangemode("report"),
         },
         {
           id: "mode-map",
           label: "地図",
           icon: "map",
-          selected: currentMode === "map",
+          selected: !settingsOpen && currentMode === "map",
           onSelect: () => onchangemode("map"),
         },
         {
           id: "mode-history",
           label: "履歴",
           icon: "history",
-          selected: currentMode === "history",
+          selected: !settingsOpen && currentMode === "history",
           onSelect: () => onchangemode("history"),
-        },
-        {
-          id: "mode-settings",
-          label: "設定",
-          icon: "tune",
-          selected: currentMode === "settings",
-          onSelect: () => onchangemode("settings"),
         },
         {
           id: "mode-info",
           label: "情報",
           icon: "info",
-          selected: currentMode === "info",
+          selected: !settingsOpen && currentMode === "info",
           onSelect: () => onchangemode("info"),
         },
         { kind: "separator" },
+        {
+          id: "open-settings",
+          label: "設定...",
+          icon: "tune",
+          selected: settingsOpen,
+          onSelect: () => onopensettings("template"),
+        },
         {
           id: "toggle-theme",
           label:
@@ -138,8 +142,14 @@
             ]
           : []),
         {
+          id: "open-about",
+          label: "ソフトウェア情報",
+          icon: "info",
+          onSelect: () => onopensettings("about"),
+        },
+        {
           id: "guide-info",
-          label: "使い方ガイド・ソフトウェア情報",
+          label: "使い方ガイド",
           icon: "menu_book",
           onSelect: () => onchangemode("info"),
         },
@@ -199,7 +209,7 @@
             tone: "primary",
             variant: "chip",
             title: `新しいバージョン v${availableVersion} が利用可能です`,
-            onClick: () => onchangemode("info"),
+            onClick: () => onopensettings("about"),
           },
         ]
       : [],
@@ -210,6 +220,7 @@
   {title}
   {version}
   icon="explore"
+  position="flow"
   visibility="always"
   {menus}
   {actions}

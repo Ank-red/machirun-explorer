@@ -56,6 +56,7 @@
     isSteamVrConnected = false,
     statusBadgeLabel = "停止中",
     hasExternalConflicts = false,
+    embedded = false,
     ontogglerunning,
     onselectmountpreset,
     onselectcoexistencemode,
@@ -79,6 +80,7 @@
     isSteamVrConnected: boolean;
     statusBadgeLabel: string;
     hasExternalConflicts: boolean;
+    embedded?: boolean;
     ontogglerunning: () => void;
     onselectmountpreset: (preset: MountPreset) => void;
     onselectcoexistencemode: (mode: CoexistenceMode) => void;
@@ -96,7 +98,7 @@
   );
 </script>
 
-<article class="border round padding">
+<article class={embedded ? "vr-embedded" : "border round padding"}>
   <div class="row wrap card-header">
     <h6 class="max no-margin section-heading">
       <i>vrpano</i>
@@ -472,6 +474,13 @@
     overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
+  }
+
+  .vr-embedded {
+    background: transparent;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
   }
 
   .tune-grid {

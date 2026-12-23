@@ -68,6 +68,7 @@ export const DEFAULT_MAP_CENTER: GeoPoint = { lon: 0, lat: 0 };
 /** Google マップ型カテゴリチップの表示優先順 */
 export const MAP_CATEGORY_CHIP_ORDER: readonly MapLayerCategory[] = [
   "bus-stop",
+  "railway",
   "public",
   "tourism",
   "shop",

@@ -5,7 +5,9 @@
 // ─── ① 外部・標準モジュール import ───────────────────────────
 
 import {
+  computeGeoBoundsFromFeatures,
   PositionTracker,
+  resolveActiveBasemapId,
   searchMapFeatures,
   worldToGeo,
 } from "@ankred/toolkit-machirun";
@@ -29,9 +31,11 @@ import {
 // ─── ② 型インポート ─────────────────────────────────────────
 
 import type {
+  GeoBounds,
   GeoPoint,
   GeoPosition,
   MapBackgroundConfig,
+  MapBasemapEntry,
   MapFeatureHit,
   MapLayerCategory,
   MapLayerSource,
@@ -65,8 +69,17 @@ export class MapState {
   /** 読み込み済みの地図レイヤー一覧（大型データのため参照置換のみ追跡） */
   layers = $state.raw<MapLayerSource[]>([]);
 
-  /** 背景レイヤー設定 */
+  /** 背景レイヤー設定（`basemaps` 未提供時のフォールバック） */
   background = $state.raw<MapBackgroundConfig>({ kind: "none" });
+
+  /** 切替可能な背景レイヤー定義一覧 */
+  basemaps = $state.raw<MapBasemapEntry[]>([]);
+
+  /** 現在選択中の背景レイヤー ID */
+  activeBasemapId = $state<string>("");
+
+  /** パン・最小ズームを制限する地理境界 */
+  maxBounds = $state.raw<GeoBounds | undefined>(undefined);
 
   /** Google マップ型検索バーのクエリ */
   searchQuery = $state<string>("");
@@ -300,6 +313,11 @@ export class MapState {
     this.zoom = Math.max(this.zoom, 16);
   }
 
+  /** 背景レイヤーの選択 ID を切り替える */
+  setActiveBasemap(id: string): void {
+    this.activeBasemapId = resolveActiveBasemapId(this.basemaps, id);
+  }
+
   /**
    * クラウド配信中の最新地図データを一括取得して反映する
    * @param options 取得オプション（`bustCache: true` でキャッシュを回避して再取得）
@@ -315,7 +333,21 @@ export class MapState {
         catalogUrl: CLOUD_MAP_CATALOG_URL,
         bustCache: options?.bustCache,
       });
+      const basemaps = bundle.manifest.basemaps ?? [];
+      const bounds =
+        bundle.world?.bounds ??
+        bundle.manifest.bounds ??
+        computeGeoBoundsFromFeatures(
+          bundle.layers.map((layer) => layer.collection),
+        ) ??
+        undefined;
       this.layers = [...bundle.layers];
+      this.basemaps = [...basemaps];
+      this.activeBasemapId = resolveActiveBasemapId(
+        basemaps,
+        bundle.manifest.defaultBasemapId,
+      );
+      this.maxBounds = bounds;
       this.coordinateTransform = { ...bundle.coordinateTransform };
       this.roadGraph = bundle.roadGraph;
       this.routeEndpoints = [...bundle.routeEndpoints];

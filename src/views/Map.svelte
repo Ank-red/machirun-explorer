@@ -1,4 +1,4 @@
-<!-- `@ankred/toolkit-machirun/svelte` 統合地図タブ画面（Google マップ型検索・Heading-Up・マルチモーダル経路探索） -->
+<!-- `@ankred/toolkit-machirun/svelte` 統合地図タブ画面（複数背景切替・境界制限・検索・Heading-Up・経路探索） -->
 <script lang="ts">
   import {
     MapCanvas,
@@ -57,12 +57,12 @@
   );
 </script>
 
-<section class="map-container">
+<section class="map-container" aria-label="インタラクティブ地図">
   {#if errorMessage}
     <article class="border round padding error-container error-banner">
       <div class="row">
         <i>error</i>
-        <div class="max small-text">{errorMessage}</div>
+        <span class="max small-text">{errorMessage}</span>
         {#if onclearerror}
           <button
             type="button"
@@ -77,16 +77,16 @@
     </article>
   {/if}
 
-  <article class="border round padding">
+  <article class="border round padding map-toolbar-card">
     <div class="row wrap toolbar-row">
-      <h6 class="max no-margin section-heading">
+      <h2 class="max no-margin section-heading">
         <i>map</i>
         <span>インタラクティブ地図</span>
-      </h6>
+      </h2>
 
       <button
         type="button"
-        class="primary small"
+        class="primary small no-margin"
         disabled={mapState.isLoading}
         onclick={() => void mapState.loadCloudMap({ bustCache: true })}
       >
@@ -97,7 +97,9 @@
       {#if IS_TAURI}
         <button
           type="button"
-          class={surveyMode ? "secondary small" : "border small"}
+          class={surveyMode
+            ? "secondary small no-margin"
+            : "border small no-margin"}
           onclick={() => ontogglesurveymode(!surveyMode)}
         >
           <i>{surveyMode ? "sensors" : "sensors_off"}</i>
@@ -106,7 +108,7 @@
 
         <button
           type="button"
-          class="border small"
+          class="border small no-margin"
           disabled={!activePosition && !latestPose}
           onclick={() => mapState.centerOnPose(latestPose)}
         >
@@ -117,8 +119,8 @@
         <button
           type="button"
           class={mapState.orientationMode === "heading-up"
-            ? "secondary small"
-            : "border small"}
+            ? "secondary small no-margin"
+            : "border small no-margin"}
           aria-pressed={mapState.orientationMode === "heading-up"}
           onclick={() => mapState.toggleOrientationMode()}
         >
@@ -138,9 +140,9 @@
     </div>
 
     {#if IS_TAURI || mapState.lastLoadedAt}
-      <div class="row wrap small-text muted top-xs status-meta">
+      <div class="row wrap small-text muted status-meta">
         {#if IS_TAURI}
-          <span class="row wrap status-position-meta tabular">
+          <span class="row wrap status-position-meta mono-data">
             {#if activePosition}
               <span>現在地を表示中</span>
               {#if headingDeg !== null}
@@ -160,27 +162,35 @@
           </span>
         {/if}
         {#if mapState.lastLoadedAt}
-          <span>最終更新: {mapState.lastLoadedAt}</span>
+          <span class="mono-data">最終更新: {mapState.lastLoadedAt}</span>
         {/if}
       </div>
     {/if}
 
     {#if mapState.errorMessage}
-      <div class="status-box error-container round small-text top-xs">
+      <p class="status-box error-container round small-text no-margin">
         {mapState.errorMessage}
-      </div>
+      </p>
     {:else if mapState.noticeMessage}
-      <div class="status-box fill round small-text top-xs">
+      <p class="status-box fill round small-text no-margin">
         {mapState.noticeMessage}
-      </div>
+      </p>
     {/if}
   </article>
 
   <div class="map-layout">
-    <div class="canvas-card border round surface-container-low">
+    <section
+      class="canvas-card border round surface-container-low"
+      aria-label="地図キャンバス"
+    >
       <MapCanvas
         layers={mapState.layers}
         background={mapState.background}
+        basemaps={mapState.basemaps}
+        bind:activeBasemapId={mapState.activeBasemapId}
+        onBasemapChange={(id) => mapState.setActiveBasemap(id)}
+        showBasemapSwitcher={true}
+        maxBounds={mapState.maxBounds}
         coordinateTransform={mapState.coordinateTransform}
         bind:center={mapState.center}
         bind:zoom={mapState.zoom}
@@ -198,15 +208,17 @@
         }}
       />
       {#if mapState.isLoading && mapState.layers.length === 0}
-        <div class="canvas-empty small-text muted">地図を読み込み中...</div>
+        <p class="canvas-empty small-text muted no-margin">
+          地図を読み込み中...
+        </p>
       {:else if !mapState.isLoading && mapState.layers.length === 0 && !activePosition}
-        <div class="canvas-empty small-text muted">
+        <p class="canvas-empty small-text muted no-margin">
           地図データを表示できません。「最新の地図に更新」をお試しください。
-        </div>
+        </p>
       {/if}
-    </div>
+    </section>
 
-    <aside class="side-panels">
+    <aside class="side-panels" aria-label="検索・経路・レイヤー操作">
       <article class="border round padding search-card">
         <div class="field prefix suffix border small no-margin">
           <i>search</i>
@@ -229,7 +241,7 @@
         </div>
 
         {#if categoryItems.length > 0}
-          <div class="category-chips top-xs" role="group" aria-label="カテゴリ">
+          <div class="category-chips" role="group" aria-label="カテゴリ">
             {#each categoryItems as cat (cat.category)}
               <button
                 type="button"
@@ -255,17 +267,17 @@
         {/if}
 
         {#if mapState.hasActiveSearch}
-          <div class="search-results top-xs">
-            <div class="small-text muted result-count">
-              検索結果: {searchResultRows.length} 件
-            </div>
-            {#if searchResultRows.length === 0}
-              <p class="small-text muted no-margin empty-search">
-                条件に一致する地点が見つかりませんでした。
-              </p>
-            {:else}
-              <div class="list border round result-list">
-                {#each searchResultRows as row (row.key)}
+          <p class="small-text muted no-margin mono-data">
+            検索結果: {searchResultRows.length} 件
+          </p>
+          {#if searchResultRows.length === 0}
+            <p class="small-text muted no-margin">
+              条件に一致する地点が見つかりませんでした。
+            </p>
+          {:else}
+            <ul class="border round result-list">
+              {#each searchResultRows as row (row.key)}
+                <li>
                   <button
                     type="button"
                     class="transparent row result-btn"
@@ -279,15 +291,15 @@
                       </span>
                     </span>
                     {#if row.distText}
-                      <span class="small-text muted tabular"
-                        >{row.distText}</span
-                      >
+                      <span class="small-text muted mono-data">
+                        {row.distText}
+                      </span>
                     {/if}
                   </button>
-                {/each}
-              </div>
-            {/if}
-          </div>
+                </li>
+              {/each}
+            </ul>
+          {/if}
         {/if}
       </article>
 
@@ -341,7 +353,7 @@
 
 <style>
   .canvas-card {
-    block-size: 32rem;
+    block-size: clamp(22rem, 62dvh, 42rem);
     min-width: 0;
     overflow: hidden;
     position: relative;
@@ -379,10 +391,6 @@
 
   .error-banner {
     margin: 0;
-  }
-
-  .empty-search {
-    padding: 0.35rem 0.1rem 0;
   }
 
   .follow-check {
@@ -423,6 +431,12 @@
     min-width: 0;
   }
 
+  .map-toolbar-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.55rem;
+  }
+
   .muted {
     opacity: 0.78;
   }
@@ -437,13 +451,12 @@
     padding: 0.45rem 0.65rem;
   }
 
-  .result-count {
-    margin-bottom: 0.25rem;
-  }
-
   .result-list {
+    list-style: none;
+    margin: 0;
     max-block-size: 14rem;
     overflow: auto;
+    padding: 0;
   }
 
   .result-name {
@@ -461,13 +474,16 @@
   .search-card {
     display: flex;
     flex-direction: column;
-    gap: 0.25rem;
+    gap: 0.5rem;
   }
 
   .section-heading {
     align-items: center;
     display: inline-flex;
+    font-size: 1.05rem;
+    font-weight: 600;
     gap: 0.4rem;
+    line-height: 1.35;
     min-width: 0;
   }
 
@@ -491,10 +507,6 @@
     gap: 0.25rem 0.85rem;
   }
 
-  .tabular {
-    font-variant-numeric: tabular-nums;
-  }
-
   .tiny-icon {
     font-size: 0.95rem;
   }
@@ -502,17 +514,6 @@
   .toolbar-row {
     align-items: center;
     gap: 0.45rem;
-  }
-
-  .top-xs {
-    margin-top: 0.45rem;
-  }
-
-  .truncate {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
   }
 
   @media (max-width: 900px) {

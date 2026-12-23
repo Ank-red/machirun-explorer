@@ -2,7 +2,7 @@
   "name": "machirun-explorer",
   "appTitle": "Machirun Explorer",
   "private": true,
-  "version": "1.0.1",
+  "version": "1.0.2",
   "description": "VRChat 向け汎用現地調査報告書 PDF 作成・Discord テキスト出力・地図閲覧・簡略 VR オーバーレイアプリ",
   "homepage": "https://machirun.ank.red/download/explorer/",
   "repository": {
@@ -43,8 +43,9 @@
   },
   "dependencies": {
     "@ankred/toolkit-machirun": "github:Ank-red/toolkit-machirun#prime",
-    "@ankred/toolkit-ui": "^1.1.0",
+    "@ankred/toolkit-ui": "^1.2.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
+    "@fontsource/monaspace-neon": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-process": "^2.4.0",
@@ -54,7 +55,7 @@
     "svelte": "^5.63.0"
   },
   "devDependencies": {
-    "@ankred/toolkit-dev": "^1.3.0",
+    "@ankred/toolkit-dev": "^1.4.0",
     "@sveltejs/vite-plugin-svelte": "^7.3.3",
     "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.9",

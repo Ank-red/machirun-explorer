@@ -1,9 +1,13 @@
 /** ソフトウェア情報画面の状態管理・アップデート確認・変更履歴整形 */
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { buildReleaseSections } from "../core/changelog.ts";
-import type { ReleaseSection } from "../core/changelog.ts";
+import { buildAboutReleases, buildReleaseSections } from "../core/changelog.ts";
 import { IS_TAURI } from "../core/platform.ts";
 import { UpdaterService } from "../core/updater.ts";
+import type {
+  SettingsChangelogRelease,
+  SettingsLicenseItem,
+} from "@ankred/toolkit-ui/types";
+import type { ReleaseSection } from "../core/changelog.ts";
 import type {
   LicenseAttribution,
   UpdateChannel,
@@ -21,14 +25,22 @@ const LICENSE_ATTRIBUTIONS: LicenseAttribution[] = [
     url: "https://github.com/Ank-red/machirun-explorer",
   },
   {
+    name: "@ankred/toolkit-ui",
+    license: "MPL-2.0",
+    description:
+      "共通タイトルバー・設定ダイアログ・ソフトウェア情報パネル・スクロールレイアウト基盤。",
+    url: "https://github.com/Ank-red/toolkit-ui",
+  },
+  {
     name: "@ankred/toolkit-machirun",
-    license: "MPL-2.0 OR GPL-3.0-only",
-    description: "共通地図キャンバス・レイヤー検証・経路探索・位置追跡基盤。",
+    license: "MPL-2.0",
+    description:
+      "共通地図キャンバス・背景切替・境界制限・レイヤー検証・経路探索・位置追跡基盤。",
     url: "https://github.com/Ank-red/toolkit-machirun",
   },
   {
     name: "toolkit-vr",
-    license: "MPL-2.0 OR GPL-3.0-only",
+    license: "MPL-2.0",
     description:
       "SteamVR / OpenVR オーバーレイ描画・コントローラ操作・複数アプリ競合調停クレート。",
     url: "https://github.com/Ank-red/toolkit-vr",
@@ -37,8 +49,15 @@ const LICENSE_ATTRIBUTIONS: LicenseAttribution[] = [
     name: "Noto Sans JP",
     license: "SIL OFL 1.1",
     description:
-      "オフライン公文書 PDF 生成向けに WOFF2 形式で同梱しているオープンフォント。",
+      "UI 本文およびオフライン公文書 PDF 生成向けに同梱しているオープンフォント。",
     url: "https://fonts.google.com/noto/specimen/Noto+Sans+JP",
+  },
+  {
+    name: "Monaspace Neon",
+    license: "SIL OFL 1.1",
+    description:
+      "座標・日時・バージョン・Discord 出力プレビュー向けの等幅オープンフォント。",
+    url: "https://monaspace.githubnext.com/",
   },
   {
     name: "Tauri v2 / Svelte 5 / BeerCSS",
@@ -81,6 +100,10 @@ export class InfoState {
     : [];
   /** ライセンス帰属表示一覧 */
   readonly licenseAttributions: LicenseAttribution[] = LICENSE_ATTRIBUTIONS;
+  /** `SettingsAboutPanel` 向けのライセンス表記一覧 */
+  readonly aboutLicenses: SettingsLicenseItem[];
+  /** `SettingsAboutPanel` 向けの変更履歴一覧 */
+  readonly aboutReleases: SettingsChangelogRelease[];
   /** バージョン・カテゴリ別変更履歴 */
   readonly sections: ReleaseSection[];
 
@@ -104,7 +127,15 @@ export class InfoState {
 
   constructor() {
     this.issuesUrl = `${this.repositoryUrl.replace(/\/+$/, "")}/issues`;
-    this.sections = buildReleaseSections(__APP_CHANGELOG__ ?? []);
+    const rawChangelog = __APP_CHANGELOG__ ?? [];
+    this.sections = buildReleaseSections(rawChangelog);
+    this.aboutReleases = buildAboutReleases(rawChangelog);
+    this.aboutLicenses = LICENSE_ATTRIBUTIONS.map((item) => ({
+      name: item.name,
+      license: item.license,
+      copyright: item.description,
+      url: item.url,
+    }));
   }
 
   /** ダウンロード進捗バイト表記を整形する */

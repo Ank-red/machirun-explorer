@@ -1,16 +1,27 @@
 # 更新履歴
 
+## [1.0.4-pre.3] - 2026-12-24
+
+### 🛠️ 変更・改善
+
+- @ankred/toolkit-machirun を最新 prime 版へ更新 ([`7b9c3d5`](https://github.com/Ank-red/machirun-explorer/commit/7b9c3d5))
+
 ## [1.0.4-pre.2] - 2026-12-23
 
 ### 🛠️ 変更・改善
 
 - ロゴとアプリの既定テーマカラーを新しい配色に刷新 ([`ac6021b`](https://github.com/Ank-red/machirun-explorer/commit/ac6021b))
 - 使い方ガイドとソフトウェア情報を設定ダイアログ内へ一本化 ([`86cf678`](https://github.com/Ank-red/machirun-explorer/commit/86cf678))
-- キーボード操作の統一と画面構造・数値整列・フォーカス表示を改善 ([`c3473f7`](https://github.com/Ank-red/machirun-explorer/commit/c3473f7))
 
 ### 🐛 修正
 
 - 画面の縦スクロールが効かなくなる不具合を修正 ([`210963b`](https://github.com/Ank-red/machirun-explorer/commit/210963b))
+
+## [1.0.4-pre.1] - 2026-12-23
+
+### 🛠️ 変更・改善
+
+- キーボード操作の統一と画面構造・数値整列・フォーカス表示を改善 ([`c3473f7`](https://github.com/Ank-red/machirun-explorer/commit/c3473f7))
 
 ## [1.0.3] - 2026-12-23
 

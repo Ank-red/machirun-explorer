@@ -286,11 +286,17 @@
                       {selectedPhoto.relativePath}
                     </div>
                     <div class="muted">
-                      サイズ: {ReportService.formatBytes(
-                        selectedPhoto.sizeBytes,
-                      )} / 更新: {ReportService.formatTimestamp(
-                        selectedPhoto.modifiedAt,
-                      )}
+                      サイズ: <span class="mono-data"
+                        >{ReportService.formatBytes(
+                          selectedPhoto.sizeBytes,
+                        )}</span
+                      >
+                      / 更新:
+                      <span class="mono-data"
+                        >{ReportService.formatTimestamp(
+                          selectedPhoto.modifiedAt,
+                        )}</span
+                      >
                     </div>
                     <div class="row wrap compact-row top-xs">
                       {#if selectedPhoto.poseCached}
@@ -344,7 +350,7 @@
             <span>Discord 用テキストをコピー</span>
           </button>
 
-          <span class="chip small border tabular">
+          <span class="chip small border mono-data">
             {discordCharCount} / {discordMaxChars} 文字
           </span>
         </div>
@@ -568,7 +574,7 @@
     flex-direction: column;
     gap: 1rem;
     margin: 0 auto;
-    max-inline-size: 68rem;
+    max-inline-size: 72rem;
     padding-bottom: 2rem;
   }
 
@@ -596,10 +602,6 @@
     display: grid;
     gap: 1rem;
     grid-template-columns: minmax(0, 1fr) auto;
-  }
-
-  .tabular {
-    font-variant-numeric: tabular-nums;
   }
 
   .top-xs {

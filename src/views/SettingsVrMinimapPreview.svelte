@@ -125,6 +125,10 @@
   }
 
   .tabular {
+    font-family: var(--font-mono);
+    font-feature-settings:
+      "calt" 1,
+      "tnum" 1;
     font-variant-numeric: tabular-nums;
   }
 </style>

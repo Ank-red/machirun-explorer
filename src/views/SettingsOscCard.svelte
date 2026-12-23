@@ -17,6 +17,7 @@
     poseRxLabel = "--",
     poseRyLabel = "--",
     poseRzLabel = "--",
+    embedded = false,
     ontoggleosc,
     onapplyoscconfig,
   }: {
@@ -34,12 +35,13 @@
     poseRxLabel: string;
     poseRyLabel: string;
     poseRzLabel: string;
+    embedded?: boolean;
     ontoggleosc: (enabled: boolean) => void;
     onapplyoscconfig: () => void;
   } = $props();
 </script>
 
-<article class="border round padding">
+<article class={embedded ? "osc-embedded" : "border round padding"}>
   <div class="row wrap card-header">
     <h6 class="max no-margin section-heading">
       <i>my_location</i>
@@ -179,6 +181,13 @@
     opacity: 0.78;
   }
 
+  .osc-embedded {
+    background: transparent;
+    box-shadow: none;
+    margin: 0;
+    padding: 0;
+  }
+
   .pose-cell {
     align-items: center;
     display: flex;
@@ -195,6 +204,10 @@
   }
 
   .pose-value {
+    font-family: var(--font-mono);
+    font-feature-settings:
+      "calt" 1,
+      "tnum" 1;
     font-size: 0.92rem;
     font-variant-numeric: tabular-nums;
     max-inline-size: 100%;

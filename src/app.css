@@ -1,40 +1,30 @@
 :root {
   --explorer-titlebar-height: 2.25rem;
   --font: "Noto Sans JP Variable", "Noto Sans JP", sans-serif;
+  --font-mono:
+    "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
   color-scheme: light dark;
-}
-
-html {
-  overflow-x: clip;
-  scroll-padding-top: 7.5rem;
-}
-
-body {
-  overflow-x: clip;
 }
 
 * {
   box-sizing: border-box;
-  scrollbar-color: rgb(128 128 128 / 35%) transparent;
-  scrollbar-width: thin;
 }
 
-::-webkit-scrollbar {
-  height: 6px;
-  width: 6px;
+.ank-app-scroll {
+  scroll-padding-top: 5.5rem;
 }
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background-color: rgb(128 128 128 / 35%);
-  border-radius: 9999px;
-}
-
-::-webkit-scrollbar-thumb:hover {
-  background-color: rgb(128 128 128 / 60%);
+code,
+pre,
+kbd,
+samp,
+.mono-data,
+.tabular {
+  font-family: var(--font-mono);
+  font-feature-settings:
+    "calt" 1,
+    "tnum" 1;
+  font-variant-numeric: tabular-nums;
 }
 
 .field.label > label {

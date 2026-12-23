@@ -16,8 +16,11 @@ export const DEFAULT_REPORT_TEMPLATE: ReportTemplateSettings = {
 
 // --- App Mode & Common Types ---
 
-/** アプリケーションの表示タブ（report: 報告書 / map: 地図 / history: 履歴 / settings: 設定 / info: 情報） */
-export type AppMode = "report" | "map" | "history" | "settings" | "info";
+/** アプリケーションの表示タブ（report: 報告書 / map: 地図 / history: 履歴 / info: 情報） */
+export type AppMode = "report" | "map" | "history" | "info";
+
+/** 設定ダイアログのカテゴリ識別子 */
+export type SettingsCategoryId = "template" | "osc" | "vr" | "about";
 
 /** アップデートチャンネル識別子 */
 export type UpdateChannel = "stable" | "pre-release";

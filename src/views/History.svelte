@@ -125,9 +125,9 @@
               </div>
               <div class="small-text muted truncate">
                 {#if report.documentNumber}
-                  <span>{report.documentNumber} / </span>
+                  <span class="mono-data">{report.documentNumber}</span> /
                 {/if}
-                <span>{report.reportDate}</span>
+                <span class="mono-data">{report.reportDate}</span>
                 {#if report.reporter}
                   <span> / 報告者: {report.reporter}</span>
                 {/if}
@@ -139,7 +139,9 @@
                 {#if report.sourcePhotoName}
                   写真: <code>{report.sourcePhotoName}</code> /
                 {/if}
-                {ReportService.formatBytes(report.totalBytes)}
+                <span class="mono-data"
+                  >{ReportService.formatBytes(report.totalBytes)}</span
+                >
               </div>
             </div>
 
@@ -208,7 +210,7 @@
     flex-direction: column;
     gap: 1rem;
     margin: 0 auto;
-    max-inline-size: 68rem;
+    max-inline-size: 72rem;
     padding-bottom: 2rem;
   }
 

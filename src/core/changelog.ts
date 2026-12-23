@@ -1,4 +1,5 @@
 /** コミット履歴のバージョン・カテゴリ別整形ヘルパー */
+import type { SettingsChangelogRelease } from "@ankred/toolkit-ui/types";
 import type { CommitEntry } from "./types.ts";
 
 /** コミットプレフィックスと表示カテゴリの共通ルール一覧 */
@@ -170,4 +171,38 @@ export function buildReleaseSections(
     date: section.date,
     categories: groupCommitsByCategory(section.commits),
   }));
+}
+
+/**
+ * ビルド時注入のフラット変更履歴を `SettingsAboutPanel` 向けのリリース配列へ変換する
+ * @param rawCommits ビルド時注入コミット履歴
+ */
+export function buildAboutReleases(
+  rawCommits: CommitEntry[],
+): SettingsChangelogRelease[] {
+  const sections = buildReleaseSections(rawCommits);
+  return sections.map((section) => ({
+    version: section.version,
+    date: section.date || undefined,
+    commits: section.categories.flatMap((cat) =>
+      cat.commits.map((commit) => ({
+        message: `${toPrefixLabel(cat.key)}: ${commit.message}`,
+      })),
+    ),
+  }));
+}
+
+function toPrefixLabel(categoryKey: string): string {
+  switch (categoryKey) {
+    case "add":
+      return "Add";
+    case "change":
+      return "Change";
+    case "fix":
+      return "Fix";
+    case "remove":
+      return "Remove";
+    default:
+      return "Other";
+  }
 }

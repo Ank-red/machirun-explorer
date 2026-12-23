@@ -13,6 +13,7 @@
     formatSpeedLabel,
     getSearchResultName,
   } from "../core/mapData.ts";
+  import { KEYSHORTCUT_SEARCH } from "../core/keyboard.ts";
   import { IS_TAURI } from "../core/platform.ts";
   import type { MapState } from "../states/mapState.svelte.ts";
   import type { Pose } from "../core/types.ts";
@@ -55,6 +56,19 @@
       distText: formatDistanceLabel(item.distanceM),
     })),
   );
+
+  let searchInputEl = $state<HTMLInputElement | null>(null);
+
+  /**
+   * 地図タブ内の検索入力欄へフォーカスを移動する（`/` ショートカット連携用）
+   * @returns 検索欄が存在しフォーカスを移動できた場合は `true`
+   */
+  export function focusSearch(): boolean {
+    if (!searchInputEl) return false;
+    searchInputEl.focus();
+    searchInputEl.select();
+    return true;
+  }
 </script>
 
 <section class="map-container" aria-label="インタラクティブ地図">
@@ -79,10 +93,10 @@
 
   <article class="border round padding map-toolbar-card">
     <div class="row wrap toolbar-row">
-      <h2 class="max no-margin section-heading">
+      <h1 class="max no-margin section-heading">
         <i>map</i>
         <span>インタラクティブ地図</span>
-      </h2>
+      </h1>
 
       <button
         type="button"
@@ -223,9 +237,12 @@
         <div class="field prefix suffix border small no-margin">
           <i>search</i>
           <input
+            bind:this={searchInputEl}
             type="search"
             aria-label="スポット・停留所・路線を検索"
-            placeholder="スポット・停留所・路線を検索"
+            aria-keyshortcuts={KEYSHORTCUT_SEARCH}
+            title="ショートカット: /"
+            placeholder="スポット・停留所・路線を検索 (/)"
             bind:value={mapState.searchQuery}
           />
           {#if mapState.hasActiveSearch}
@@ -333,7 +350,11 @@
         <details class="border round surface-container-low layer-details">
           <summary class="row small-text bold layer-summary">
             <i class="small">layers</i>
-            <span class="max">詳細レイヤー表示 ({mapState.layers.length})</span>
+            <span class="max"
+              >詳細レイヤー表示 (<span class="mono-data"
+                >{mapState.layers.length}</span
+              >)</span
+            >
             <i class="small">expand_more</i>
           </summary>
           <div class="layer-panel-wrap">

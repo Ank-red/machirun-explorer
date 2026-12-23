@@ -55,9 +55,9 @@
   <article class="border round info-card">
     <div class="row wrap card-header">
       <div class="title-area max">
-        <div class="wordmark-row">
+        <h1 class="no-margin wordmark-row">
           <BrandWordmark height="1.6rem" label={info.title} />
-        </div>
+        </h1>
         <div class="row wrap badge-row">
           <span class="chip small primary bold mono-data">v{info.version}</span>
           <span class="chip small border">{info.license}</span>
@@ -245,6 +245,8 @@
   .wordmark-row {
     align-items: center;
     display: flex;
+    font-size: 1rem;
+    line-height: 1;
     min-block-size: 1.85rem;
   }
 </style>

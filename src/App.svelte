@@ -3,6 +3,10 @@
   import { onMount } from "svelte";
   import BarHeader from "./components/BarHeader.svelte";
   import BarTitle from "./components/BarTitle.svelte";
+  import {
+    resolveEscapeTarget,
+    resolveGlobalShortcut,
+  } from "./core/keyboard.ts";
   import { IS_TAURI } from "./core/platform.ts";
   import { HistoryState } from "./states/historyState.svelte.ts";
   import { InfoState } from "./states/infoState.svelte.ts";
@@ -45,6 +49,7 @@
 
   let settingsOpen = $state<boolean>(false);
   let settingsCategoryId = $state<string>("template");
+  let mapViewRef = $state<{ focusSearch: () => boolean } | null>(null);
   let historyInitialized = false;
 
   $effect(() => {
@@ -138,7 +143,54 @@
     void history.refreshReports();
     void report.refreshPhotos();
   }
+
+  function handleWindowKeyDown(event: KeyboardEvent): void {
+    const action = resolveGlobalShortcut({
+      key: event.key,
+      ctrlKey: event.ctrlKey,
+      metaKey: event.metaKey,
+      altKey: event.altKey,
+      shiftKey: event.shiftKey,
+      isComposing: event.isComposing,
+      defaultPrevented: event.defaultPrevented,
+      target: event.target instanceof Element ? event.target : null,
+    });
+    if (!action) return;
+
+    if (action.kind === "toggle-settings") {
+      event.preventDefault();
+      if (settingsOpen) {
+        settingsOpen = false;
+      } else {
+        handleOpenSettings();
+      }
+      return;
+    }
+
+    if (action.kind === "focus-search") {
+      if (settingsOpen || report.currentMode !== "map") return;
+      if (mapViewRef?.focusSearch()) {
+        event.preventDefault();
+      }
+      return;
+    }
+
+    const dismissTarget = resolveEscapeTarget({
+      settingsOpen,
+      hasSelectedMapFeature:
+        report.currentMode === "map" && mapState.selectedHit !== null,
+    });
+    if (dismissTarget === "settings") {
+      event.preventDefault();
+      settingsOpen = false;
+    } else if (dismissTarget === "map-feature") {
+      event.preventDefault();
+      mapState.selectedHit = null;
+    }
+  }
 </script>
+
+<svelte:window onkeydown={handleWindowKeyDown} />
 
 <div class="ank-app-shell">
   <BarTitle
@@ -225,6 +277,7 @@
         />
       {:else if report.currentMode === "map"}
         <MapView
+          bind:this={mapViewRef}
           {mapState}
           latestPose={report.latestPose}
           isOscListening={report.isOscListening}

@@ -1,6 +1,7 @@
 <!-- アプリ上部の 4 タブ切替・設定ダイアログ起動ボタン・調査中モード・OSC 状態表示ヘッダーバー -->
 <script lang="ts">
   import BrandWordmark from "./BrandWordmark.svelte";
+  import { KEYSHORTCUT_SETTINGS } from "../core/keyboard.ts";
   import { IS_TAURI } from "../core/platform.ts";
   import type {
     AppMode,
@@ -143,8 +144,9 @@
         class={settingsOpen ? "primary small tab-btn" : "border small tab-btn"}
         aria-haspopup="dialog"
         aria-expanded={settingsOpen}
+        aria-keyshortcuts={KEYSHORTCUT_SETTINGS}
         aria-label="設定ダイアログを開く"
-        title="テンプレート・フォルダ・OSC・VR・ソフトウェア情報"
+        title="テンプレート・フォルダ・OSC・VR・ソフトウェア情報 (Ctrl+,)"
         onclick={() => onopensettings()}
       >
         <i>tune</i>

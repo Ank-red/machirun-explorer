@@ -4,18 +4,19 @@
 
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
-- 解析対象モジュール数: **46**
-- 総行数: **11,996** 行
+- 解析対象モジュール数: **47**
+- 総行数: **12,203** 行
 - 800 行超ファイル数: **1**
 - doc 未記載の公開要素数: **0**
 
 | レイヤー        | ファイル                                       | 行数 | 要約                                                                                           |
 | :-------------- | :--------------------------------------------- | ---: | :--------------------------------------------------------------------------------------------- |
 | `scripts`       | `scripts/viteBeercssFonts.ts`                  |   68 | BeerCSS 同梱フォント CSS から CDN フォールバックと未使用フォント定義を除去する Vite プラグイン |
-| `scripts`       | `scripts/viteReadmeAssets.ts`                  |  180 | Vite ビルド時に README 内ローカル画像パスおよび相対リンクを解決する補助                        |
+| `scripts`       | `scripts/viteReadmeAssets.ts`                  |  199 | Vite ビルド時に README 内ローカル画像パスおよび相対リンクを解決する補助                        |
 | `src`           | `src/app.d.ts`                                 |   13 | アプリ全体のグローバル型宣言（@ankred/toolkit-dev/env および BeerCSS）                         |
 | `src/core`      | `src/core/changelog.ts`                        |  209 | コミット履歴のバージョン・カテゴリ別整形ヘルパー                                               |
 | `src/core`      | `src/core/discordReport.ts`                    |  115 | Discord 貼り付け用 Markdown テキスト整形・コピーモジュール。                                   |
+| `src/core`      | `src/core/keyboard.ts`                         |  189 | アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。                 |
 | `src/core`      | `src/core/mapData.ts`                          |  515 | `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。      |
 | `src/core`      | `src/core/osc.ts`                              |  221 | ローカルループバック OSC Read-Only 受信・座標フォーマットの Tauri IPC ラッパー。               |
 | `src/core`      | `src/core/platform.ts`                         |   79 | 実行環境判定および安全な localStorage 永続化ヘルパー                                           |
@@ -49,7 +50,7 @@
 | `src-tauri/src` | `src-tauri/src/services/pdf_report_tests.rs`   |  233 | 汎用公文書 PDF 生成サービスの単体テスト。                                                      |
 | `src-tauri/src` | `src-tauri/src/services/pdf_report.rs`         |  711 | 汎用公文書 PDF レンダリングサービス（純 Rust オフライン生成）。                                |
 | `src-tauri/src` | `src-tauri/src/services/report_store_tests.rs` |  411 | ローカル報告書控え保存・パス安全検証サービスの単体テスト。                                     |
-| `src-tauri/src` | `src-tauri/src/services/report_store.rs`       |  520 | ローカル報告書控え保存・一覧取得・パス安全検証サービス。                                       |
+| `src-tauri/src` | `src-tauri/src/services/report_store.rs`       |  519 | ローカル報告書控え保存・一覧取得・パス安全検証サービス。                                       |
 | `src-tauri/src` | `src-tauri/src/services/updater.rs`            |  298 | ソフトウェア自動更新（`tauri-plugin-updater`）サービス。                                       |
 | `src-tauri/src` | `src-tauri/src/services/vr_overlay.rs`         |  772 | Machirun Explorer 向け簡略 SteamVR / OpenVR オーバーレイ統合サービス。                         |
 | `src-tauri/src` | `src-tauri/src/services/watcher_tests.rs`      |  101 | VRChat 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。                      |
@@ -69,7 +70,7 @@ flowchart LR
   n_src["src (2)"]
   n_src_tauri["src-tauri (1)"]
   n_src_tauri_src["src-tauri/src (22)"]
-  n_src_core["src/core (10)"]
+  n_src_core["src/core (11)"]
   n_src_states["src/states (7)"]
   n_root --> n_scripts
   n_src_states --> n_src_core
@@ -77,99 +78,104 @@ flowchart LR
 
 ## 3. 公開型・Discriminated Union・Rust 型カタログ
 
-| 種別         | 型名                         | ファイル                                 | 説明                                                                                  |
-| :----------- | :--------------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------ |
-| `interface`  | `CommitItem`                 | `src/core/changelog.ts`                  | 整形後のコミット表示アイテム                                                          |
-| `interface`  | `CategoryGroup`              | `src/core/changelog.ts`                  | カテゴリごとに分類されたコミットグループ                                              |
-| `interface`  | `ReleaseSection`             | `src/core/changelog.ts`                  | リリースバージョン単位のセクション                                                    |
-| `interface`  | `CategoryRule`               | `src/core/changelog.ts`                  | コミットプレフィックスと表示カテゴリの定義                                            |
-| `interface`  | `ParsedLocalGeoJsonResult`   | `src/core/mapData.ts`                    | 道路グラフ構築時の結果型                                                              |
-| `interface`  | `ResolvedHitRouteEndpoint`   | `src/core/mapData.ts`                    | 地物ヒットから経路探索の端点候補を解決した結果型                                      |
-| `interface`  | `LocalRouteOptions`          | `src/core/mapData.ts`                    | 経路探索実行オプション                                                                |
-| `interface`  | `MapCategorySummary`         | `src/core/mapData.ts`                    | カテゴリチップ表示用の集計情報                                                        |
-| `interface`  | `ParsedSemver`               | `src/core/releaseSemver.ts`              | SemVer 2.0 解析結果                                                                   |
-| `type`       | `AppMode`                    | `src/core/types.ts`                      | アプリケーションの表示タブ（report: 報告書 / map: 地図 / history: 履歴 / info: 情報） |
-| `type`       | `SettingsCategoryId`         | `src/core/types.ts`                      | 設定ダイアログのカテゴリ識別子                                                        |
-| `type`       | `UpdateChannel`              | `src/core/types.ts`                      | アップデートチャンネル識別子                                                          |
-| `type`       | `UpdateScope`                | `src/core/types.ts`                      | アップデート適用対象スコープ（同一メジャー更新 / 大型メジャー引き上げ）               |
-| `interface`  | `ReportTemplateSettings`     | `src/core/types.ts`                      | 汎用公文書 PDF テンプレート設定                                                       |
-| `interface`  | `ReportCoreFields`           | `src/core/types.ts`                      | 報告書メタデータの共通コア項目（座標は一切含めない）                                  |
-| `interface`  | `DiscordReportInput`         | `src/core/types.ts`                      | Discord 貼り付け用 Markdown 整形入力（座標非含有）                                    |
-| `interface`  | `CreateReportInput`          | `src/core/types.ts`                      | 「報告書作成」コマンド入力                                                            |
-| `interface`  | `ReportRecordSummary`        | `src/core/types.ts`                      | ローカル報告書一覧で扱う 1 件のサマリー（座標なし）                                   |
-| `interface`  | `CreateReportResult`         | `src/core/types.ts`                      | 「報告書作成」コマンド実行結果                                                        |
-| `interface`  | `DefaultPaths`               | `src/core/types.ts`                      | OS 標準ディレクトリから解決された既定パス情報                                         |
-| `interface`  | `SurveySettings`             | `src/core/types.ts`                      | ローカルに永続化するフォルダパス設定                                                  |
-| `interface`  | `VrchatPhotoItem`            | `src/core/types.ts`                      | VRChat 写真フォルダから検出・一覧取得した画像メタ情報（Read-Only・座標なし）          |
-| `interface`  | `PhotoDetectedEvent`         | `src/core/types.ts`                      | シャッター検知時のフロントエンド通知ペイロード（生座標は含めない）                    |
-| `interface`  | `Pose`                       | `src/core/types.ts`                      | カメラの空間座標・姿勢（VRChat OSC Read-Only 生値・インメモリ専用）                   |
-| `interface`  | `OscConfig`                  | `src/core/types.ts`                      | OSC 受信の接続設定（ループバック限定・Read-Only）                                     |
-| `type`       | `OscRelayRole`               | `src/core/types.ts`                      | ローカルループバック OSC 共有リレー上の稼働役割                                       |
-| `interface`  | `OscStatus`                  | `src/core/types.ts`                      | バックエンドから取得する OSC 受信サービスの稼働ステータス                             |
-| `interface`  | `OscPoseEvent`               | `src/core/types.ts`                      | OSC 座標受信イベントのペイロード                                                      |
-| `interface`  | `SurveyStatus`               | `src/core/types.ts`                      | 現在の調査中モード・写真監視・キャッシュ件数・OSC ステータス一式                      |
-| `interface`  | `SurveyModeResult`           | `src/core/types.ts`                      | 調査中モード切替コマンドの実行結果                                                    |
-| `type`       | `HandSide`                   | `src/core/types.ts`                      | オーバーレイ装着対象の手                                                              |
-| `type`       | `MountPreset`                | `src/core/types.ts`                      | 外部オーバーレイとの干渉回避用マウントプリセット                                      |
-| `type`       | `CoexistenceMode`            | `src/core/types.ts`                      | 同一手に複数対応アプリが起動した際の競合調停モード                                    |
-| `type`       | `PanelPlacement`             | `src/core/types.ts`                      | パネルを置く場所（手首 / 視界に固定）                                                 |
-| `type`       | `ScreenSide`                 | `src/core/types.ts`                      | 視界固定時にボタン群を置く側                                                          |
-| `type`       | `HudInfoPosition`            | `src/core/types.ts`                      | 視界固定時に情報欄を置く位置                                                          |
-| `type`       | `PointerHand`                | `src/core/types.ts`                      | 視界固定時にボタンを指して押す手                                                      |
-| `interface`  | `VrHeadLockedConfig`         | `src/core/types.ts`                      | 視界固定時の置き方と見た目の設定                                                      |
-| `interface`  | `VrCustomOffset`             | `src/core/types.ts`                      | マウント位置・角度の微調整オフセット                                                  |
-| `interface`  | `VrWatchGestureConfig`       | `src/core/types.ts`                      | 腕時計チラ見ジェスチャー判定パラメータ                                                |
-| `interface`  | `VrTouchConfig`              | `src/core/types.ts`                      | タッチ・光線操作の判定パラメータ                                                      |
-| `interface`  | `VrOverlayConfig`            | `src/core/types.ts`                      | VR オーバーレイ動作設定                                                               |
-| `interface`  | `VrCalibratedHeadingPayload` | `src/core/types.ts`                      | フロントエンドから Rust 側 VR パネルへ同期する較正済み方位・速度情報                  |
-| `interface`  | `VrOverlayPeerInfo`          | `src/core/types.ts`                      | 同一手上の対応ピア情報                                                                |
-| `interface`  | `VrOverlayStatus`            | `src/core/types.ts`                      | VR オーバーレイの現在ランタイム状態                                                   |
-| `interface`  | `AvailableUpdateInfo`        | `src/core/types.ts`                      | 利用可能なアップデート情報                                                            |
-| `interface`  | `UpdateCheckSummary`         | `src/core/types.ts`                      | 同一メジャー更新・大型アップデートの分離確認結果                                      |
-| `interface`  | `UpdateProgressEvent`        | `src/core/types.ts`                      | アップデートダウンロード進捗イベント                                                  |
-| `interface`  | `CommitEntry`                | `src/core/types.ts`                      | ビルド時に注入されるフラットコミット履歴の 1 件                                       |
-| `interface`  | `LicenseAttribution`         | `src/core/types.ts`                      | ライセンス帰属表示エントリ                                                            |
-| `interface`  | `SelectedUpdateEndpoints`    | `src/core/updater.ts`                    | GitHub Releases 一覧から抽出した同一メジャー／メジャー引き上げ別エンドポイント        |
-| `interface`  | `HistoryStateDeps`           | `src/states/historyState.svelte.ts`      | HistoryState が親状態と連携するためのコールバック群                                   |
-| `interface`  | `UpdateStateDeps`            | `src/states/updateState.svelte.ts`       | UpdateState が親状態と連携するためのコールバック群                                    |
-| `interface`  | `VrOverlayStateDeps`         | `src/states/vrOverlayState.svelte.ts`    | VrOverlayState が外部状態と連携するためのコールバック群                               |
-| `pub enum`   | `ExplorerError`              | `src-tauri/src/error.rs`                 | Machirun Explorer 共通エラー型                                                        |
-| `pub struct` | `Pose`                       | `src-tauri/src/models/mod.rs`            | カメラの空間座標・姿勢（VRChat OSC Read-Only 生値・インメモリ保持のみ）               |
-| `pub struct` | `CachedPhotoPose`            | `src-tauri/src/models/mod.rs`            | シャッター検知時点でバックエンドのメモリ内にキャッシュする写真座標エントリ            |
-| `pub struct` | `VrchatPhotoItem`            | `src-tauri/src/models/mod.rs`            | VRChat 写真フォルダから検出・一覧取得した画像メタ情報（座標なし・Read-Only）          |
-| `pub struct` | `PhotoDetectedEvent`         | `src-tauri/src/models/mod.rs`            | シャッター検知時にフロントエンドへ通知するイベント（生座標は含めない）                |
-| `pub struct` | `ReportTemplateSettings`     | `src-tauri/src/models/mod.rs`            | 汎用公文書 PDF テンプレート設定（組織名・宛先・文書表題・受付印ラベル・フッター名）   |
-| `pub struct` | `ReportCoreFields`           | `src-tauri/src/models/mod.rs`            | 報告書メタデータの共通コア項目（座標は一切含めない）                                  |
-| `pub struct` | `CreateReportInput`          | `src-tauri/src/models/mod.rs`            | 報告書作成コマンドの入力ペイロード（座標非含有）                                      |
-| `pub struct` | `ReportRecord`               | `src-tauri/src/models/mod.rs`            | ローカル控え JSON（`report_record.json`）へ保存する座標非含有レコード                 |
-| `pub struct` | `ReportRecordSummary`        | `src-tauri/src/models/mod.rs`            | ローカル報告書一覧で返すサマリー情報（座標情報なし）                                  |
-| `pub struct` | `CreateReportResult`         | `src-tauri/src/models/mod.rs`            | 「報告書作成」コマンド実行結果                                                        |
-| `pub struct` | `DefaultPaths`               | `src-tauri/src/models/mod.rs`            | OS 標準の既定フォルダパス情報                                                         |
-| `pub struct` | `OscConfig`                  | `src-tauri/src/models/mod.rs`            | OSC 受信の接続設定（ループバック限定・Read-Only）                                     |
-| `pub enum`   | `OscRelayRole`               | `src-tauri/src/models/mod.rs`            | ローカルループバック OSC 共有リレー上の稼働役割                                       |
-| `pub struct` | `OscStatus`                  | `src-tauri/src/models/mod.rs`            | フロントエンドへ返す OSC 受信サービスの稼働ステータス                                 |
-| `pub struct` | `OscPoseEvent`               | `src-tauri/src/models/mod.rs`            | OSC 座標受信時にフロントエンドへ通知するイベントペイロード                            |
-| `pub struct` | `SurveyStatus`               | `src-tauri/src/models/mod.rs`            | 現在の調査中モード・写真監視・キャッシュ件数・OSC ステータス一式                      |
-| `pub struct` | `SurveyModeResult`           | `src-tauri/src/models/mod.rs`            | 調査中モード切替コマンドの実行結果                                                    |
-| `pub struct` | `VrCustomOffset`             | `src-tauri/src/models/mod.rs`            | マウント位置・角度の微調整オフセット（`toolkit_vr::CustomOffset` 対応 DTO）           |
-| `pub struct` | `VrWatchGestureConfig`       | `src-tauri/src/models/mod.rs`            | 腕時計チラ見ジェスチャー判定パラメータ                                                |
-| `pub struct` | `VrTouchConfig`              | `src-tauri/src/models/mod.rs`            | 反対側コントローラで指してトリガーで押す操作の判定パラメータ                          |
-| `pub struct` | `VrOverlayConfig`            | `src-tauri/src/models/mod.rs`            | VR オーバーレイ動作設定（`toolkit_vr::OverlayConfig` 相互変換 DTO）                   |
-| `pub struct` | `OscRunning`                 | `src-tauri/src/services/osc.rs`          | 稼働中の OSC 受信タスクハンドル（停止時に yield/unsub を送り UDP ソケットを解放する） |
-| `pub struct` | `OscService`                 | `src-tauri/src/services/osc.rs`          | VRChat からの OSC 座標 Read-Only 受信および設定状態を管理するサービス                 |
-| `pub struct` | `PdfReportInput`             | `src-tauri/src/services/pdf_report.rs`   | オフライン PDF 生成用の公開入力（内部座標フィールドを持たない）                       |
-| `pub struct` | `GeneratedPdf`               | `src-tauri/src/services/pdf_report.rs`   | 生成済み PDF のメタ情報付きバイト列                                                   |
-| `pub struct` | `LocalReportArchiveParams`   | `src-tauri/src/services/report_store.rs` | ローカル控え保存パラメータ（座標情報を含めない）                                      |
-| `pub enum`   | `OpenTargetKind`             | `src-tauri/src/services/report_store.rs` | OS 既定アプリで開く対象パスの許可種別                                                 |
-| `pub struct` | `UpdateCheckInfo`            | `src-tauri/src/services/updater.rs`      | 自動更新チェックの結果情報                                                            |
-| `pub struct` | `UpdateProgressEvent`        | `src-tauri/src/services/updater.rs`      | 自動更新ダウンロード進捗イベントのペイロード                                          |
-| `pub struct` | `UpdateInstallResult`        | `src-tauri/src/services/updater.rs`      | 自動更新インストール実行後のクライアント側制御情報                                    |
-| `pub struct` | `VrOverlayWatcher`           | `src-tauri/src/services/vr_overlay.rs`   | SteamVR 起動・終了を受動監視するバックグラウンドウォッチャー                          |
-| `pub struct` | `VrOverlayService`           | `src-tauri/src/services/vr_overlay.rs`   | `AppState` 内に保持する VR オーバーレイ管理サービス                                   |
-| `pub struct` | `WatcherService`             | `src-tauri/src/services/watcher.rs`      | VRChat スクリーンショットフォルダの監視を担うサービス（完全に Read-Only）             |
-| `pub struct` | `CalibratedHeading`          | `src-tauri/src/state.rs`                 | フロントエンドから同期される較正済み方位・速度スナップショット（インメモリ保持のみ）  |
-| `pub struct` | `PhotoPoseCache`             | `src-tauri/src/state.rs`                 | シャッター検知写真ごとの OSC 座標インメモリキャッシュ（ディスク保存禁止）             |
-| `pub struct` | `AppState`                   | `src-tauri/src/state.rs`                 | アプリケーション全体で共有する状態コンテナ                                            |
+| 種別                  | 型名                         | ファイル                                 | 説明                                                                                  |
+| :-------------------- | :--------------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------ |
+| `interface`           | `CommitItem`                 | `src/core/changelog.ts`                  | 整形後のコミット表示アイテム                                                          |
+| `interface`           | `CategoryGroup`              | `src/core/changelog.ts`                  | カテゴリごとに分類されたコミットグループ                                              |
+| `interface`           | `ReleaseSection`             | `src/core/changelog.ts`                  | リリースバージョン単位のセクション                                                    |
+| `interface`           | `CategoryRule`               | `src/core/changelog.ts`                  | コミットプレフィックスと表示カテゴリの定義                                            |
+| `interface`           | `ShortcutTargetLike`         | `src/core/keyboard.ts`                   | 判定対象イベント要素の最小インターフェース                                            |
+| `interface`           | `KeyboardShortcutEventLike`  | `src/core/keyboard.ts`                   | `KeyboardEvent` 互換の最小入力型                                                      |
+| `discriminated-union` | `KeyboardShortcutAction`     | `src/core/keyboard.ts`                   | グローバルショートカットの判定結果（Discriminated Union）                             |
+| `interface`           | `EscapeDismissState`         | `src/core/keyboard.ts`                   | `Escape` キー押下時に閉じる優先対象の解決に用いる画面状態                             |
+| `type`                | `EscapeDismissTarget`        | `src/core/keyboard.ts`                   | `Escape` キー押下時に閉じる対象識別子（該当なし時は `null`）                          |
+| `interface`           | `ParsedLocalGeoJsonResult`   | `src/core/mapData.ts`                    | 道路グラフ構築時の結果型                                                              |
+| `interface`           | `ResolvedHitRouteEndpoint`   | `src/core/mapData.ts`                    | 地物ヒットから経路探索の端点候補を解決した結果型                                      |
+| `interface`           | `LocalRouteOptions`          | `src/core/mapData.ts`                    | 経路探索実行オプション                                                                |
+| `interface`           | `MapCategorySummary`         | `src/core/mapData.ts`                    | カテゴリチップ表示用の集計情報                                                        |
+| `interface`           | `ParsedSemver`               | `src/core/releaseSemver.ts`              | SemVer 2.0 解析結果                                                                   |
+| `type`                | `AppMode`                    | `src/core/types.ts`                      | アプリケーションの表示タブ（report: 報告書 / map: 地図 / history: 履歴 / info: 情報） |
+| `type`                | `SettingsCategoryId`         | `src/core/types.ts`                      | 設定ダイアログのカテゴリ識別子                                                        |
+| `type`                | `UpdateChannel`              | `src/core/types.ts`                      | アップデートチャンネル識別子                                                          |
+| `type`                | `UpdateScope`                | `src/core/types.ts`                      | アップデート適用対象スコープ（同一メジャー更新 / 大型メジャー引き上げ）               |
+| `interface`           | `ReportTemplateSettings`     | `src/core/types.ts`                      | 汎用公文書 PDF テンプレート設定                                                       |
+| `interface`           | `ReportCoreFields`           | `src/core/types.ts`                      | 報告書メタデータの共通コア項目（座標は一切含めない）                                  |
+| `interface`           | `DiscordReportInput`         | `src/core/types.ts`                      | Discord 貼り付け用 Markdown 整形入力（座標非含有）                                    |
+| `interface`           | `CreateReportInput`          | `src/core/types.ts`                      | 「報告書作成」コマンド入力                                                            |
+| `interface`           | `ReportRecordSummary`        | `src/core/types.ts`                      | ローカル報告書一覧で扱う 1 件のサマリー（座標なし）                                   |
+| `interface`           | `CreateReportResult`         | `src/core/types.ts`                      | 「報告書作成」コマンド実行結果                                                        |
+| `interface`           | `DefaultPaths`               | `src/core/types.ts`                      | OS 標準ディレクトリから解決された既定パス情報                                         |
+| `interface`           | `SurveySettings`             | `src/core/types.ts`                      | ローカルに永続化するフォルダパス設定                                                  |
+| `interface`           | `VrchatPhotoItem`            | `src/core/types.ts`                      | VRChat 写真フォルダから検出・一覧取得した画像メタ情報（Read-Only・座標なし）          |
+| `interface`           | `PhotoDetectedEvent`         | `src/core/types.ts`                      | シャッター検知時のフロントエンド通知ペイロード（生座標は含めない）                    |
+| `interface`           | `Pose`                       | `src/core/types.ts`                      | カメラの空間座標・姿勢（VRChat OSC Read-Only 生値・インメモリ専用）                   |
+| `interface`           | `OscConfig`                  | `src/core/types.ts`                      | OSC 受信の接続設定（ループバック限定・Read-Only）                                     |
+| `type`                | `OscRelayRole`               | `src/core/types.ts`                      | ローカルループバック OSC 共有リレー上の稼働役割                                       |
+| `interface`           | `OscStatus`                  | `src/core/types.ts`                      | バックエンドから取得する OSC 受信サービスの稼働ステータス                             |
+| `interface`           | `OscPoseEvent`               | `src/core/types.ts`                      | OSC 座標受信イベントのペイロード                                                      |
+| `interface`           | `SurveyStatus`               | `src/core/types.ts`                      | 現在の調査中モード・写真監視・キャッシュ件数・OSC ステータス一式                      |
+| `interface`           | `SurveyModeResult`           | `src/core/types.ts`                      | 調査中モード切替コマンドの実行結果                                                    |
+| `type`                | `HandSide`                   | `src/core/types.ts`                      | オーバーレイ装着対象の手                                                              |
+| `type`                | `MountPreset`                | `src/core/types.ts`                      | 外部オーバーレイとの干渉回避用マウントプリセット                                      |
+| `type`                | `CoexistenceMode`            | `src/core/types.ts`                      | 同一手に複数対応アプリが起動した際の競合調停モード                                    |
+| `type`                | `PanelPlacement`             | `src/core/types.ts`                      | パネルを置く場所（手首 / 視界に固定）                                                 |
+| `type`                | `ScreenSide`                 | `src/core/types.ts`                      | 視界固定時にボタン群を置く側                                                          |
+| `type`                | `HudInfoPosition`            | `src/core/types.ts`                      | 視界固定時に情報欄を置く位置                                                          |
+| `type`                | `PointerHand`                | `src/core/types.ts`                      | 視界固定時にボタンを指して押す手                                                      |
+| `interface`           | `VrHeadLockedConfig`         | `src/core/types.ts`                      | 視界固定時の置き方と見た目の設定                                                      |
+| `interface`           | `VrCustomOffset`             | `src/core/types.ts`                      | マウント位置・角度の微調整オフセット                                                  |
+| `interface`           | `VrWatchGestureConfig`       | `src/core/types.ts`                      | 腕時計チラ見ジェスチャー判定パラメータ                                                |
+| `interface`           | `VrTouchConfig`              | `src/core/types.ts`                      | タッチ・光線操作の判定パラメータ                                                      |
+| `interface`           | `VrOverlayConfig`            | `src/core/types.ts`                      | VR オーバーレイ動作設定                                                               |
+| `interface`           | `VrCalibratedHeadingPayload` | `src/core/types.ts`                      | フロントエンドから Rust 側 VR パネルへ同期する較正済み方位・速度情報                  |
+| `interface`           | `VrOverlayPeerInfo`          | `src/core/types.ts`                      | 同一手上の対応ピア情報                                                                |
+| `interface`           | `VrOverlayStatus`            | `src/core/types.ts`                      | VR オーバーレイの現在ランタイム状態                                                   |
+| `interface`           | `AvailableUpdateInfo`        | `src/core/types.ts`                      | 利用可能なアップデート情報                                                            |
+| `interface`           | `UpdateCheckSummary`         | `src/core/types.ts`                      | 同一メジャー更新・大型アップデートの分離確認結果                                      |
+| `interface`           | `UpdateProgressEvent`        | `src/core/types.ts`                      | アップデートダウンロード進捗イベント                                                  |
+| `interface`           | `CommitEntry`                | `src/core/types.ts`                      | ビルド時に注入されるフラットコミット履歴の 1 件                                       |
+| `interface`           | `LicenseAttribution`         | `src/core/types.ts`                      | ライセンス帰属表示エントリ                                                            |
+| `interface`           | `SelectedUpdateEndpoints`    | `src/core/updater.ts`                    | GitHub Releases 一覧から抽出した同一メジャー／メジャー引き上げ別エンドポイント        |
+| `interface`           | `HistoryStateDeps`           | `src/states/historyState.svelte.ts`      | HistoryState が親状態と連携するためのコールバック群                                   |
+| `interface`           | `UpdateStateDeps`            | `src/states/updateState.svelte.ts`       | UpdateState が親状態と連携するためのコールバック群                                    |
+| `interface`           | `VrOverlayStateDeps`         | `src/states/vrOverlayState.svelte.ts`    | VrOverlayState が外部状態と連携するためのコールバック群                               |
+| `pub enum`            | `ExplorerError`              | `src-tauri/src/error.rs`                 | Machirun Explorer 共通エラー型                                                        |
+| `pub struct`          | `Pose`                       | `src-tauri/src/models/mod.rs`            | カメラの空間座標・姿勢（VRChat OSC Read-Only 生値・インメモリ保持のみ）               |
+| `pub struct`          | `CachedPhotoPose`            | `src-tauri/src/models/mod.rs`            | シャッター検知時点でバックエンドのメモリ内にキャッシュする写真座標エントリ            |
+| `pub struct`          | `VrchatPhotoItem`            | `src-tauri/src/models/mod.rs`            | VRChat 写真フォルダから検出・一覧取得した画像メタ情報（座標なし・Read-Only）          |
+| `pub struct`          | `PhotoDetectedEvent`         | `src-tauri/src/models/mod.rs`            | シャッター検知時にフロントエンドへ通知するイベント（生座標は含めない）                |
+| `pub struct`          | `ReportTemplateSettings`     | `src-tauri/src/models/mod.rs`            | 汎用公文書 PDF テンプレート設定（組織名・宛先・文書表題・受付印ラベル・フッター名）   |
+| `pub struct`          | `ReportCoreFields`           | `src-tauri/src/models/mod.rs`            | 報告書メタデータの共通コア項目（座標は一切含めない）                                  |
+| `pub struct`          | `CreateReportInput`          | `src-tauri/src/models/mod.rs`            | 報告書作成コマンドの入力ペイロード（座標非含有）                                      |
+| `pub struct`          | `ReportRecord`               | `src-tauri/src/models/mod.rs`            | ローカル控え JSON（`report_record.json`）へ保存する座標非含有レコード                 |
+| `pub struct`          | `ReportRecordSummary`        | `src-tauri/src/models/mod.rs`            | ローカル報告書一覧で返すサマリー情報（座標情報なし）                                  |
+| `pub struct`          | `CreateReportResult`         | `src-tauri/src/models/mod.rs`            | 「報告書作成」コマンド実行結果                                                        |
+| `pub struct`          | `DefaultPaths`               | `src-tauri/src/models/mod.rs`            | OS 標準の既定フォルダパス情報                                                         |
+| `pub struct`          | `OscConfig`                  | `src-tauri/src/models/mod.rs`            | OSC 受信の接続設定（ループバック限定・Read-Only）                                     |
+| `pub enum`            | `OscRelayRole`               | `src-tauri/src/models/mod.rs`            | ローカルループバック OSC 共有リレー上の稼働役割                                       |
+| `pub struct`          | `OscStatus`                  | `src-tauri/src/models/mod.rs`            | フロントエンドへ返す OSC 受信サービスの稼働ステータス                                 |
+| `pub struct`          | `OscPoseEvent`               | `src-tauri/src/models/mod.rs`            | OSC 座標受信時にフロントエンドへ通知するイベントペイロード                            |
+| `pub struct`          | `SurveyStatus`               | `src-tauri/src/models/mod.rs`            | 現在の調査中モード・写真監視・キャッシュ件数・OSC ステータス一式                      |
+| `pub struct`          | `SurveyModeResult`           | `src-tauri/src/models/mod.rs`            | 調査中モード切替コマンドの実行結果                                                    |
+| `pub struct`          | `VrCustomOffset`             | `src-tauri/src/models/mod.rs`            | マウント位置・角度の微調整オフセット（`toolkit_vr::CustomOffset` 対応 DTO）           |
+| `pub struct`          | `VrWatchGestureConfig`       | `src-tauri/src/models/mod.rs`            | 腕時計チラ見ジェスチャー判定パラメータ                                                |
+| `pub struct`          | `VrTouchConfig`              | `src-tauri/src/models/mod.rs`            | 反対側コントローラで指してトリガーで押す操作の判定パラメータ                          |
+| `pub struct`          | `VrOverlayConfig`            | `src-tauri/src/models/mod.rs`            | VR オーバーレイ動作設定（`toolkit_vr::OverlayConfig` 相互変換 DTO）                   |
+| `pub struct`          | `OscRunning`                 | `src-tauri/src/services/osc.rs`          | 稼働中の OSC 受信タスクハンドル（停止時に yield/unsub を送り UDP ソケットを解放する） |
+| `pub struct`          | `OscService`                 | `src-tauri/src/services/osc.rs`          | VRChat からの OSC 座標 Read-Only 受信および設定状態を管理するサービス                 |
+| `pub struct`          | `PdfReportInput`             | `src-tauri/src/services/pdf_report.rs`   | オフライン PDF 生成用の公開入力（内部座標フィールドを持たない）                       |
+| `pub struct`          | `GeneratedPdf`               | `src-tauri/src/services/pdf_report.rs`   | 生成済み PDF のメタ情報付きバイト列                                                   |
+| `pub struct`          | `LocalReportArchiveParams`   | `src-tauri/src/services/report_store.rs` | ローカル控え保存パラメータ（座標情報を含めない）                                      |
+| `pub enum`            | `OpenTargetKind`             | `src-tauri/src/services/report_store.rs` | OS 既定アプリで開く対象パスの許可種別                                                 |
+| `pub struct`          | `UpdateCheckInfo`            | `src-tauri/src/services/updater.rs`      | 自動更新チェックの結果情報                                                            |
+| `pub struct`          | `UpdateProgressEvent`        | `src-tauri/src/services/updater.rs`      | 自動更新ダウンロード進捗イベントのペイロード                                          |
+| `pub struct`          | `UpdateInstallResult`        | `src-tauri/src/services/updater.rs`      | 自動更新インストール実行後のクライアント側制御情報                                    |
+| `pub struct`          | `VrOverlayWatcher`           | `src-tauri/src/services/vr_overlay.rs`   | SteamVR 起動・終了を受動監視するバックグラウンドウォッチャー                          |
+| `pub struct`          | `VrOverlayService`           | `src-tauri/src/services/vr_overlay.rs`   | `AppState` 内に保持する VR オーバーレイ管理サービス                                   |
+| `pub struct`          | `WatcherService`             | `src-tauri/src/services/watcher.rs`      | VRChat スクリーンショットフォルダの監視を担うサービス（完全に Read-Only）             |
+| `pub struct`          | `CalibratedHeading`          | `src-tauri/src/state.rs`                 | フロントエンドから同期される較正済み方位・速度スナップショット（インメモリ保持のみ）  |
+| `pub struct`          | `PhotoPoseCache`             | `src-tauri/src/state.rs`                 | シャッター検知写真ごとの OSC 座標インメモリキャッシュ（ディスク保存禁止）             |
+| `pub struct`          | `AppState`                   | `src-tauri/src/state.rs`                 | アプリケーション全体で共有する状態コンテナ                                            |
 
 ## 4. 公開関数・Tauri コマンド仕様一覧
 
@@ -178,6 +184,7 @@ flowchart LR
 | `function`      | `export function sanitizeBeercssFontCss(css: string): string`                                                                                                                      | `scripts/viteBeercssFonts.ts`            | BeerCSS CSS 文字列から未使用フォントファミリー定義および CDN フォールバック URL を除去する              |
 | `function`      | `export function beercssFontSanitizerPlugin(): Plugin`                                                                                                                             | `scripts/viteBeercssFonts.ts`            | `node_modules/beercss/dist/cdn/beer(.min).css` 読み込み時にフォント定義をサニタイズする Vite プラグイン |
 | `function`      | `export function rewriteReadmeHtmlLinks( html: string, repositoryUrl: string, branch: string = "prime", ): string`                                                                 | `scripts/viteReadmeAssets.ts`            | README 変換済み HTML 内の相対ドキュメントリンク (`./README/*.md`, `./LICENSE` 等) を                    |
+| `function`      | `export function shiftReadmeHeadings(html: string): string`                                                                                                                        | `scripts/viteReadmeAssets.ts`            | README 変換済み HTML 内の見出しレベルを、アプリ画面の見出し（`h1` → `h2`）配下に収まるよう調整する      |
 | `function`      | `export function readmeAssetsPlugin(projectRoot: string): Plugin`                                                                                                                  | `scripts/viteReadmeAssets.ts`            | `README/img/` 配下の画像ファイルを開発サーバー・プレビューサーバーで配信し、                            |
 | `function`      | `export function parseCommitSubject(subject: string):`                                                                                                                             | `src/core/changelog.ts`                  | コミット 1 行メッセージからカテゴリキーと本文を抽出する                                                 |
 | `function`      | `export function groupCommitsByCategory( commits: CommitEntry[], ): CategoryGroup[]`                                                                                               | `src/core/changelog.ts`                  | コミット配列をカテゴリルール順にグルーピングする                                                        |
@@ -186,6 +193,9 @@ flowchart LR
 | `function`      | `export function formatDiscordReport(input: DiscordReportInput): string`                                                                                                           | `src/core/discordReport.ts`              | 報告書の各項目から Discord 貼り付け用の整形済み Markdown テキストを生成する。                           |
 | `function`      | `export async function copyDiscordReport(text: string): Promise<boolean>`                                                                                                          | `src/core/discordReport.ts`              | 整形済み Markdown テキストをクリップボードへコピーする                                                  |
 | `function`      | `export function countDiscordChars(text: string): number`                                                                                                                          | `src/core/discordReport.ts`              | Discord テキストの文字数をコードポイント基準で数える                                                    |
+| `function`      | `export function isEditableTarget( target: ShortcutTargetLike \| null \| undefined, ): boolean`                                                                                    | `src/core/keyboard.ts`                   | フォーカス対象がテキスト入力欄などの編集可能要素かどうかを判定する                                      |
+| `function`      | `export function resolveGlobalShortcut( event: KeyboardShortcutEventLike, ): KeyboardShortcutAction \| null`                                                                       | `src/core/keyboard.ts`                   | キーボードイベントからアプリ共通のショートカット操作を解決する                                          |
+| `function`      | `export function resolveEscapeTarget( state: EscapeDismissState, ): EscapeDismissTarget`                                                                                           | `src/core/keyboard.ts`                   | `Escape` キー押下時に閉じるべき最前面要素を優先順位付きで解決する                                       |
 | `function`      | `export function parseLocalGeoJsonLayer( fileName: string, rawText: string, category: MapLayerCategory = "custom", ): ParsedLocalGeoJsonResult`                                    | `src/core/mapData.ts`                    | ローカル選択された GeoJSON ファイル文字列を安全に検証し、表示用レイヤーへ変換する                       |
 | `function`      | `export function buildLocalRoadNetwork( layers: readonly MapLayerSource[], coordinateTransform: WorldCoordinateTransform = DEFAULT_WORLD_TRANSFORM, ):`                            | `src/core/mapData.ts`                    | 読み込み済みレイヤー群から道路グラフを構築し、経路探索用の候補一覧を返す                                |
 | `function`      | `export function extractTransitLayers( layers: readonly MapLayerSource[], ): MapLayerSource[]`                                                                                     | `src/core/mapData.ts`                    | 読み込み済みレイヤーから公共交通探索用の路線・停留所レイヤーを抽出する（非表示含む）                    |

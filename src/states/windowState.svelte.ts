@@ -13,7 +13,7 @@ import { readStorageString, writeStorageString } from "../core/platform.ts";
 const COLOR_MODE_STORAGE_KEY = "explorer_color_mode";
 
 /** Machirun Explorer のブランドテーマカラー */
-export const DEFAULT_THEME_COLOR = "#006494";
+export const DEFAULT_THEME_COLOR = "#80801f";
 
 /**
  * ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス

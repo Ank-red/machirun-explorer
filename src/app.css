@@ -47,7 +47,7 @@ samp,
   summary,
   [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: 2px solid var(--primary, #90cdff);
+  outline: 2px solid var(--primary, #d4d47a);
   outline-offset: 2px;
 }
 

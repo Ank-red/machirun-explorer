@@ -92,6 +92,8 @@ pub struct AppState {
     pub watcher: Mutex<WatcherService>,
     /// 現在監視対象に設定されているディレクトリパス
     pub watch_dir: Mutex<Option<PathBuf>>,
+    /// セッション中に報告書作成先として確定したベースディレクトリパス
+    pub reports_base_dir: Mutex<Option<PathBuf>>,
     /// 直近で受信した OSC 座標・姿勢（インメモリのみ）
     pub latest_pose: Arc<Mutex<Option<Pose>>>,
     /// 直近で OSC 座標を受信した日時（UTC）
@@ -113,6 +115,7 @@ impl AppState {
             survey_mode: Arc::new(AtomicBool::new(false)),
             watcher: Mutex::new(WatcherService::new()),
             watch_dir: Mutex::new(None),
+            reports_base_dir: Mutex::new(None),
             latest_pose: Arc::new(Mutex::new(None)),
             last_pose_received_at: Arc::new(Mutex::new(None)),
             calibrated_heading: Mutex::new(None),

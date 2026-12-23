@@ -5,7 +5,7 @@
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
 - 解析対象モジュール数: **46**
-- 総行数: **11,442** 行
+- 総行数: **11,996** 行
 - 800 行超ファイル数: **1**
 - doc 未記載の公開要素数: **0**
 
@@ -20,7 +20,7 @@
 | `src/core`      | `src/core/osc.ts`                              |  221 | ローカルループバック OSC Read-Only 受信・座標フォーマットの Tauri IPC ラッパー。               |
 | `src/core`      | `src/core/platform.ts`                         |   79 | 実行環境判定および安全な localStorage 永続化ヘルパー                                           |
 | `src/core`      | `src/core/releaseSemver.ts`                    |  125 | リリースダウンロード URL 検証および SemVer 2.0 タグ比較ユーティリティ。                        |
-| `src/core`      | `src/core/report.ts`                           |  307 | 現地調査報告書 PDF 作成・履歴一覧・テンプレート設定・調査中モード制御の Tauri IPC ラッパー。   |
+| `src/core`      | `src/core/report.ts`                           |  313 | 現地調査報告書 PDF 作成・履歴一覧・テンプレート設定・調査中モード制御の Tauri IPC ラッパー。   |
 | `src/core`      | `src/core/types.ts`                            |  497 | Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。                     |
 | `src/core`      | `src/core/updater.ts`                          |  410 | アプリケーション自動アップデートの確認・ダウンロード・適用サービス                             |
 | `src/core`      | `src/core/vrOverlay.ts`                        |  455 | 簡略 VR オーバーレイ設定・起動制御・プレビュー描画の Tauri IPC ラッパー。                      |
@@ -28,33 +28,33 @@
 | `src/states`    | `src/states/historyState.svelte.ts`            |   93 | ローカル報告書履歴一覧・PDF 閲覧・Discord テキストコピー状態管理クラス。                       |
 | `src/states`    | `src/states/infoState.svelte.ts`               |  214 | ソフトウェア情報画面の状態管理・アップデート確認・変更履歴整形                                 |
 | `src/states`    | `src/states/mapState.svelte.ts`                |  557 | `@ankred/toolkit-machirun` 統合地図タブの状態管理クラス。                                      |
-| `src/states`    | `src/states/reportState.svelte.ts`             |  594 | セッション非依存の報告書作成・テンプレート設定・調査中モード・OSC 状態管理クラス。             |
+| `src/states`    | `src/states/reportState.svelte.ts`             |  605 | セッション非依存の報告書作成・テンプレート設定・調査中モード・OSC 状態管理クラス。             |
 | `src/states`    | `src/states/updateState.svelte.ts`             |   89 | 自動アップデート確認・ダウンロード進捗・適用状態スライス                                       |
 | `src/states`    | `src/states/vrOverlayState.svelte.ts`          |  322 | 簡略 VR オーバーレイ状態・設定同期・ライブプレビュー管理クラス。                               |
 | `src/states`    | `src/states/windowState.svelte.ts`             |  106 | ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス。                           |
 | `src-tauri`     | `src-tauri/build.rs`                           |    4 | —                                                                                              |
 | `src-tauri/src` | `src-tauri/src/commands/mod.rs`                |    7 | Tauri コマンド窓口モジュール一覧。                                                             |
 | `src-tauri/src` | `src-tauri/src/commands/osc.rs`                |   98 | ローカルループバック OSC Read-Only 受信制御の Tauri コマンド窓口。                             |
-| `src-tauri/src` | `src-tauri/src/commands/survey.rs`             |  466 | 報告書作成・一覧取得・調査中モード切替・写真参照の Tauri コマンド窓口。                        |
+| `src-tauri/src` | `src-tauri/src/commands/survey.rs`             |  527 | 報告書作成・一覧取得・調査中モード切替・写真参照の Tauri コマンド窓口。                        |
 | `src-tauri/src` | `src-tauri/src/commands/updater.rs`            |   24 | 自動アップデート確認・適用の Tauri コマンド窓口。                                              |
 | `src-tauri/src` | `src-tauri/src/commands/vr_overlay.rs`         |   89 | VR オーバーレイ操作用の薄い Tauri コマンド窓口。                                               |
 | `src-tauri/src` | `src-tauri/src/error.rs`                       |   77 | アプリケーション共通エラー型 `ExplorerError` 定義。                                            |
-| `src-tauri/src` | `src-tauri/src/lib.rs`                         |   92 | Machirun Explorer Tauri v2 バックエンドライブラリエントリ。                                    |
+| `src-tauri/src` | `src-tauri/src/lib.rs`                         |   93 | Machirun Explorer Tauri v2 バックエンドライブラリエントリ。                                    |
 | `src-tauri/src` | `src-tauri/src/main.rs`                        |    9 | Machirun Explorer デスクトップ実行バイナリエントリ。                                           |
-| `src-tauri/src` | `src-tauri/src/models/mod.rs`                  |  594 | フロントエンド連携用 DTO およびドメインデータモデル定義（`camelCase` JSON 契約）。             |
+| `src-tauri/src` | `src-tauri/src/models/mod.rs`                  |  595 | フロントエンド連携用 DTO およびドメインデータモデル定義（`camelCase` JSON 契約）。             |
 | `src-tauri/src` | `src-tauri/src/services/mod.rs`                |    9 | バックエンド実処理サービスモジュール一覧。                                                     |
 | `src-tauri/src` | `src-tauri/src/services/osc_tests.rs`          |  194 | ローカルループバック OSC 共有リレーサービスの単体テスト。                                      |
 | `src-tauri/src` | `src-tauri/src/services/osc.rs`                |  951 | ローカルループバック限定の VRChat OSC Read-Only 受信および自律共有リレーサービス。             |
 | `src-tauri/src` | `src-tauri/src/services/pdf_report_canvas.rs`  |  241 | 汎用公文書 PDF 生成用の RGB キャンバスおよびフォントラスタライズ・折り返し描画キャッシュ。     |
 | `src-tauri/src` | `src-tauri/src/services/pdf_report_tests.rs`   |  233 | 汎用公文書 PDF 生成サービスの単体テスト。                                                      |
 | `src-tauri/src` | `src-tauri/src/services/pdf_report.rs`         |  711 | 汎用公文書 PDF レンダリングサービス（純 Rust オフライン生成）。                                |
-| `src-tauri/src` | `src-tauri/src/services/report_store_tests.rs` |  147 | ローカル報告書控え保存・パス安全検証サービスの単体テスト。                                     |
-| `src-tauri/src` | `src-tauri/src/services/report_store.rs`       |  313 | ローカル報告書控え保存・一覧取得・パス安全検証サービス。                                       |
+| `src-tauri/src` | `src-tauri/src/services/report_store_tests.rs` |  411 | ローカル報告書控え保存・パス安全検証サービスの単体テスト。                                     |
+| `src-tauri/src` | `src-tauri/src/services/report_store.rs`       |  520 | ローカル報告書控え保存・一覧取得・パス安全検証サービス。                                       |
 | `src-tauri/src` | `src-tauri/src/services/updater.rs`            |  298 | ソフトウェア自動更新（`tauri-plugin-updater`）サービス。                                       |
 | `src-tauri/src` | `src-tauri/src/services/vr_overlay.rs`         |  772 | Machirun Explorer 向け簡略 SteamVR / OpenVR オーバーレイ統合サービス。                         |
 | `src-tauri/src` | `src-tauri/src/services/watcher_tests.rs`      |  101 | VRChat 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。                      |
 | `src-tauri/src` | `src-tauri/src/services/watcher.rs`            |  552 | VRChat 写真フォルダの Read-Only 監視・一覧走査・メタデータ除去再エンコードサービス。           |
-| `src-tauri/src` | `src-tauri/src/state.rs`                       |  180 | Tauri アプリケーション共有状態 `AppState` および写真座標インメモリキャッシュ定義。             |
+| `src-tauri/src` | `src-tauri/src/state.rs`                       |  183 | Tauri アプリケーション共有状態 `AppState` および写真座標インメモリキャッシュ定義。             |
 | `root`          | `svelte.config.js`                             |    6 | —                                                                                              |
 | `root`          | `vite.config.ts`                               |   85 | デスクトップアプリ本体向け Vite ビルド設定                                                     |
 
@@ -160,6 +160,7 @@ flowchart LR
 | `pub struct` | `PdfReportInput`             | `src-tauri/src/services/pdf_report.rs`   | オフライン PDF 生成用の公開入力（内部座標フィールドを持たない）                       |
 | `pub struct` | `GeneratedPdf`               | `src-tauri/src/services/pdf_report.rs`   | 生成済み PDF のメタ情報付きバイト列                                                   |
 | `pub struct` | `LocalReportArchiveParams`   | `src-tauri/src/services/report_store.rs` | ローカル控え保存パラメータ（座標情報を含めない）                                      |
+| `pub enum`   | `OpenTargetKind`             | `src-tauri/src/services/report_store.rs` | OS 既定アプリで開く対象パスの許可種別                                                 |
 | `pub struct` | `UpdateCheckInfo`            | `src-tauri/src/services/updater.rs`      | 自動更新チェックの結果情報                                                            |
 | `pub struct` | `UpdateProgressEvent`        | `src-tauri/src/services/updater.rs`      | 自動更新ダウンロード進捗イベントのペイロード                                          |
 | `pub struct` | `UpdateInstallResult`        | `src-tauri/src/services/updater.rs`      | 自動更新インストール実行後のクライアント側制御情報                                    |
@@ -220,7 +221,8 @@ flowchart LR
 | `pub fn`        | `pub async fn stop_osc_internal(state: &AppState) -> Result<OscStatus, ExplorerError>`                                                                                             | `src-tauri/src/commands/osc.rs`          | デスクトップ・VR オーバーレイ共通の OSC 受信停止処理                                                    |
 | `tauri-command` | `pub fn get_osc_status(state: State<'_, AppState>) -> Result<OscStatus, ExplorerError>`                                                                                            | `src-tauri/src/commands/osc.rs`          | 現在の OSC 受信ステータスと最新座標を取得する                                                           |
 | `tauri-command` | `pub fn get_default_paths(app: AppHandle) -> DefaultPaths`                                                                                                                         | `src-tauri/src/commands/survey.rs`       | OS 標準の既定フォルダパス（報告書保存先・VRChat スクリーンショット監視先）を返す                        |
-| `tauri-command` | `pub fn open_directory(app: AppHandle, path: String) -> Result<(), ExplorerError>`                                                                                                 | `src-tauri/src/commands/survey.rs`       | 指定した実在フォルダまたは実在 PDF ファイルを OS の既定アプリで開く                                     |
+| `tauri-command` | `pub fn open_directory( app: AppHandle, state: State<'_, AppState>, path: String, ) -> Result<(), ExplorerError>`                                                                  | `src-tauri/src/commands/survey.rs`       | 許可されたベースディレクトリ配下にある非シンボリックリンク実ディレクトリを OS の既定アプリで開く        |
+| `tauri-command` | `pub fn open_report_pdf( app: AppHandle, state: State<'_, AppState>, path: String, ) -> Result<(), ExplorerError>`                                                                 | `src-tauri/src/commands/survey.rs`       | 許可された報告書保存先ディレクトリ配下にある非シンボリックリンク実 PDF ファイルを OS の既定アプリで開く |
 | `pub fn`        | `pub fn resolve_default_vrchat_watch_dir(app: &AppHandle) -> PathBuf`                                                                                                              | `src-tauri/src/commands/survey.rs`       | OS に応じた VRChat スクリーンショット既定フォルダを解決する                                             |
 | `pub fn`        | `pub fn resolve_explorer_data_root(app: &AppHandle) -> PathBuf`                                                                                                                    | `src-tauri/src/commands/survey.rs`       | OS に応じた Explorer データ保存ルートディレクトリを解決する                                             |
 | `tauri-command` | `pub fn get_survey_status(state: State<'_, AppState>) -> Result<SurveyStatus, ExplorerError>`                                                                                      | `src-tauri/src/commands/survey.rs`       | 現在の調査中モード・写真監視・キャッシュ件数・OSC 状態を一括取得する                                    |
@@ -261,7 +263,9 @@ flowchart LR
 | `pub fn`        | `pub fn create_local_report_archive( params: &LocalReportArchiveParams<'_>, ) -> Result<ReportRecordSummary, ExplorerError>`                                                       | `src-tauri/src/services/report_store.rs` | 生成済み PDF と座標非含有の控え JSON（任意でメタ除去済み写真）を新規フォルダへ保存する                  |
 | `pub fn`        | `pub fn read_report_record(report_dir: &Path) -> Result<ReportRecord, ExplorerError>`                                                                                              | `src-tauri/src/services/report_store.rs` | 報告控えフォルダから `report_record.json` を読み込む                                                    |
 | `pub fn`        | `pub fn list_report_records(base_dir: &Path) -> Result<Vec<ReportRecordSummary>, ExplorerError>`                                                                                   | `src-tauri/src/services/report_store.rs` | 指定ベースディレクトリ配下の全ローカル報告書控えを新しい順で一覧取得する                                |
-| `pub fn`        | `pub fn validate_open_target(raw_path: &str) -> Result<PathBuf, ExplorerError>`                                                                                                    | `src-tauri/src/services/report_store.rs` | OS 既定アプリで開く対象パスを検証する（シンボリックリンク・`..`・任意実行ファイル起動を拒否）           |
+| `pub fn`        | `pub fn validate_open_directory_in_roots( raw_path: &str, allowed_roots: &[PathBuf], ) -> Result<PathBuf, ExplorerError>`                                                          | `src-tauri/src/services/report_store.rs` | 指定した許可ベースディレクトリ配下にある非シンボリックリンク実ディレクトリかを厳格検証する              |
+| `pub fn`        | `pub fn validate_open_pdf_in_roots( raw_path: &str, allowed_roots: &[PathBuf], ) -> Result<PathBuf, ExplorerError>`                                                                | `src-tauri/src/services/report_store.rs` | 指定した許可ベースディレクトリ配下にある非シンボリックリンク実 PDF ファイルかを厳格検証する             |
+| `pub fn`        | `pub fn to_opener_path(canonical_path: &Path) -> PathBuf`                                                                                                                          | `src-tauri/src/services/report_store.rs` | OS 既定アプリ (`opener`) へ渡すためのパス形式へ変換する                                                 |
 | `pub fn`        | `pub fn sanitize_name(raw: &str) -> String`                                                                                                                                        | `src-tauri/src/services/report_store.rs` | フォルダ名・ファイル名に使用できない文字とパストラバーサル要素を除去する                                |
 | `pub fn`        | `pub fn parse_allowed_update_url(endpoint: &str) -> Result<Url, ExplorerError>`                                                                                                    | `src-tauri/src/services/updater.rs`      | 指定エンドポイント URL をパースし、公式リポジトリの `latest.json` であることを厳格検証する              |
 | `pub fn`        | `pub async fn check_update_with_endpoint( app: AppHandle, endpoint: String, ) -> Result<UpdateCheckInfo, ExplorerError>`                                                           | `src-tauri/src/services/updater.rs`      | 指定エンドポイントで最新アップデートの有無を確認する                                                    |

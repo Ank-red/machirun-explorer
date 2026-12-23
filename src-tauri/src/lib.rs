@@ -62,6 +62,7 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             commands::survey::get_default_paths,
             commands::survey::open_directory,
+            commands::survey::open_report_pdf,
             commands::survey::get_survey_status,
             commands::survey::set_survey_mode,
             commands::survey::list_vrchat_photos,

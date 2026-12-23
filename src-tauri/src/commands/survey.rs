@@ -8,8 +8,9 @@ use crate::models::{
 };
 use crate::services::pdf_report::{PdfReportInput, generate_official_report_pdf};
 use crate::services::report_store::{
-    LocalReportArchiveParams, create_local_report_archive, list_report_records,
-    validate_open_target,
+    LocalReportArchiveParams, create_local_report_archive, is_symlink_or_reparse_point,
+    list_report_records, to_opener_path, validate_open_directory_in_roots,
+    validate_open_pdf_in_roots,
 };
 use crate::services::vr_overlay::sync_overlay_panel;
 use crate::services::watcher::{
@@ -39,13 +40,68 @@ pub fn get_default_paths(app: AppHandle) -> DefaultPaths {
     }
 }
 
-/// 指定した実在フォルダまたは実在 PDF ファイルを OS の既定アプリで開く
+/// 許可されたベースディレクトリ配下にある非シンボリックリンク実ディレクトリを OS の既定アプリで開く
 #[tauri::command]
-pub fn open_directory(app: AppHandle, path: String) -> Result<(), ExplorerError> {
-    let target = validate_open_target(&path)?;
+pub fn open_directory(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<(), ExplorerError> {
+    let allowed_roots = collect_allowed_open_dirs(&app, &state)?;
+    let target = validate_open_directory_in_roots(&path, &allowed_roots)?;
+    let open_path = to_opener_path(&target);
     app.opener()
-        .open_path(target.to_string_lossy().to_string(), None::<&str>)
+        .open_path(open_path.to_string_lossy().to_string(), None::<&str>)
         .map_err(|e| ExplorerError::Process(format!("対象を開けませんでした: {e}")))
+}
+
+/// 許可された報告書保存先ディレクトリ配下にある非シンボリックリンク実 PDF ファイルを OS の既定アプリで開く
+#[tauri::command]
+pub fn open_report_pdf(
+    app: AppHandle,
+    state: State<'_, AppState>,
+    path: String,
+) -> Result<(), ExplorerError> {
+    let allowed_roots = collect_allowed_report_roots(&app, &state)?;
+    let target = validate_open_pdf_in_roots(&path, &allowed_roots)?;
+    let open_path = to_opener_path(&target);
+    app.opener()
+        .open_path(open_path.to_string_lossy().to_string(), None::<&str>)
+        .map_err(|e| ExplorerError::Process(format!("PDF を開けませんでした: {e}")))
+}
+
+/// ディレクトリオープン時に許可するベースディレクトリ一覧を収集する
+fn collect_allowed_open_dirs(
+    app: &AppHandle,
+    state: &AppState,
+) -> Result<Vec<PathBuf>, ExplorerError> {
+    let mut roots = collect_allowed_report_roots(app, state)?;
+    if let Ok(dir) = app.path().app_config_dir() {
+        roots.push(dir);
+    }
+    roots.push(resolve_default_vrchat_watch_dir(app));
+    if let Some(active_watch) = lock_or_err(&state.watch_dir)?.clone() {
+        roots.push(active_watch);
+    }
+    Ok(roots)
+}
+
+/// 報告書 PDF オープン時に許可するベースディレクトリ一覧を収集する
+fn collect_allowed_report_roots(
+    app: &AppHandle,
+    state: &AppState,
+) -> Result<Vec<PathBuf>, ExplorerError> {
+    let mut roots = vec![resolve_explorer_data_root(app)];
+    if let Ok(dir) = app.path().app_data_dir() {
+        roots.push(dir);
+    }
+    if let Ok(dir) = app.path().app_local_data_dir() {
+        roots.push(dir);
+    }
+    if let Some(configured_reports) = lock_or_err(&state.reports_base_dir)?.clone() {
+        roots.push(configured_reports);
+    }
+    Ok(roots)
 }
 
 /// OS に応じた VRChat スクリーンショット既定フォルダを解決する
@@ -295,6 +351,7 @@ pub async fn create_report(
 
     let has_cached_pose = cached_pose.as_ref().and_then(|c| c.pose).is_some();
 
+    let reports_base_dir_for_state = reports_base_dir.clone();
     let (record, page_count) = tokio::task::spawn_blocking({
         let copy_locally = input.copy_photo_locally;
         move || -> Result<_, ExplorerError> {
@@ -334,6 +391,8 @@ pub async fn create_report(
     })
     .await
     .map_err(|e| ExplorerError::Report(format!("報告書生成タスク失敗: {e}")))??;
+
+    *lock_or_err(&state.reports_base_dir)? = Some(reports_base_dir_for_state);
 
     Ok(CreateReportResult { record, page_count })
 }
@@ -399,7 +458,9 @@ fn apply_monitoring_internal(
             .unwrap_or_else(|| resolve_default_vrchat_watch_dir(app)),
     };
 
-    if !target_dir.exists() {
+    let target_meta = std::fs::symlink_metadata(&target_dir)
+        .map_err(|_| ExplorerError::InvalidWatchDir(target_dir.clone()))?;
+    if is_symlink_or_reparse_point(&target_meta) || !target_meta.is_dir() {
         return Err(ExplorerError::InvalidWatchDir(target_dir));
     }
 

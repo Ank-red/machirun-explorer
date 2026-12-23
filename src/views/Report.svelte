@@ -44,6 +44,7 @@
     oncopydiscord,
     ontogglesurveymode,
     onopenpath,
+    onopenpdf,
     onclearerror,
     onopensettings,
   }: {
@@ -81,6 +82,7 @@
     oncopydiscord: () => void;
     ontogglesurveymode: (enabled: boolean) => void;
     onopenpath: (path: string) => void;
+    onopenpdf: (path: string) => void;
     onclearerror: () => void;
     onopensettings: () => void;
   } = $props();
@@ -381,7 +383,7 @@
             <button
               type="button"
               class="border small"
-              onclick={() => onopenpath(lastReportResult.record.pdfPath)}
+              onclick={() => onopenpdf(lastReportResult.record.pdfPath)}
             >
               <i>picture_as_pdf</i>
               <span>PDF を開く</span>

@@ -159,10 +159,16 @@ export class ReportService {
     return invoke<DefaultPaths>("get_default_paths");
   }
 
-  /** 指定フォルダまたは PDF を OS の既定アプリで開く */
+  /** 許可ルート配下の実在ディレクトリを OS の既定アプリで開く */
   static async openDirectory(path: string): Promise<void> {
     if (!IS_TAURI) return;
     await invoke<void>("open_directory", { path });
+  }
+
+  /** 許可された報告書保存先配下の実在 PDF ファイルを OS の既定アプリで開く */
+  static async openReportPdf(path: string): Promise<void> {
+    if (!IS_TAURI) return;
+    await invoke<void>("open_report_pdf", { path });
   }
 
   /** 現在の調査中モード・写真監視・キャッシュ件数・OSC 状態を一括取得する */

@@ -219,6 +219,7 @@
           ontogglesurveymode={(enabled) =>
             report.handleToggleSurveyMode(enabled)}
           onopenpath={(path) => report.handleOpenDirectory(path)}
+          onopenpdf={(path) => report.handleOpenReportPdf(path)}
           onclearerror={() => report.clearError()}
           onopensettings={() => handleOpenSettings("template")}
         />
@@ -242,6 +243,7 @@
           errorMessage={report.errorMessage}
           onrefreshreports={() => history.refreshReports()}
           onopenpath={(path) => report.handleOpenDirectory(path)}
+          onopenpdf={(path) => report.handleOpenReportPdf(path)}
           oncopydiscord={(item) => history.copyReportForDiscord(item)}
           onclearerror={() => report.clearError()}
         />

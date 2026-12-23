@@ -10,8 +10,16 @@
   box-sizing: border-box;
 }
 
+/* BeerCSS の :has(> main) グリッド拘束を回避し縦スクロールを有効化する */
 .ank-app-scroll {
+  display: block;
   scroll-padding-top: 5.5rem;
+}
+
+.ank-app-scroll > main {
+  grid-area: auto;
+  min-block-size: auto;
+  overflow: visible;
 }
 
 code,

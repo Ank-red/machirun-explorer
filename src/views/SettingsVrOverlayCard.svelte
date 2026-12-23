@@ -100,10 +100,10 @@
 
 <article class={embedded ? "vr-embedded" : "border round padding"}>
   <div class="row wrap card-header">
-    <h6 class="max no-margin section-heading">
+    <h4 class="max no-margin section-heading">
       <i>vrpano</i>
       <span>簡略 VR オーバーレイ</span>
-    </h6>
+    </h4>
 
     <span
       class={[
@@ -270,6 +270,7 @@
             <div class="field label border small no-margin">
               <input
                 id="vr-width-input"
+                class="mono-data"
                 type="number"
                 min="0.08"
                 max="0.35"
@@ -283,6 +284,7 @@
             <div class="field label border small no-margin">
               <input
                 id="vr-alpha-input"
+                class="mono-data"
                 type="number"
                 min="0.2"
                 max="1.0"
@@ -452,7 +454,10 @@
   .section-heading {
     align-items: center;
     display: inline-flex;
+    font-size: 0.98rem;
+    font-weight: 600;
     gap: 0.4rem;
+    line-height: 1.35;
     min-width: 0;
   }
 

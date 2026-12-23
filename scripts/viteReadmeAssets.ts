@@ -57,7 +57,24 @@ export function rewriteReadmeHtmlLinks(
 }
 
 /**
- * `createAppDefines` の結果に含まれる `__APP_README_HTML__` の相対リンクを書き換える
+ * README 変換済み HTML 内の見出しレベルを、アプリ画面の見出し（`h1` → `h2`）配下に収まるよう調整する
+ * `<h1>` / `<h2>` を `<h3>` へ揃え、`<h3>`〜`<h5>` を 1 段繰り下げて飛び越しを防止する
+ * @param html 変換済みの README HTML
+ * @returns 見出しレベル調整済みの HTML
+ */
+export function shiftReadmeHeadings(html: string): string {
+  return html.replace(
+    /<(\/?)h([1-5])(\b[^>]*)>/gi,
+    (_fullMatch, slash: string, levelStr: string, attrs: string) => {
+      const level = Number(levelStr);
+      const shifted = level <= 2 ? 3 : Math.min(6, level + 1);
+      return `<${slash}h${shifted}${attrs}>`;
+    },
+  );
+}
+
+/**
+ * `createAppDefines` の結果に含まれる `__APP_README_HTML__` の相対リンク解決と見出し階層補正を行う
  */
 export function patchReadmeDefines<T extends Record<string, string>>(
   defines: T,
@@ -72,7 +89,9 @@ export function patchReadmeDefines<T extends Record<string, string>>(
       return {
         ...defines,
         __APP_README_HTML__: JSON.stringify(
-          rewriteReadmeHtmlLinks(parsed, repositoryUrl, branch),
+          shiftReadmeHeadings(
+            rewriteReadmeHtmlLinks(parsed, repositoryUrl, branch),
+          ),
         ),
       };
     }

@@ -110,7 +110,7 @@
   {#if isInitializing}
     <article class="border round large-padding center-align">
       <progress class="circle large"></progress>
-      <h6 class="top-margin">ワークスペースを読み込み中...</h6>
+      <h1 class="top-margin loading-heading">ワークスペースを読み込み中...</h1>
     </article>
   {:else}
     {#if errorMessage}
@@ -132,10 +132,10 @@
 
     <article class="border round padding">
       <div class="row wrap header-row">
-        <h6 class="max no-margin section-heading">
+        <h1 class="max no-margin section-heading">
           <i>description</i>
           <span>現地調査 報告書作成</span>
-        </h6>
+        </h1>
         <button
           type="button"
           class="chip small border org-chip"
@@ -370,9 +370,11 @@
           <div class="row wrap compact-row">
             <i class="primary-text tiny">check_circle</i>
             <strong
-              >公文書 PDF 作成完了（{lastReportResult.pageCount} ページ）</strong
+              >公文書 PDF 作成完了（<span class="mono-data"
+                >{lastReportResult.pageCount}</span
+              > ページ）</strong
             >
-            <span class="muted">
+            <span class="muted mono-data">
               {lastReportResult.record.documentNumber || "-"}
             </span>
           </div>
@@ -406,10 +408,10 @@
         <div class="status-grid">
           <div class="monitor-block">
             <div class="row compact-row">
-              <h6 class="max no-margin section-heading">
+              <h2 class="max no-margin section-heading">
                 <i>sensors</i>
                 <span>調査中モード</span>
-              </h6>
+              </h2>
               <span class={["chip small", surveyMode ? "primary" : "border"]}>
                 {surveyModeLabel}
               </span>
@@ -437,7 +439,7 @@
           <div class="count-card fill round padding center-align">
             <span class="small-text muted">撮影座標キャッシュ</span>
             <div class="count-value bold">
-              <span>{cachedPhotoCount}</span>
+              <span class="mono-data">{cachedPhotoCount}</span>
               <span class="small-text count-unit">枚</span>
             </div>
           </div>
@@ -502,6 +504,12 @@
 
   .header-row > .max {
     min-width: 0;
+  }
+
+  .loading-heading {
+    font-size: 1.05rem;
+    font-weight: 600;
+    line-height: 1.35;
   }
 
   .meta-grid {
@@ -596,7 +604,10 @@
   .section-heading {
     align-items: center;
     display: inline-flex;
+    font-size: 1.05rem;
+    font-weight: 600;
     gap: 0.4rem;
+    line-height: 1.35;
     min-width: 0;
   }
 

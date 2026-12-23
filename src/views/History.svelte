@@ -71,10 +71,10 @@
 
   <article class="border round padding">
     <div class="row wrap header-row">
-      <h6 class="max no-margin section-heading">
+      <h1 class="max no-margin section-heading">
         <i>history</i>
         <span>作成済み報告書一覧</span>
-      </h6>
+      </h1>
       {#if IS_TAURI}
         <button
           type="button"
@@ -257,7 +257,10 @@
   .section-heading {
     align-items: center;
     display: inline-flex;
+    font-size: 1.05rem;
+    font-weight: 600;
     gap: 0.4rem;
+    line-height: 1.35;
     min-width: 0;
   }
 

@@ -11,7 +11,7 @@
 
   let {
     title = "Machirun Explorer",
-    version = "1.0.2",
+    version = "",
     currentMode = "report",
     settingsOpen = false,
     surveyMode = false,
@@ -93,6 +93,7 @@
           id: "open-settings",
           label: "設定...",
           icon: "tune",
+          shortcut: "Ctrl+,",
           selected: settingsOpen,
           onSelect: () => onopensettings("template"),
         },

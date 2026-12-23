@@ -43,10 +43,10 @@
 
 <article class={embedded ? "osc-embedded" : "border round padding"}>
   <div class="row wrap card-header">
-    <h6 class="max no-margin section-heading">
+    <h4 class="max no-margin section-heading">
       <i>my_location</i>
       <span>OSC 受信設定（Read-Only）</span>
-    </h6>
+    </h4>
     <span
       class={[
         "chip small",
@@ -142,6 +142,7 @@
       <div class="field label border small no-margin">
         <input
           id="osc-recv-port-input"
+          class="mono-data"
           type="number"
           min="1"
           max="65535"
@@ -219,7 +220,10 @@
   .section-heading {
     align-items: center;
     display: inline-flex;
+    font-size: 0.98rem;
+    font-weight: 600;
     gap: 0.4rem;
+    line-height: 1.35;
     min-width: 0;
   }
 

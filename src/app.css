@@ -19,7 +19,10 @@ pre,
 kbd,
 samp,
 .mono-data,
-.tabular {
+.tabular,
+.ank-version-text,
+.ank-about-version,
+.ank-about-date {
   font-family: var(--font-mono);
   font-feature-settings:
     "calt" 1,
@@ -27,9 +30,33 @@ samp,
   font-variant-numeric: tabular-nums;
 }
 
+:is(
+  a,
+  button,
+  input,
+  select,
+  textarea,
+  summary,
+  [tabindex]:not([tabindex="-1"])
+):focus-visible {
+  outline: 2px solid var(--primary, #90cdff);
+  outline-offset: 2px;
+}
+
 .field.label > label {
   max-inline-size: calc(100% - 1.5rem);
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: 0.01ms !important;
+  }
 }

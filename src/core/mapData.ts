@@ -12,7 +12,7 @@ import {
   MAP_CATEGORY_SPECS,
   parseSafeGeoJson,
   resolveCategorySpec,
-  resolveFeatureNearestRoadNodeId,
+  resolveFeatureRouteAnchor,
   worldToGeo,
 } from "@ankred/toolkit-machirun";
 
@@ -31,6 +31,7 @@ import type {
   RoadGraph,
   RouteEndpointOption,
   RoutePlan,
+  RouteSnapMode,
   TravelMode,
   WorldCoordinateTransform,
   WorldPoint,
@@ -118,6 +119,10 @@ export interface LocalRouteOptions {
   readonly mode?: TravelMode;
   /** 出発時の進行方位角（度、0〜360、省略可） */
   readonly startYawDeg?: number;
+  /** 出発地スナップモード */
+  readonly startSnapMode?: RouteSnapMode;
+  /** 目的地スナップモード */
+  readonly goalSnapMode?: RouteSnapMode;
   /** 交通機関探索時に使用する路線・停留所レイヤー群 */
   readonly transitLayers?: readonly MapLayerSource[];
   /** 公共交通レイヤーのワールド⇔地理座標変換パラメータ */
@@ -269,14 +274,34 @@ export function resolveRouteEndpointFromHit(
   coordinateTransform: WorldCoordinateTransform,
   existingEndpoints: readonly RouteEndpointOption[],
 ): ResolvedHitRouteEndpoint | null {
-  const nodeId = resolveFeatureNearestRoadNodeId(
+  const anchor = resolveFeatureRouteAnchor(
     hit.feature,
     roadGraph,
     coordinateTransform,
   );
-  if (!nodeId) return null;
+  if (!anchor) return null;
 
-  const existing = existingEndpoints.find((option) => option.id === nodeId);
+  const rawName = hit.feature.properties.name;
+  const label =
+    typeof rawName === "string" && rawName.trim().length > 0
+      ? rawName.trim()
+      : "選択した地点";
+  const featureId =
+    hit.feature.id !== undefined && String(hit.feature.id).trim().length > 0
+      ? String(hit.feature.id).trim()
+      : `${hit.layerId}:${anchor.point.x.toFixed(1)}:${anchor.point.z.toFixed(1)}`;
+
+  const existing = existingEndpoints.find(
+    (option) =>
+      option.id === featureId ||
+      option.id === `hit:${featureId}` ||
+      (option.label === label &&
+        option.point !== undefined &&
+        Math.hypot(
+          option.point.x - anchor.point.x,
+          option.point.z - anchor.point.z,
+        ) <= 2.0),
+  );
   if (existing) {
     return {
       endpoint: existing,
@@ -285,11 +310,6 @@ export function resolveRouteEndpointFromHit(
     };
   }
 
-  const rawName = hit.feature.properties.name;
-  const label =
-    typeof rawName === "string" && rawName.trim().length > 0
-      ? rawName.trim()
-      : "選択した地点";
   const category: MapLayerCategory = isMapLayerCategory(
     hit.feature.properties.category,
   )
@@ -297,7 +317,14 @@ export function resolveRouteEndpointFromHit(
     : (layers.find((layer) => layer.entry.id === hit.layerId)?.entry.category ??
       "landmark");
 
-  const endpoint: RouteEndpointOption = { id: nodeId, label, category };
+  const endpoint: RouteEndpointOption = {
+    id: `hit:${featureId}`,
+    label,
+    category,
+    point: anchor.point,
+    nodeId: anchor.nodeId,
+    is2D: anchor.is2D,
+  };
   return {
     endpoint,
     nextEndpoints: [...existingEndpoints, endpoint],
@@ -326,6 +353,8 @@ export function solveLocalRoute(
   const mode: TravelMode = options.mode ?? "driving";
   return findRoute(graph, start, goal, {
     mode,
+    ...(options.startSnapMode ? { startSnapMode: options.startSnapMode } : {}),
+    ...(options.goalSnapMode ? { goalSnapMode: options.goalSnapMode } : {}),
     ...(options.startYawDeg !== undefined
       ? { startYawDeg: options.startYawDeg }
       : {}),
@@ -358,7 +387,9 @@ export function poseToPositionSample(
     x: pose.x,
     y: pose.y,
     z: pose.z,
+    ...(Number.isFinite(pose.rx) ? { pitchDeg: pose.rx } : {}),
     yawDeg: normalizedYaw,
+    ...(Number.isFinite(pose.rz) ? { rollDeg: pose.rz } : {}),
     source: "osc",
   };
 }

@@ -553,6 +553,7 @@ impl VrOverlayConfig {
             placement: self.placement,
             head_locked: self.head_locked,
             max_upload_hz: None,
+            passive_connect: false,
         }
     }
 }

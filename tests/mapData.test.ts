@@ -76,7 +76,9 @@ describe("mapData helpers", () => {
       x: 100,
       y: 5,
       z: -50,
+      pitchDeg: 0,
       yawDeg: 270,
+      rollDeg: 0,
       source: "osc",
     });
 
@@ -319,16 +321,21 @@ describe("mapData helpers", () => {
       coordinateTransform: DEFAULT_WORLD_TRANSFORM,
     });
     const baseMs = 1_700_000_000_000;
-    let last = tracker.pushSample(
-      poseToPositionSample({ x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 }, baseMs)!,
-    );
+    let last = tracker.pushSample({
+      ...poseToPositionSample(
+        { x: 0, y: 0, z: 0, rx: 0, ry: 0, rz: 0 },
+        baseMs,
+      )!,
+      motionHint: "vehicle",
+    });
     for (let i = 1; i <= 5; i += 1) {
-      last = tracker.pushSample(
-        poseToPositionSample(
-          { x: i * 2, y: 0, z: 0, rx: 0, ry: 0, rz: 0 },
+      last = tracker.pushSample({
+        ...poseToPositionSample(
+          { x: i * 4, y: 0, z: 0, rx: 0, ry: 0, rz: 0 },
           baseMs + i * 1000,
         )!,
-      );
+        motionHint: "vehicle",
+      });
     }
     expect(last.headingCalibrated).toBe(true);
     expect(last.speedMps).toBeGreaterThan(0);

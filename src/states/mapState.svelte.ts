@@ -5,6 +5,7 @@
 // ─── ① 外部・標準モジュール import ───────────────────────────
 
 import {
+  CameraPoseMotionDetector,
   computeGeoBoundsFromFeatures,
   PositionTracker,
   resolveActiveBasemapId,
@@ -165,6 +166,7 @@ export class MapState {
   readonly hasCurrentPosition: boolean;
 
   private positionTracker: PositionTracker;
+  private readonly motionDetector = new CameraPoseMotionDetector();
   private trackerTransformKey: string;
   private lastTrackedPoseKey = "";
   private lastPoseInput: { pose: Pose; receivedAtIso?: string | null } | null =
@@ -234,8 +236,22 @@ export class MapState {
     const sample = poseToPositionSample(pose, timestampMs);
     if (!sample) return this.positionSnapshot;
 
+    const assessment = this.motionDetector.pushPose({
+      timestampMs,
+      x: pose.x,
+      y: pose.y,
+      z: pose.z,
+      ...(Number.isFinite(pose.rx) ? { rxDeg: pose.rx } : {}),
+      ...(Number.isFinite(pose.ry) ? { ryDeg: pose.ry } : {}),
+      ...(Number.isFinite(pose.rz) ? { rzDeg: pose.rz } : {}),
+    });
+    const enrichedSample: PositionSample = {
+      ...sample,
+      ...(assessment.motionHint ? { motionHint: assessment.motionHint } : {}),
+    };
+
     this.ensurePositionTracker(this.coordinateTransform);
-    const snapshot = this.positionTracker.pushSample(sample);
+    const snapshot = this.positionTracker.pushSample(enrichedSample);
     this.lastTrackedPoseKey = poseKey;
     this.positionSnapshot = snapshot;
     const nextSearchRef = updateSearchReferenceWorld(
@@ -250,6 +266,7 @@ export class MapState {
 
   /** 位置追跡履歴と自動方位補正バイアスを初期化する */
   resetPositionTracking(): void {
+    this.motionDetector.reset();
     this.positionTracker.reset();
     this.lastTrackedPoseKey = "";
     this.positionSnapshot = null;
@@ -367,20 +384,21 @@ export class MapState {
         );
       }
 
-      const validNodeIds = new Set(
-        bundle.roadGraph.nodes.map((node) => node.id),
-      );
+      const validEndpointIds = new Set([
+        ...bundle.roadGraph.nodes.map((node) => node.id),
+        ...bundle.routeEndpoints.map((ep) => ep.id),
+      ]);
       if (
         this.routeStartId &&
         this.routeStartId !== CURRENT_POSITION_ENDPOINT_ID &&
-        !validNodeIds.has(this.routeStartId)
+        !validEndpointIds.has(this.routeStartId)
       ) {
         this.routeStartId = "";
       }
       if (
         this.routeGoalId &&
         this.routeGoalId !== CURRENT_POSITION_ENDPOINT_ID &&
-        !validNodeIds.has(this.routeGoalId)
+        !validEndpointIds.has(this.routeGoalId)
       ) {
         this.routeGoalId = "";
       }
@@ -448,9 +466,9 @@ export class MapState {
       return;
     }
 
-    const startTarget = this.resolveRouteTarget(startId);
-    const goalTarget = this.resolveRouteTarget(goalId);
-    if (!startTarget || !goalTarget) {
+    const startResolved = this.resolveRouteTarget(startId);
+    const goalResolved = this.resolveRouteTarget(goalId);
+    if (!startResolved || !goalResolved) {
       this.routePlan = null;
       this.errorMessage =
         "現在地が未取得のため、現在地を使った経路検索ができません";
@@ -460,15 +478,22 @@ export class MapState {
     const mode = modeOverride ?? this.travelMode;
     const transitLayers = extractTransitLayers(this.layers);
     const transform = this.coordinateTransform;
-    const plan = solveLocalRoute(this.roadGraph, startTarget, goalTarget, {
-      mode,
-      startYawDeg:
-        startId === CURRENT_POSITION_ENDPOINT_ID
-          ? this.positionSnapshot?.yawDeg
-          : undefined,
-      transitLayers,
-      coordinateTransform: transform,
-    });
+    const plan = solveLocalRoute(
+      this.roadGraph,
+      startResolved.target,
+      goalResolved.target,
+      {
+        mode,
+        startSnapMode: startResolved.snapMode,
+        goalSnapMode: goalResolved.snapMode,
+        startYawDeg:
+          startId === CURRENT_POSITION_ENDPOINT_ID
+            ? this.positionSnapshot?.yawDeg
+            : undefined,
+        transitLayers,
+        coordinateTransform: transform,
+      },
+    );
 
     if (!plan) {
       this.routePlan = null;
@@ -510,11 +535,29 @@ export class MapState {
     this.searchReferenceWorld = null;
   }
 
-  private resolveRouteTarget(id: string): string | WorldPoint | null {
-    if (id !== CURRENT_POSITION_ENDPOINT_ID) return id;
-    const snap = this.positionSnapshot;
-    if (!snap) return null;
-    return { x: snap.x, y: snap.y, z: snap.z };
+  private resolveRouteTarget(id: string): {
+    target: string | WorldPoint;
+    snapMode: "2d-surface" | "3d-strict";
+  } | null {
+    if (id === CURRENT_POSITION_ENDPOINT_ID) {
+      const snap = this.positionSnapshot;
+      if (!snap) return null;
+      return {
+        target: { x: snap.x, y: snap.y, z: snap.z },
+        snapMode: "3d-strict",
+      };
+    }
+    const ep = this.routeEndpoints.find((item) => item.id === id);
+    if (ep?.point) {
+      return {
+        target: { x: ep.point.x, y: ep.point.y, z: ep.point.z },
+        snapMode: ep.is2D === false ? "3d-strict" : "2d-surface",
+      };
+    }
+    if (ep?.nodeId) {
+      return { target: ep.nodeId, snapMode: "2d-surface" };
+    }
+    return { target: id, snapMode: "2d-surface" };
   }
 
   private assignRouteEndpointFromHit(

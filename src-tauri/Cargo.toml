@@ -42,7 +42,7 @@ image = { version = "0.25", default-features = false, features = [
   "jpeg",
   "webp",
 ] }
-toolkit-vr = "2.2.0"
+toolkit-vr = { git = "https://github.com/Ank-red/toolkit-vr.git", branch = "prime" }
 
 [profile.release]
 codegen-units = 1

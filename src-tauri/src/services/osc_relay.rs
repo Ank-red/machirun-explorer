@@ -156,14 +156,18 @@ pub(crate) async fn run_relay_loop<F>(
                                         handle_leader_control(&recv_sock, leader_port, src, ctrl, &mut subscribers).await;
                                     }
                                 }
-                                DecodedOscDatagram::UserCamera { latest_pose: pose } => {
+                                DecodedOscDatagram::UserCamera {
+                                    latest_pose: pose,
+                                    sanitized_payload,
+                                } => {
                                     if let Some(p) = pose {
                                         record_and_emit_pose(p, &latest_pose, &last_received_at, &mut last_emitted, &on_pose);
                                     }
                                     let now = Instant::now();
                                     subscribers.retain(|_, s| s.expires_at > now);
+                                    let forward = sanitized_payload.as_deref().unwrap_or(payload);
                                     for &addr in subscribers.keys() {
-                                        let _ = recv_sock.send_to(payload, addr).await;
+                                        let _ = recv_sock.send_to(forward, addr).await;
                                     }
                                 }
                             }
@@ -228,7 +232,9 @@ pub(crate) async fn run_relay_loop<F>(
                                     break true;
                                 }
                                 DecodedOscDatagram::Control(_) => {}
-                                DecodedOscDatagram::UserCamera { latest_pose: pose } => {
+                                DecodedOscDatagram::UserCamera {
+                                    latest_pose: pose, ..
+                                } => {
                                     last_contact = Instant::now();
                                     if let Some(p) = pose {
                                         record_and_emit_pose(p, &latest_pose, &last_received_at, &mut last_emitted, &on_pose);

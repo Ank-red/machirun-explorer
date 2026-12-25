@@ -1,12 +1,12 @@
-/** 第 24 次作戦回帰テスト: Explorer の 6DoF 姿勢・motionHint 連携と poi:... 端点解決 */
+/** Explorer の 6DoF 姿勢・motionHint 連携と poi:... 沿道施設端点解決の単体テスト */
 import { describe, expect, test } from "bun:test";
-import { CameraPoseMotionDetector } from "@ankred/toolkit-machirun";
 import type {
   MapFeatureHit,
   RoadGraph,
   RouteEndpointOption,
   WorldCoordinateTransform,
 } from "@ankred/toolkit-machirun";
+import { CameraPoseMotionDetector } from "@ankred/toolkit-machirun";
 import {
   poseToPositionSample,
   resolveRouteEndpointFromHit,
@@ -25,8 +25,8 @@ const TRANSFORM: WorldCoordinateTransform = {
   invertZ: false,
 };
 
-describe("op24 Explorer hardening", () => {
-  test("[A-1][A-3] poseToPositionSample と CameraPoseMotionDetector が pitchDeg / rollDeg / motionHint を連携する", () => {
+describe("Explorer 姿勢運動判定連携と沿道施設端点解決", () => {
+  test("poseToPositionSample と CameraPoseMotionDetector が pitchDeg / rollDeg / motionHint を連携する", () => {
     const sample = poseToPositionSample(
       {
         x: 12,
@@ -61,7 +61,7 @@ describe("op24 Explorer hardening", () => {
     expect(lastHint).toBe("vehicle");
   });
 
-  test("[B-1] resolveRouteEndpointFromHit と solveLocalRoute が長区間エッジ中間施設を poi:... で経路解決する", () => {
+  test("resolveRouteEndpointFromHit と solveLocalRoute が長区間エッジ中間施設を poi:... で経路解決する", () => {
     const graph: RoadGraph = {
       schemaVersion: 1,
       nodes: [

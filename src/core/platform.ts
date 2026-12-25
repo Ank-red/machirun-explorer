@@ -1,13 +1,8 @@
 /** 実行環境判定および安全な localStorage 永続化ヘルパー */
+import { isTauriRuntime } from "@ankred/toolkit-ui";
 
 /** Tauri デスクトップ環境で動作しているかどうかの判定フラグ */
-export const IS_TAURI =
-  typeof window !== "undefined" &&
-  ("__TAURI_INTERNALS__" in window || "__TAURI__" in window);
-
-/** Tauri 環境外でエラーメッセージ付きの結果を返す場合の標準メッセージ */
-export const TAURI_ONLY_ERROR_MESSAGE =
-  "この機能はデスクトップアプリ版でのみ利用できます";
+export const IS_TAURI = isTauriRuntime();
 
 /**
  * localStorage から文字列値を安全に読み込む（既定値あり）

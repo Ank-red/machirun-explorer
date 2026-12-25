@@ -1,4 +1,5 @@
 //! 汎用公文書 PDF 生成サービスの単体テスト。
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
 use flate2::read::ZlibDecoder;

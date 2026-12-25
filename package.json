@@ -27,8 +27,8 @@
     "build": "bun --bun vite build",
     "preview": "bun --bun vite preview",
     "tauri:build:local": "tauri build --bundles nsis --config \"{\\\"bundle\\\":{\\\"createUpdaterArtifacts\\\":false}}\"",
-    "check": "bun run check:svelte && bun check --no-script && bun fmt",
-    "check:svelte": "bun --bun svelte-check --tsconfig ./tsconfig.json",
+    "check": "bun run check:svelte && bun check --no-script && bunx knip && bun fmt && ank-verify",
+    "check:svelte": "bun --bun svelte-check --tsconfig ./tsconfig.json --fail-on-warnings --compiler-warnings \"class_directive_deprecated:ignore,const_tag_deprecated:ignore\"",
     "test": "bun test",
     "changelog": "ank-changelog",
     "release": "ank-release"
@@ -43,25 +43,26 @@
   },
   "dependencies": {
     "@ankred/toolkit-machirun": "github:Ank-red/toolkit-machirun#prime",
-    "@ankred/toolkit-ui": "github:Ank-red/toolkit-ui#prime",
+    "@ankred/toolkit-ui": "^1.2.1",
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
     "@fontsource/monaspace-neon": "^5.3.1",
     "@tauri-apps/api": "^2.13.0",
     "@tauri-apps/plugin-opener": "^2.7.3",
     "@tauri-apps/plugin-process": "^2.4.0",
     "@tauri-apps/plugin-updater": "^2.14.1",
-    "beercss": "^5.0.3",
+    "beercss": "^5.0.4",
     "material-dynamic-colors": "^1.2.0",
     "svelte": "^5.63.0"
   },
   "devDependencies": {
-    "@ankred/toolkit-dev": "github:Ank-red/toolkit-dev#prime",
-    "@sveltejs/vite-plugin-svelte": "^7.3.3",
+    "@ankred/toolkit-dev": "^1.4.1",
+    "@sveltejs/vite-plugin-svelte": "^7.4.0",
     "@tauri-apps/cli": "^2.13.1",
     "@tsconfig/svelte": "^5.0.9",
     "@types/bun": "^1.5.0",
-    "svelte-check": "^4.8.1",
+    "knip": "^6.58.0",
+    "svelte-check": "^4.8.2",
     "typescript": "^6.0.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.6"
   }
 }

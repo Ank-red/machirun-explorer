@@ -73,7 +73,7 @@ pub(crate) async fn shutdown_background_services_async(app: &AppHandle) {
 /// Tauri アプリケーションを初期化して起動する
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    match tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -109,10 +109,16 @@ pub fn run() {
             commands::updater::install_update_with_endpoint,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building tauri application")
-        .run(|app_handle, event| {
-            if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {
-                shutdown_background_services(app_handle);
-            }
-        });
+    {
+        Ok(app) => {
+            app.run(|app_handle, event| {
+                if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {
+                    shutdown_background_services(app_handle);
+                }
+            });
+        }
+        Err(err) => {
+            eprintln!("Tauri アプリケーションのビルドに失敗しました: {err}");
+        }
+    }
 }

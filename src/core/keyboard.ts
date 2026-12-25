@@ -2,6 +2,8 @@
  * アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。
  */
 
+import { isEditableTarget as isEditableTargetBase } from "@ankred/toolkit-ui";
+
 // ─── ③ 定数 ─────────────────────────────────────────────────
 
 /** 設定ダイアログ開閉ショートカットの WAI-ARIA 表記（Windows/Linux および macOS 対応） */
@@ -10,10 +12,10 @@ export const KEYSHORTCUT_SETTINGS = "Control+, Meta+,";
 /** 検索欄フォーカスの WAI-ARIA 表記 */
 export const KEYSHORTCUT_SEARCH = "/";
 
-/** 閉じる操作キー名 */
-export const KEYSHORTCUT_ESCAPE = "Escape";
+/** テキスト入力相当の WAI-ARIA ロール */
+const EDITABLE_ROLES = new Set(["searchbox", "combobox", "textbox"]);
 
-/** テキスト編集を行わない `input` の `type` 属性集合 */
+/** 文字入力を伴わない `<input>` の `type` 値 */
 const NON_TEXT_INPUT_TYPES = new Set([
   "button",
   "checkbox",
@@ -27,8 +29,8 @@ const NON_TEXT_INPUT_TYPES = new Set([
   "submit",
 ]);
 
-/** 編集可能とみなす ARIA `role` 集合 */
-const EDITABLE_ROLES = new Set(["combobox", "searchbox", "textbox"]);
+/** 閉じる操作キー名 */
+export const KEYSHORTCUT_ESCAPE = "Escape";
 
 // ─── ④ 型定義 ───────────────────────────────────────────────
 
@@ -98,36 +100,21 @@ export type EscapeDismissTarget = "settings" | "map-feature" | null;
 export function isEditableTarget(
   target: ShortcutTargetLike | null | undefined,
 ): boolean {
-  if (!target) return false;
-  if (target.isContentEditable) return true;
-
-  const contentEditableAttr = target
-    .getAttribute?.("contenteditable")
-    ?.trim()
-    .toLowerCase();
-  if (
-    contentEditableAttr === "" ||
-    contentEditableAttr === "true" ||
-    contentEditableAttr === "plaintext-only"
-  ) {
+  if (!target) {
+    return false;
+  }
+  const tagName = target.tagName?.toUpperCase();
+  if (tagName === "INPUT") {
+    const inputType = (target.getAttribute?.("type") ?? "").toLowerCase();
+    if (NON_TEXT_INPUT_TYPES.has(inputType)) {
+      return false;
+    }
+  }
+  const role = (target.getAttribute?.("role") ?? "").toLowerCase();
+  if (EDITABLE_ROLES.has(role)) {
     return true;
   }
-
-  const role = target.getAttribute?.("role")?.trim().toLowerCase();
-  if (role && EDITABLE_ROLES.has(role)) {
-    return true;
-  }
-
-  const tag = target.tagName?.trim().toUpperCase();
-  if (tag === "TEXTAREA" || tag === "SELECT") {
-    return true;
-  }
-  if (tag === "INPUT") {
-    const inputType =
-      target.getAttribute?.("type")?.trim().toLowerCase() ?? "text";
-    return !NON_TEXT_INPUT_TYPES.has(inputType);
-  }
-  return false;
+  return isEditableTargetBase(target as EventTarget);
 }
 
 /**

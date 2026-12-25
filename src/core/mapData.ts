@@ -22,7 +22,6 @@ import type {
   CategoryVisualSpec,
   GeoBounds,
   GeoPoint,
-  MapFeature,
   MapFeatureHit,
   MapLayerCategory,
   MapLayerSource,
@@ -67,7 +66,7 @@ export const DEFAULT_WORLD_TRANSFORM: WorldCoordinateTransform = {
 export const DEFAULT_MAP_CENTER: GeoPoint = { lon: 0, lat: 0 };
 
 /** Google マップ型カテゴリチップの表示優先順 */
-export const MAP_CATEGORY_CHIP_ORDER: readonly MapLayerCategory[] = [
+const MAP_CATEGORY_CHIP_ORDER: readonly MapLayerCategory[] = [
   "bus-stop",
   "railway",
   "public",
@@ -451,40 +450,6 @@ export function updateSearchReferenceWorld(
     return current;
   }
   return { x: next.x, y: next.y, z: next.z };
-}
-
-/**
- * 境界矩形の中心座標を算出する
- * @param bounds 境界矩形
- */
-export function boundsCenter(bounds: GeoBounds): GeoPoint {
-  return {
-    lon: (bounds.minLon + bounds.maxLon) * 0.5,
-    lat: (bounds.minLat + bounds.maxLat) * 0.5,
-  };
-}
-
-/**
- * 道路ノード ID ではなく地物中心座標から最寄りノードを探すための座標抽出
- * @param feature 対象地物
- */
-export function extractFeatureRepresentativePoint(
-  feature: MapFeature,
-): GeoPoint | null {
-  const geom = feature.geometry;
-  if (geom.type === "Point") {
-    return { lon: geom.coordinates[0], lat: geom.coordinates[1] };
-  }
-  if (geom.type === "LineString" && geom.coordinates[0]) {
-    return { lon: geom.coordinates[0][0], lat: geom.coordinates[0][1] };
-  }
-  if (geom.type === "MultiLineString" && geom.coordinates[0]?.[0]) {
-    return { lon: geom.coordinates[0][0][0], lat: geom.coordinates[0][0][1] };
-  }
-  if (geom.type === "Polygon" && geom.coordinates[0]?.[0]) {
-    return { lon: geom.coordinates[0][0][0], lat: geom.coordinates[0][0][1] };
-  }
-  return null;
 }
 
 /**

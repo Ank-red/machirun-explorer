@@ -3,17 +3,14 @@ import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import { relaunch } from "@tauri-apps/plugin-process";
 import {
-  ALLOWED_RELEASE_DOWNLOAD_HOSTS,
   classifyVersionUpgrade,
   compareReleaseSemver,
   createUpdateController,
-  formatByteSize,
   parseSemverTag,
   selectUpdateEndpointsFromReleases,
   validateReleaseDownloadUrl,
 } from "@ankred/toolkit-ui/updater";
 import type {
-  SelectedUpdateEndpoints,
   UpdateBackendCheckResult,
   UpdateCheckOutcome,
   UpdateController,
@@ -27,14 +24,11 @@ import type {
 } from "./types.ts";
 
 export {
-  ALLOWED_RELEASE_DOWNLOAD_HOSTS,
   classifyVersionUpgrade,
   compareReleaseSemver,
-  formatByteSize,
   parseSemverTag,
   selectUpdateEndpointsFromReleases,
   validateReleaseDownloadUrl,
-  type SelectedUpdateEndpoints,
 };
 
 /** 選択中のアップデートチャンネルを保持する localStorage キー */
@@ -52,7 +46,7 @@ const GITHUB_RELEASES_API =
 const EVENT_UPDATE_PROGRESS = "explorer://update-progress";
 
 /** 共通ヘッドレス更新コントローラの Explorer インスタンス */
-export const updaterController: UpdateController = createUpdateController({
+const updaterController: UpdateController = createUpdateController({
   appVersion:
     typeof __APP_VERSION__ === "string" ? __APP_VERSION__ : "0.0.0-test",
   channelStorageKey: CHANNEL_STORAGE_KEY,

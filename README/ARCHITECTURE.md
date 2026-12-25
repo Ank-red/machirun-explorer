@@ -5,22 +5,22 @@
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
 - 解析対象モジュール数: **44**
-- 総行数: **10,351** 行
+- 総行数: **9,979** 行
 - 800 行超ファイル数: **0**
 - doc 未記載の公開要素数: **0**
 
 | レイヤー        | ファイル                                       | 行数 | 要約                                                                                                    |
 | :-------------- | :--------------------------------------------- | ---: | :------------------------------------------------------------------------------------------------------ |
 | `src`           | `src/app.d.ts`                                 |    7 | アプリ全体のグローバル型宣言（@ankred/toolkit-dev/env および BeerCSS）                                  |
-| `src/core`      | `src/core/changelog.ts`                        |   53 | ビルド時注入コミット履歴（`releases` 形式）の整形ヘルパー                                               |
+| `src/core`      | `src/core/changelog.ts`                        |   32 | ビルド時注入コミット履歴（`releases` 形式）の整形ヘルパー                                               |
 | `src/core`      | `src/core/discordReport.ts`                    |  115 | Discord 貼り付け用 Markdown テキスト整形・コピーモジュール。                                            |
-| `src/core`      | `src/core/keyboard.ts`                         |  189 | アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。                          |
-| `src/core`      | `src/core/mapData.ts`                          |  546 | `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。               |
+| `src/core`      | `src/core/keyboard.ts`                         |  176 | アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。                          |
+| `src/core`      | `src/core/mapData.ts`                          |  511 | `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。               |
 | `src/core`      | `src/core/osc.ts`                              |  221 | ローカルループバック OSC Read-Only 受信・座標フォーマットの Tauri IPC ラッパー。                        |
-| `src/core`      | `src/core/platform.ts`                         |   79 | 実行環境判定および安全な localStorage 永続化ヘルパー                                                    |
+| `src/core`      | `src/core/platform.ts`                         |   74 | 実行環境判定および安全な localStorage 永続化ヘルパー                                                    |
 | `src/core`      | `src/core/report.ts`                           |  313 | 現地調査報告書 PDF 作成・履歴一覧・テンプレート設定・調査中モード制御の Tauri IPC ラッパー。            |
 | `src/core`      | `src/core/types.ts`                            |  479 | Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。                              |
-| `src/core`      | `src/core/updater.ts`                          |  145 | アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`@ankred/toolkit-ui/updater` 利用） |
+| `src/core`      | `src/core/updater.ts`                          |  139 | アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`@ankred/toolkit-ui/updater` 利用） |
 | `src/core`      | `src/core/vrOverlay.ts`                        |  449 | 簡略 VR オーバーレイ設定・起動制御・プレビュー描画の Tauri IPC ラッパー。                               |
 | `src`           | `src/main.ts`                                  |   20 | Machirun Explorer フロントエンド起動エントリポイント（`document.body` 直下へマウント）。                |
 | `src/states`    | `src/states/historyState.svelte.ts`            |   93 | ローカル報告書履歴一覧・PDF 閲覧・Discord テキストコピー状態管理クラス。                                |
@@ -37,24 +37,24 @@
 | `src-tauri/src` | `src-tauri/src/commands/updater.rs`            |   25 | 自動アップデート確認・適用の Tauri コマンド窓口。                                                       |
 | `src-tauri/src` | `src-tauri/src/commands/vr_overlay.rs`         |  115 | VR オーバーレイ操作用の薄い Tauri コマンド窓口（全コマンド非同期＋ブロッキング隔離）。                  |
 | `src-tauri/src` | `src-tauri/src/error.rs`                       |   77 | アプリケーション共通エラー型 `ExplorerError` 定義。                                                     |
-| `src-tauri/src` | `src-tauri/src/lib.rs`                         |  119 | Machirun Explorer Tauri v2 バックエンドライブラリエントリ。                                             |
+| `src-tauri/src` | `src-tauri/src/lib.rs`                         |  125 | Machirun Explorer Tauri v2 バックエンドライブラリエントリ。                                             |
 | `src-tauri/src` | `src-tauri/src/main.rs`                        |    9 | Machirun Explorer デスクトップ実行バイナリエントリ。                                                    |
 | `src-tauri/src` | `src-tauri/src/models/mod.rs`                  |  314 | フロントエンド連携用 DTO およびドメインデータモデル定義（`camelCase` JSON 契約）。                      |
 | `src-tauri/src` | `src-tauri/src/services/mod.rs`                |    9 | バックエンド実処理サービスモジュール一覧。                                                              |
 | `src-tauri/src` | `src-tauri/src/services/osc/mod.rs`            |  151 | ローカルループバック限定の VRChat OSC Read-Only 受信アダプタ（`toolkit-vr::osc_relay` 接続層）。        |
-| `src-tauri/src` | `src-tauri/src/services/osc/tests.rs`          |  117 | Explorer OSC 接続アダプタ（`toolkit-vr::osc_relay` 委譲・Leader/Follower 昇格・競合分類）の単体テスト。 |
+| `src-tauri/src` | `src-tauri/src/services/osc/tests.rs`          |  118 | Explorer OSC 接続アダプタ（`toolkit-vr::osc_relay` 委譲・Leader/Follower 昇格・競合分類）の単体テスト。 |
 | `src-tauri/src` | `src-tauri/src/services/pdf_report_canvas.rs`  |  241 | 汎用公文書 PDF 生成用の RGB キャンバスおよびフォントラスタライズ・折り返し描画キャッシュ。              |
-| `src-tauri/src` | `src-tauri/src/services/pdf_report_tests.rs`   |  233 | 汎用公文書 PDF 生成サービスの単体テスト。                                                               |
+| `src-tauri/src` | `src-tauri/src/services/pdf_report_tests.rs`   |  234 | 汎用公文書 PDF 生成サービスの単体テスト。                                                               |
 | `src-tauri/src` | `src-tauri/src/services/pdf_report.rs`         |  711 | 汎用公文書 PDF レンダリングサービス（純 Rust オフライン生成）。                                         |
-| `src-tauri/src` | `src-tauri/src/services/report_store_tests.rs` |  411 | ローカル報告書控え保存・パス安全検証サービスの単体テスト。                                              |
+| `src-tauri/src` | `src-tauri/src/services/report_store_tests.rs` |  412 | ローカル報告書控え保存・パス安全検証サービスの単体テスト。                                              |
 | `src-tauri/src` | `src-tauri/src/services/report_store.rs`       |  519 | ローカル報告書控え保存・一覧取得・パス安全検証サービス。                                                |
-| `src-tauri/src` | `src-tauri/src/services/updater.rs`            |  448 | ソフトウェア自動更新（`tauri-plugin-updater`）サービス。                                                |
+| `src-tauri/src` | `src-tauri/src/services/updater.rs`            |  167 | ソフトウェア自動更新（`tauri-plugin-updater`）サービス。                                                |
 | `src-tauri/src` | `src-tauri/src/services/vr_overlay.rs`         |  587 | Machirun Explorer 向け簡略 SteamVR / OpenVR オーバーレイ統合サービス。                                  |
-| `src-tauri/src` | `src-tauri/src/services/watcher_tests.rs`      |  101 | VRChat 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。                               |
+| `src-tauri/src` | `src-tauri/src/services/watcher_tests.rs`      |  102 | VRChat 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。                               |
 | `src-tauri/src` | `src-tauri/src/services/watcher.rs`            |  552 | VRChat 写真フォルダの Read-Only 監視・一覧走査・メタデータ除去再エンコードサービス。                    |
-| `src-tauri/src` | `src-tauri/src/state.rs`                       |  197 | Tauri アプリケーション共有状態 `AppState` および写真座標インメモリキャッシュ定義。                      |
+| `src-tauri/src` | `src-tauri/src/state.rs`                       |  198 | Tauri アプリケーション共有状態 `AppState` および写真座標インメモリキャッシュ定義。                      |
 | `root`          | `svelte.config.js`                             |    6 | —                                                                                                       |
-| `root`          | `vite.config.ts`                               |  122 | デスクトップアプリ本体向け Vite ビルド設定                                                              |
+| `root`          | `vite.config.ts`                               |  100 | デスクトップアプリ本体向け Vite ビルド設定                                                              |
 
 ## 2. モジュール依存関係図
 
@@ -75,7 +75,6 @@ flowchart LR
 
 | 種別                  | 型名                         | ファイル                                 | 説明                                                                                 |
 | :-------------------- | :--------------------------- | :--------------------------------------- | :----------------------------------------------------------------------------------- |
-| `interface`           | `RawChangelogRelease`        | `src/core/changelog.ts`                  | `__APP_CHANGELOG__` 生リリース入力の最小互換型                                       |
 | `interface`           | `ShortcutTargetLike`         | `src/core/keyboard.ts`                   | 判定対象イベント要素の最小インターフェース                                           |
 | `interface`           | `KeyboardShortcutEventLike`  | `src/core/keyboard.ts`                   | `KeyboardEvent` 互換の最小入力型                                                     |
 | `discriminated-union` | `KeyboardShortcutAction`     | `src/core/keyboard.ts`                   | グローバルショートカットの判定結果（Discriminated Union）                            |
@@ -148,9 +147,6 @@ flowchart LR
 | `pub struct`          | `GeneratedPdf`               | `src-tauri/src/services/pdf_report.rs`   | 生成済み PDF のメタ情報付きバイト列                                                  |
 | `pub struct`          | `LocalReportArchiveParams`   | `src-tauri/src/services/report_store.rs` | ローカル控え保存パラメータ（座標情報を含めない）                                     |
 | `pub enum`            | `OpenTargetKind`             | `src-tauri/src/services/report_store.rs` | OS 既定アプリで開く対象パスの許可種別                                                |
-| `pub struct`          | `UpdateCheckInfo`            | `src-tauri/src/services/updater.rs`      | 自動更新チェックの結果情報                                                           |
-| `pub struct`          | `UpdateProgressEvent`        | `src-tauri/src/services/updater.rs`      | 自動更新ダウンロード進捗イベントのペイロード                                         |
-| `pub struct`          | `UpdateInstallResult`        | `src-tauri/src/services/updater.rs`      | 自動更新インストール実行後のクライアント側制御情報                                   |
 | `pub struct`          | `VrOverlayService`           | `src-tauri/src/services/vr_overlay.rs`   | `AppState` 内に保持する VR オーバーレイ管理サービス                                  |
 | `pub struct`          | `WatcherService`             | `src-tauri/src/services/watcher.rs`      | VRChat スクリーンショットフォルダの監視を担うサービス（完全に Read-Only）            |
 | `pub struct`          | `CalibratedHeading`          | `src-tauri/src/state.rs`                 | フロントエンドから同期される較正済み方位・速度スナップショット（インメモリ保持のみ） |
@@ -161,7 +157,7 @@ flowchart LR
 
 | 種別            | シグネチャ                                                                                                                                                                         | ファイル                                 | 説明                                                                                                    |
 | :-------------- | :--------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | :--------------------------------------- | :------------------------------------------------------------------------------------------------------ |
-| `function`      | `export function buildAboutReleases( rawReleases: readonly RawChangelogRelease[], ): SettingsChangelogRelease[]`                                                                   | `src/core/changelog.ts`                  | ビルド時注入の変更履歴（`releases` 形式）から内部開発コミット（`Dev:` 等）を除外し、                    |
+| `function`      | `export function buildAboutReleases( rawReleases: readonly RawChangelogRelease[], ): SettingsChangelogRelease[]`                                                                   | `src/core/changelog.ts`                  | ビルド時注入の変更履歴（`releases` 形式）から内部開発コミット（`Dev:` 等）および                        |
 | `function`      | `export function formatDiscordReport(input: DiscordReportInput): string`                                                                                                           | `src/core/discordReport.ts`              | 報告書の各項目から Discord 貼り付け用の整形済み Markdown テキストを生成する。                           |
 | `function`      | `export async function copyDiscordReport(text: string): Promise<boolean>`                                                                                                          | `src/core/discordReport.ts`              | 整形済み Markdown テキストをクリップボードへコピーする                                                  |
 | `function`      | `export function countDiscordChars(text: string): number`                                                                                                                          | `src/core/discordReport.ts`              | Discord テキストの文字数をコードポイント基準で数える                                                    |
@@ -178,8 +174,6 @@ flowchart LR
 | `function`      | `export function poseToGeoCenter( pose: Pose, transform: WorldCoordinateTransform = DEFAULT_WORLD_TRANSFORM, ): GeoPoint`                                                          | `src/core/mapData.ts`                    | OSC 座標を現在変換パラメータで地理座標へ投影する                                                        |
 | `function`      | `export function buildTransformKey(transform: WorldCoordinateTransform): string`                                                                                                   | `src/core/mapData.ts`                    | 座標変換パラメータの同一性判定用キーを生成する                                                          |
 | `function`      | `export function updateSearchReferenceWorld( current: WorldPoint \| null, next: WorldPoint \| null, thresholdM: number = SEARCH_REFERENCE_MOVE_THRESHOLD_M, ): WorldPoint \| null` | `src/core/mapData.ts`                    | 検索距離ソート用の現在地参照座標を、水平移動距離が閾値以上のときだけ更新する                            |
-| `function`      | `export function boundsCenter(bounds: GeoBounds): GeoPoint`                                                                                                                        | `src/core/mapData.ts`                    | 境界矩形の中心座標を算出する                                                                            |
-| `function`      | `export function extractFeatureRepresentativePoint( feature: MapFeature, ): GeoPoint \| null`                                                                                      | `src/core/mapData.ts`                    | 道路ノード ID ではなく地物中心座標から最寄りノードを探すための座標抽出                                  |
 | `function`      | `export function compassLabelFromYaw(yawDeg: number \| undefined): string`                                                                                                         | `src/core/mapData.ts`                    | 角度（度）を 8 方位ラベル（`N`〜`NW`）へ変換する                                                        |
 | `function`      | `export function getSearchResultName(result: MapSearchResult): string`                                                                                                             | `src/core/mapData.ts`                    | 検索結果オブジェクトから利用者向け表示名を抽出する                                                      |
 | `function`      | `export function formatSpeedLabel(speedMps: number \| undefined): string`                                                                                                          | `src/core/mapData.ts`                    | 移動速度（m/s）を表示用文字列へ整形する                                                                 |
@@ -238,9 +232,7 @@ flowchart LR
 | `pub fn`        | `pub fn validate_open_pdf_in_roots( raw_path: &str, allowed_roots: &[PathBuf], ) -> Result<PathBuf, ExplorerError>`                                                                | `src-tauri/src/services/report_store.rs` | 指定した許可ベースディレクトリ配下にある非シンボリックリンク実 PDF ファイルかを厳格検証する             |
 | `pub fn`        | `pub fn to_opener_path(canonical_path: &Path) -> PathBuf`                                                                                                                          | `src-tauri/src/services/report_store.rs` | OS 既定アプリ (`opener`) へ渡すためのパス形式へ変換する                                                 |
 | `pub fn`        | `pub fn sanitize_name(raw: &str) -> String`                                                                                                                                        | `src-tauri/src/services/report_store.rs` | フォルダ名・ファイル名に使用できない文字とパストラバーサル要素を除去する                                |
-| `pub fn`        | `pub fn normalize_version_str(raw: &str) -> &str`                                                                                                                                  | `src-tauri/src/services/updater.rs`      | バージョン比較用に前後の空白および先頭 `v` / `V` を除去する                                             |
-| `pub fn`        | `pub fn verify_expected_version(expected: &str, actual: &str) -> Result<(), ExplorerError>`                                                                                        | `src-tauri/src/services/updater.rs`      | 承認済みバージョンと取得した更新バージョンが一致するか照合する                                          |
-| `pub fn`        | `pub fn parse_allowed_update_url(endpoint: &str) -> Result<Url, ExplorerError>`                                                                                                    | `src-tauri/src/services/updater.rs`      | 指定エンドポイント URL をパース前に厳格検査し、公式リポジトリの `latest.json` のみ許可する              |
+| `pub fn`        | `pub fn parse_allowed_update_url(endpoint: &str) -> Result<Url, ExplorerError>`                                                                                                    | `src-tauri/src/services/updater.rs`      | 指定エンドポイント URL を検証し、公式リポジトリの `latest.json` のみ許可する                            |
 | `pub fn`        | `pub async fn check_update_with_endpoint( app: AppHandle, endpoint: String, ) -> Result<UpdateCheckInfo, ExplorerError>`                                                           | `src-tauri/src/services/updater.rs`      | 指定エンドポイントで最新アップデートの有無を確認する                                                    |
 | `pub fn`        | `pub async fn install_update_with_endpoint( app: AppHandle, endpoint: String, expected_version: String, ) -> Result<UpdateInstallResult, ExplorerError>`                           | `src-tauri/src/services/updater.rs`      | 指定エンドポイントの更新を照合・ダウンロード完了後にバックグラウンド停止し適用する                      |
 | `pub fn`        | `pub fn explorer_identity() -> AppIdentity`                                                                                                                                        | `src-tauri/src/services/vr_overlay.rs`   | Explorer 固有のアプリ識別情報を返す                                                                     |

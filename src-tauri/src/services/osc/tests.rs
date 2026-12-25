@@ -1,4 +1,5 @@
 //! Explorer OSC 接続アダプタ（`toolkit-vr::osc_relay` 委譲・Leader/Follower 昇格・競合分類）の単体テスト。
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
 use std::net::SocketAddr;

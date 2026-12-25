@@ -6,29 +6,26 @@ import { groupChangelogCommits } from "@ankred/toolkit-ui/changelog";
 import { buildAboutReleases } from "../src/core/changelog.ts";
 
 describe("buildAboutReleases", () => {
-  test("バージョン単位で分割し内部コミットを除外した SettingsAboutPanel 互換形式へ変換する", () => {
+  test("releases 形式の履歴から内部コミットを除外し SettingsAboutPanel 互換形式へ変換する", () => {
     const releases = buildAboutReleases([
       {
-        hash: "aaa1111",
+        version: "v1.0.2",
         date: "2026-12-23",
-        subject: "Dev: バージョンを v1.0.2 へ更新",
-        versionTag: "1.0.2",
+        commits: [
+          { message: "Dev: バージョンを v1.0.2 へ更新" },
+          { message: "Add: 複数背景切替に対応" },
+          { message: "v1.0.2" },
+        ],
       },
       {
-        hash: "bbb2222",
-        date: "2026-12-23",
-        subject: "Add: 複数背景切替に対応",
-      },
-      {
-        hash: "bbb2222",
-        date: "2026-12-23",
-        subject: "Add: 複数背景切替に対応",
-      },
-      {
-        hash: "ccc3333",
+        version: "v1.0.1",
         date: "2026-12-22",
-        subject: "Fix: 表示崩れを修正",
-        versionTag: "1.0.1",
+        commits: [{ message: "Fix: 表示崩れを修正" }],
+      },
+      {
+        version: "v1.0.0",
+        date: "2026-12-21",
+        commits: [{ message: "Dev: 内部整理のみ" }],
       },
     ]);
 

@@ -82,16 +82,13 @@ export class VrOverlayService {
         hapticPulseUs: 1800,
         pointerOffsetM: [0, 0, -0.055],
       },
-      fontPath: null,
-      openvrDllPath: null,
-      peerDir: null,
       extraExternalKeys: [],
       autoEvadeExternal: true,
       evadeSortOrderBoost: 200,
       diagnosticsEnabled: false,
-      diagnosticsLogPath: null,
       placement: "wrist",
       headLocked: VrOverlayService.defaultHeadLocked(),
+      maxUploadHz: null,
     };
   }
 
@@ -279,14 +276,12 @@ export class VrOverlayService {
         ),
         pointerOffsetM,
       },
-      fontPath: normalizeOptionalPath(raw.fontPath),
-      openvrDllPath: normalizeOptionalPath(raw.openvrDllPath),
-      peerDir: normalizeOptionalPath(raw.peerDir),
       extraExternalKeys: Array.isArray(raw.extraExternalKeys)
         ? raw.extraExternalKeys
             .filter((k): k is string => typeof k === "string")
             .map((k) => k.trim())
-            .filter(Boolean)
+            .filter((k) => k.length > 0 && k.length <= 128)
+            .slice(0, 32)
         : [],
       autoEvadeExternal:
         typeof raw.autoEvadeExternal === "boolean"
@@ -304,9 +299,14 @@ export class VrOverlayService {
         typeof raw.diagnosticsEnabled === "boolean"
           ? raw.diagnosticsEnabled
           : defaults.diagnosticsEnabled,
-      diagnosticsLogPath: normalizeOptionalPath(raw.diagnosticsLogPath),
       placement: raw.placement === "headLocked" ? "headLocked" : "wrist",
       headLocked: VrOverlayService.normalizeHeadLocked(raw.headLocked),
+      maxUploadHz:
+        typeof raw.maxUploadHz === "number" &&
+        Number.isFinite(raw.maxUploadHz) &&
+        raw.maxUploadHz > 0
+          ? Math.round(clampNumber(raw.maxUploadHz, 1, 60, 30))
+          : null,
     };
   }
 
@@ -437,12 +437,6 @@ function clampNumber(
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
   return Math.min(max, Math.max(min, num));
-}
-
-function normalizeOptionalPath(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 function pickAllowed<T extends string>(

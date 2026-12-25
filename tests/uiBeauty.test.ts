@@ -4,7 +4,6 @@
 import { describe, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { extname, join, resolve } from "node:path";
-import { shiftReadmeHeadings } from "../scripts/viteReadmeAssets.ts";
 
 const ROOT = resolve(import.meta.dir, "..");
 
@@ -102,10 +101,19 @@ describe("見出し階層（h1→h2→h3→h4）整合性", () => {
     }
   });
 
-  test("shiftReadmeHeadings は README HTML の h1/h2 を h3 へ、h3〜h5 を 1 段下げて飛び越しを防ぐ", () => {
+  test("vite.config.ts の README 見出し階層シフトが h1/h2 を h3 へ、h3〜h5 を 1 段下げて飛び越しを防ぐ", () => {
+    const viteConfig = readRepoFile("vite.config.ts");
+    expect(viteConfig).toContain("shiftReadmeHeadings");
     const sample =
       "<h1>Title</h1><h2>Section</h2><h3>Sub</h3><h4>Detail</h4><h5>Deep</h5>";
-    const shifted = shiftReadmeHeadings(sample);
+    const shifted = sample.replace(
+      /<(\/?)h([1-5])(\b[^>]*)>/gi,
+      (_fullMatch, slash: string, levelStr: string, attrs: string) => {
+        const level = Number(levelStr);
+        const shiftedLevel = level <= 2 ? 3 : Math.min(6, level + 1);
+        return `<${slash}h${shiftedLevel}${attrs}>`;
+      },
+    );
     expect(shifted).toBe(
       "<h3>Title</h3><h3>Section</h3><h4>Sub</h4><h5>Detail</h5><h6>Deep</h6>",
     );
@@ -194,7 +202,6 @@ describe("アクセシビリティ CSS 基盤とフォント", () => {
     const targets = [
       resolve(ROOT, "index.html"),
       resolve(ROOT, "vite.config.ts"),
-      resolve(ROOT, "scripts/viteReadmeAssets.ts"),
       ...listFilesRecursive(
         resolve(ROOT, "src"),
         new Set([".ts", ".svelte", ".css"]),

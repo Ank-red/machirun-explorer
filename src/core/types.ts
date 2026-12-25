@@ -337,7 +337,7 @@ export interface VrTouchConfig {
   pointerOffsetM: [number, number, number];
 }
 
-/** VR オーバーレイ動作設定 */
+/** VR オーバーレイ動作設定（パス非含有の `toolkit_vr::OverlayUiConfig` 準拠） */
 export interface VrOverlayConfig {
   /** パネル横幅 [m] */
   widthM: number;
@@ -355,12 +355,6 @@ export interface VrOverlayConfig {
   watchGesture: VrWatchGestureConfig;
   /** タッチ操作設定 */
   touch: VrTouchConfig;
-  /** 任意フォントパス */
-  fontPath: string | null;
-  /** 任意 OpenVR ライブラリパス */
-  openvrDllPath: string | null;
-  /** ピア調停ディレクトリ上書き */
-  peerDir: string | null;
   /** 追加外部オーバーレイキー */
   extraExternalKeys: string[];
   /** 外部競合時の自動退避フラグ */
@@ -369,12 +363,12 @@ export interface VrOverlayConfig {
   evadeSortOrderBoost: number;
   /** 診断モードフラグ */
   diagnosticsEnabled: boolean;
-  /** 診断ログ出力先パス */
-  diagnosticsLogPath: string | null;
   /** パネルの置き場所 */
   placement: PanelPlacement;
   /** 視界固定時の配置設定 */
   headLocked: VrHeadLockedConfig;
+  /** パネルテクスチャ最大更新頻度 [Hz]（任意） */
+  maxUploadHz?: number | null;
 }
 
 /** フロントエンドから Rust 側 VR パネルへ同期する較正済み方位・速度情報 */
@@ -469,18 +463,6 @@ export interface UpdateProgressEvent {
   totalBytes: number | null;
   /** 進捗率 (0〜100) */
   percent: number;
-}
-
-/** ビルド時に注入されるフラットコミット履歴の 1 件 */
-export interface CommitEntry {
-  /** 短縮コミットハッシュ */
-  hash: string;
-  /** コミット日付 */
-  date: string;
-  /** コミットメッセージ 1 行目 */
-  subject: string;
-  /** 付与されたバージョンタグ（未タグ時は null/undefined） */
-  versionTag?: string | null;
 }
 
 /** ライセンス帰属表示エントリ */

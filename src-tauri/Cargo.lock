@@ -2103,7 +2103,6 @@ dependencies = [
  "fontdue",
  "image",
  "notify",
- "rosc",
  "serde",
  "serde_json",
  "tauri",
@@ -4167,11 +4166,14 @@ version = "2.2.1-pre.1"
 source = "git+https://github.com/Ank-red/toolkit-vr.git?branch=prime#0cb8795791b0b455eedaee01c3845bc7a722740b"
 dependencies = [
  "fontdue",
+ "getrandom 0.2.17",
  "libloading 0.8.9",
  "png 0.17.16",
+ "rosc",
  "serde",
  "serde_json",
  "thiserror 2.0.21",
+ "tokio",
  "wuff",
 ]
 

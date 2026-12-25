@@ -45,12 +45,6 @@ export class VrOverlayState {
   /** PNG プレビュー生成中フラグ */
   isRenderingPreview = $state<boolean>(false);
 
-  /** 任意 openvr_api.dll パス入力文字列 */
-  openvrDllPathInput = $state<string>("");
-
-  /** 診断ログ出力先パス入力文字列 */
-  diagnosticsLogPathInput = $state<string>("");
-
   /** `PositionTracker` で自動方位補正・速度平滑化済みの現在地スナップショット */
   positionSnapshot = $state<PositionSnapshot | null>(null);
 
@@ -75,8 +69,6 @@ export class VrOverlayState {
 
   constructor(deps: VrOverlayStateDeps) {
     this.deps = deps;
-    this.openvrDllPathInput = this.config.openvrDllPath ?? "";
-    this.diagnosticsLogPathInput = this.config.diagnosticsLogPath ?? "";
     this.isRunning = $derived(this.status.running);
     this.isSteamVrConnected = $derived(this.status.steamvrConnected);
     this.hasExternalConflicts = $derived(
@@ -159,8 +151,6 @@ export class VrOverlayState {
           if (disposed) return;
           const normalized = VrOverlayService.normalizeConfig(nextConfig);
           this.config = normalized;
-          this.openvrDllPathInput = normalized.openvrDllPath ?? "";
-          this.diagnosticsLogPathInput = normalized.diagnosticsLogPath ?? "";
           VrOverlayService.saveConfig(normalized);
           this.schedulePreviewRefresh();
         }),
@@ -311,11 +301,6 @@ export class VrOverlayState {
   }
 
   private buildSnapshot(): VrOverlayConfig {
-    const raw = $state.snapshot(this.config);
-    return VrOverlayService.normalizeConfig({
-      ...raw,
-      openvrDllPath: this.openvrDllPathInput,
-      diagnosticsLogPath: this.diagnosticsLogPathInput,
-    });
+    return VrOverlayService.normalizeConfig($state.snapshot(this.config));
   }
 }

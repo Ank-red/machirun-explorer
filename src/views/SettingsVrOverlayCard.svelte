@@ -43,8 +43,6 @@
 
   let {
     config = $bindable(),
-    openvrDllPathInput = $bindable(""),
-    diagnosticsLogPathInput = $bindable(""),
     status,
     previewDataUrl = "",
     latestPose = null,
@@ -67,8 +65,6 @@
     onrefreshpreview,
   }: {
     config: VrOverlayConfig;
-    openvrDllPathInput: string;
-    diagnosticsLogPathInput: string;
     status: VrOverlayStatus;
     previewDataUrl: string;
     latestPose: Pose | null;
@@ -257,7 +253,7 @@
 
       <details>
         <summary class="small-text bold settings-summary">
-          詳細設定（サイズ・ライブラリパス・ログ）
+          詳細設定（サイズ・不透明度）
         </summary>
         <form
           class="top-xs"
@@ -295,32 +291,6 @@
               />
               <label for="vr-alpha-input">不透明度 (0.2〜1.0)</label>
             </div>
-          </div>
-
-          <div class="field label border small no-margin top-xs">
-            <input
-              id="vr-dll-path-input"
-              type="text"
-              bind:value={openvrDllPathInput}
-              disabled={isBusy}
-              onchange={onapplyconfig}
-            />
-            <label for="vr-dll-path-input">
-              OpenVR ライブラリパス（空欄時は自動検出）
-            </label>
-          </div>
-
-          <div class="field label border small no-margin top-xs">
-            <input
-              id="vr-diagnostics-log-input"
-              type="text"
-              bind:value={diagnosticsLogPathInput}
-              disabled={isBusy}
-              onchange={onapplyconfig}
-            />
-            <label for="vr-diagnostics-log-input">
-              診断ログ出力先パス（任意）
-            </label>
           </div>
 
           <div class="row wrap top-xs">

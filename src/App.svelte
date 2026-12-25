@@ -329,8 +329,6 @@
     bind:watchDir={report.watchDir}
     bind:oscConfig={report.oscConfig}
     bind:vrOverlayConfig={vrOverlay.config}
-    bind:vrOpenvrDllPathInput={vrOverlay.openvrDllPathInput}
-    bind:vrDiagnosticsLogPathInput={vrOverlay.diagnosticsLogPathInput}
     vrOverlayStatus={vrOverlay.status}
     vrPreviewDataUrl={vrOverlay.previewDataUrl}
     isVrOverlayBusy={vrOverlay.isBusy}

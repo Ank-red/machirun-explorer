@@ -50,9 +50,9 @@ const COEXISTENCE_MODE_LABELS: Record<CoexistenceMode, string> = {
 /**
  * SteamVR / OpenVR 簡略オーバーレイの Tauri 通信・設定正規化・永続化を担うサービスクラス
  */
-export class VrOverlayService {
+export const VrOverlayService = {
   /** 既定のオーバーレイ設定を返す */
-  static defaultConfig(): VrOverlayConfig {
+  defaultConfig(): VrOverlayConfig {
     return {
       widthM: 0.145,
       alpha: 0.94,
@@ -82,21 +82,18 @@ export class VrOverlayService {
         hapticPulseUs: 1800,
         pointerOffsetM: [0, 0, -0.055],
       },
-      fontPath: null,
-      openvrDllPath: null,
-      peerDir: null,
       extraExternalKeys: [],
       autoEvadeExternal: true,
       evadeSortOrderBoost: 200,
       diagnosticsEnabled: false,
-      diagnosticsLogPath: null,
       placement: "wrist",
       headLocked: VrOverlayService.defaultHeadLocked(),
+      maxUploadHz: null,
     };
-  }
+  },
 
   /** 視界固定時の既定設定を返す */
-  static defaultHeadLocked(): VrHeadLockedConfig {
+  defaultHeadLocked(): VrHeadLockedConfig {
     return {
       side: "right",
       infoPosition: "above",
@@ -110,10 +107,10 @@ export class VrOverlayService {
       pointerHand: "either",
       rayMaxDistanceM: 2.5,
     };
-  }
+  },
 
   /** 視界固定設定を安全範囲へ正規化する */
-  static normalizeHeadLocked(raw: unknown): VrHeadLockedConfig {
+  normalizeHeadLocked(raw: unknown): VrHeadLockedConfig {
     const d = VrOverlayService.defaultHeadLocked();
     const src = (
       raw && typeof raw === "object" ? raw : {}
@@ -154,10 +151,10 @@ export class VrOverlayService {
         d.rayMaxDistanceM,
       ),
     };
-  }
+  },
 
   /** 停止状態の既定ランタイムステータスを返す */
-  static defaultStatus(config: VrOverlayConfig): VrOverlayStatus {
+  defaultStatus(config: VrOverlayConfig): VrOverlayStatus {
     return {
       running: false,
       steamvrConnected: false,
@@ -175,10 +172,10 @@ export class VrOverlayService {
       lastError: null,
       diagnosticsSummary: null,
     };
-  }
+  },
 
   /** オーバーレイ設定の各項目を安全範囲へ正規化する */
-  static normalizeConfig(raw: Partial<VrOverlayConfig>): VrOverlayConfig {
+  normalizeConfig(raw: Partial<VrOverlayConfig>): VrOverlayConfig {
     const defaults = VrOverlayService.defaultConfig();
     const rawOffset = raw.customOffset ?? defaults.customOffset;
     const rawGesture = raw.watchGesture ?? defaults.watchGesture;
@@ -279,14 +276,12 @@ export class VrOverlayService {
         ),
         pointerOffsetM,
       },
-      fontPath: normalizeOptionalPath(raw.fontPath),
-      openvrDllPath: normalizeOptionalPath(raw.openvrDllPath),
-      peerDir: normalizeOptionalPath(raw.peerDir),
       extraExternalKeys: Array.isArray(raw.extraExternalKeys)
         ? raw.extraExternalKeys
             .filter((k): k is string => typeof k === "string")
             .map((k) => k.trim())
-            .filter(Boolean)
+            .filter((k) => k.length > 0 && k.length <= 128)
+            .slice(0, 32)
         : [],
       autoEvadeExternal:
         typeof raw.autoEvadeExternal === "boolean"
@@ -304,129 +299,130 @@ export class VrOverlayService {
         typeof raw.diagnosticsEnabled === "boolean"
           ? raw.diagnosticsEnabled
           : defaults.diagnosticsEnabled,
-      diagnosticsLogPath: normalizeOptionalPath(raw.diagnosticsLogPath),
       placement: raw.placement === "headLocked" ? "headLocked" : "wrist",
       headLocked: VrOverlayService.normalizeHeadLocked(raw.headLocked),
+      maxUploadHz:
+        typeof raw.maxUploadHz === "number" &&
+        Number.isFinite(raw.maxUploadHz) &&
+        raw.maxUploadHz > 0
+          ? Math.round(clampNumber(raw.maxUploadHz, 1, 60, 30))
+          : null,
     };
-  }
+  },
 
   /** 保存済みオーバーレイ設定を読み込む */
-  static loadConfig(): VrOverlayConfig {
+  loadConfig(): VrOverlayConfig {
     const raw = readStorageJson(OVERLAY_CONFIG_STORAGE_KEY);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return VrOverlayService.defaultConfig();
     }
     return VrOverlayService.normalizeConfig(raw as Partial<VrOverlayConfig>);
-  }
+  },
 
   /** オーバーレイ設定を永続化する */
-  static saveConfig(config: VrOverlayConfig): void {
+  saveConfig(config: VrOverlayConfig): void {
     writeStorageJson(OVERLAY_CONFIG_STORAGE_KEY, config);
-  }
+  },
 
   /** VR オーバーレイを開始する */
-  static async start(config: VrOverlayConfig): Promise<VrOverlayStatus> {
+  async start(config: VrOverlayConfig): Promise<VrOverlayStatus> {
     if (!IS_TAURI) return VrOverlayService.defaultStatus(config);
     return invoke<VrOverlayStatus>("start_vr_overlay", { config });
-  }
+  },
 
   /** 稼働中の VR オーバーレイを停止する */
-  static async stop(): Promise<VrOverlayStatus> {
+  async stop(): Promise<VrOverlayStatus> {
     if (!IS_TAURI) {
       return VrOverlayService.defaultStatus(VrOverlayService.loadConfig());
     }
     return invoke<VrOverlayStatus>("stop_vr_overlay");
-  }
+  },
 
   /** 現在の VR オーバーレイ状態を取得する */
-  static async getStatus(): Promise<VrOverlayStatus> {
+  async getStatus(): Promise<VrOverlayStatus> {
     if (!IS_TAURI) {
       return VrOverlayService.defaultStatus(VrOverlayService.loadConfig());
     }
     return invoke<VrOverlayStatus>("get_vr_overlay_status");
-  }
+  },
 
   /** VR オーバーレイ設定を更新する */
-  static async updateConfig(config: VrOverlayConfig): Promise<VrOverlayStatus> {
+  async updateConfig(config: VrOverlayConfig): Promise<VrOverlayStatus> {
     if (!IS_TAURI) return VrOverlayService.defaultStatus(config);
     return invoke<VrOverlayStatus>("update_vr_overlay_config", { config });
-  }
+  },
 
   /** Rust 側レンダラでプレビュー PNG Data URL を生成する */
-  static async renderPreview(config?: VrOverlayConfig): Promise<string> {
+  async renderPreview(config?: VrOverlayConfig): Promise<string> {
     if (!IS_TAURI) return "";
     return invoke<string>("render_vr_overlay_preview", {
       config: config ?? null,
     });
-  }
+  },
 
   /** 同一手の他アプリへアクティブタブを切り替える */
-  static async switchPeer(targetAppId: string): Promise<void> {
+  async switchPeer(targetAppId: string): Promise<void> {
     if (!IS_TAURI) return;
     await invoke<void>("switch_vr_overlay_peer", { targetAppId });
-  }
+  },
 
   /** 自動方位補正済みの方位・速度スナップショットを Rust 側 VR パネルへ同期する */
-  static async syncHeading(
-    heading: VrCalibratedHeadingPayload | null,
-  ): Promise<void> {
+  async syncHeading(heading: VrCalibratedHeadingPayload | null): Promise<void> {
     if (!IS_TAURI) return;
     await invoke<void>("sync_vr_overlay_heading", { heading });
-  }
+  },
 
   /** 状態変化イベントを購読する */
-  static async listenStatus(
+  async listenStatus(
     handler: (status: VrOverlayStatus) => void,
   ): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<VrOverlayStatus>(EVENT_OVERLAY_STATUS, (event) => {
       handler(event.payload);
     });
-  }
+  },
 
   /** 設定変更イベントを購読する */
-  static async listenConfigChanged(
+  async listenConfigChanged(
     handler: (config: VrOverlayConfig) => void,
   ): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<VrOverlayConfig>(EVENT_OVERLAY_CONFIG_CHANGED, (event) => {
       handler(event.payload);
     });
-  }
+  },
 
   /** 操作エラーイベントを購読する */
-  static async listenError(
-    handler: (message: string) => void,
-  ): Promise<UnlistenFn> {
+  async listenError(handler: (message: string) => void): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<string>(EVENT_OVERLAY_ERROR, (event) => {
       handler(event.payload);
     });
-  }
+  },
 
   /** VR 側からの調査モード切替後の再同期イベントを購読する */
-  static async listenSurveyRefresh(handler: () => void): Promise<UnlistenFn> {
+  async listenSurveyRefresh(handler: () => void): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<void>(EVENT_SURVEY_REFRESH, () => {
       handler();
     });
-  }
+  },
 
   /** 装着プリセットの日本語表示ラベルを返す */
-  static mountPresetLabel(preset: MountPreset): string {
+  mountPresetLabel(preset: MountPreset): string {
     return MOUNT_PRESET_LABELS[preset];
-  }
+  },
 
   /** 置き場所の日本語表示ラベルを返す */
-  static placementLabel(placement: PanelPlacement): string {
+  placementLabel(placement: PanelPlacement): string {
     return placement === "headLocked" ? "視界に固定" : "手首";
-  }
+  },
 
   /** 共存モードの日本語表示ラベルを返す */
-  static coexistenceModeLabel(mode: CoexistenceMode): string {
+  coexistenceModeLabel(mode: CoexistenceMode): string {
     return COEXISTENCE_MODE_LABELS[mode];
-  }
-}
+  },
+} as const;
 
 function clampNumber(
   value: unknown,
@@ -437,12 +433,6 @@ function clampNumber(
   const num = Number(value);
   if (!Number.isFinite(num)) return fallback;
   return Math.min(max, Math.max(min, num));
-}
-
-function normalizeOptionalPath(value: unknown): string | null {
-  if (typeof value !== "string") return null;
-  const trimmed = value.trim();
-  return trimmed.length > 0 ? trimmed : null;
 }
 
 function pickAllowed<T extends string>(

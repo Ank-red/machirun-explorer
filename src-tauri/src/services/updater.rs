@@ -1,106 +1,32 @@
 //! ソフトウェア自動更新（`tauri-plugin-updater`）サービス。
 //!
-//! 許可された GitHub Releases 配下の `latest.json` エンドポイントのみを厳格検証し、
-//! 更新確認および構造化進捗イベント付きのダウンロード・インストールを提供する。
+//! 検証・ロック・進捗追跡の共通ロジックは `toolkit_vr::updater` へ委譲し、
+//! 本モジュールは Tauri プラグイン呼び出しと `ExplorerError` 変換のみを担う。
 
 use crate::error::ExplorerError;
-use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
 use tauri::{AppHandle, Emitter, Url};
 use tauri_plugin_updater::UpdaterExt;
+use toolkit_vr::updater::{
+    DEFAULT_UNKNOWN_TOTAL_INTERVAL_BYTES, UpdateProgressTracker, acquire_global_install_lock,
+    format_install_failure_error, should_relaunch_after_install,
+    validate_github_release_update_url, verify_expected_version,
+};
+
+pub use toolkit_vr::updater::{UpdateCheckInfo, UpdateInstallResult};
 
 /// アップデートダウンロード進捗をフロントエンドへ通知するイベント名
 pub const EVENT_UPDATE_PROGRESS: &str = "explorer://update-progress";
 
-/// 更新取得先として許可するホスト名
-const ALLOWED_GITHUB_HOST: &str = "github.com";
+/// 更新取得先として許可する GitHub リポジトリ識別子
+const ALLOWED_REPO_SLUG: &str = "Ank-red/machirun-explorer";
 
-/// 更新取得先として許可するパス接頭辞（小文字比較）
-const ALLOWED_RELEASES_PATH_PREFIX: &str = "/ank-red/machirun-explorer/releases/";
-
-/// 自動更新チェックの結果情報
-#[derive(Debug, Clone, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateCheckInfo {
-    /// 更新が利用可能かどうか
-    pub available: bool,
-    /// 現在実行中のバージョン文字列
-    pub current_version: String,
-    /// 検出された新バージョン文字列
-    pub version: Option<String>,
-    /// リリースノート本文
-    pub body: Option<String>,
-    /// 公開日時文字列
-    pub date: Option<String>,
-}
-
-/// 自動更新ダウンロード進捗イベントのペイロード
-#[derive(Debug, Clone, Copy, Serialize, Deserialize)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateProgressEvent {
-    /// 累計ダウンロードバイト数
-    pub downloaded_bytes: u64,
-    /// 総バイト数（不明時は `None`）
-    pub total_bytes: Option<u64>,
-    /// 進捗率（0〜100）
-    pub percent: u8,
-}
-
-/// 自動更新インストール実行後のクライアント側制御情報
-#[derive(Debug, Clone, Copy, Serialize, Deserialize, PartialEq, Eq)]
-#[serde(rename_all = "camelCase")]
-pub struct UpdateInstallResult {
-    /// インストール完了後にフロントエンド側から `relaunch()` を呼ぶ必要があるか
-    pub should_relaunch: bool,
-}
-
-/// 現在の OS でインストール完了後にフロントエンド側の `relaunch()` が必要かを返す
-pub const fn should_relaunch_after_install() -> bool {
-    !cfg!(target_os = "windows")
-}
-
-/// 指定エンドポイント URL をパースし、公式リポジトリの `latest.json` であることを厳格検証する
+/// 指定エンドポイント URL を検証し、公式リポジトリの `latest.json` のみ許可する
 pub fn parse_allowed_update_url(endpoint: &str) -> Result<Url, ExplorerError> {
-    let trimmed = endpoint.trim();
-    let url = Url::parse(trimmed)
-        .map_err(|e| ExplorerError::Updater(format!("更新エンドポイント URL が不正です: {e}")))?;
-
-    if url.scheme() != "https" {
-        return Err(ExplorerError::Updater(
-            "更新エンドポイントは HTTPS である必要があります".to_string(),
-        ));
-    }
-
-    if url.host_str() != Some(ALLOWED_GITHUB_HOST)
-        || url.port().is_some()
-        || !url.username().is_empty()
-        || url.password().is_some()
-    {
-        return Err(ExplorerError::Updater(
-            "許可されていない更新ホストが指定されました".to_string(),
-        ));
-    }
-
-    if url.query().is_some() || url.fragment().is_some() {
-        return Err(ExplorerError::Updater(
-            "更新エンドポイントに不要なクエリまたはフラグメントが含まれています".to_string(),
-        ));
-    }
-
-    let normalized_path = url.path();
-    let lower_path = normalized_path.to_ascii_lowercase();
-    if !lower_path.starts_with(ALLOWED_RELEASES_PATH_PREFIX)
-        || !lower_path.ends_with("/latest.json")
-        || normalized_path.contains("..")
-        || normalized_path.contains('\\')
-    {
-        return Err(ExplorerError::Updater(
-            "公式リポジトリの latest.json 以外のエンドポイントは許可されていません".to_string(),
-        ));
-    }
-
-    Ok(url)
+    let validated = validate_github_release_update_url(endpoint, ALLOWED_REPO_SLUG)
+        .map_err(ExplorerError::Updater)?;
+    Url::parse(&validated)
+        .map_err(|e| ExplorerError::Updater(format!("更新エンドポイント URL が不正です: {e}")))
 }
 
 /// 指定エンドポイントで最新アップデートの有無を確認する
@@ -140,11 +66,13 @@ pub async fn check_update_with_endpoint(
     }
 }
 
-/// 指定エンドポイントのアップデートをダウンロード・インストールし進捗イベントを送出する
+/// 指定エンドポイントの更新を照合・ダウンロード完了後にバックグラウンド停止し適用する
 pub async fn install_update_with_endpoint(
     app: AppHandle,
     endpoint: String,
+    expected_version: String,
 ) -> Result<UpdateInstallResult, ExplorerError> {
+    let _guard = acquire_global_install_lock().map_err(ExplorerError::Updater)?;
     let url = parse_allowed_update_url(&endpoint)?;
     let updater = app
         .updater_builder()
@@ -163,76 +91,37 @@ pub async fn install_update_with_endpoint(
         ));
     };
 
-    let downloaded = Arc::new(AtomicU64::new(0));
-    let total_seen = Arc::new(AtomicU64::new(0));
+    verify_expected_version(&expected_version, &update.version).map_err(ExplorerError::Updater)?;
 
-    let dl_progress = Arc::clone(&downloaded);
-    let total_progress = Arc::clone(&total_seen);
+    let tracker = Arc::new(UpdateProgressTracker::new(
+        DEFAULT_UNKNOWN_TOTAL_INTERVAL_BYTES,
+    ));
+    let dl_tracker = Arc::clone(&tracker);
     let progress_app = app.clone();
-
-    let dl_finish = Arc::clone(&downloaded);
-    let total_finish = Arc::clone(&total_seen);
+    let finish_tracker = Arc::clone(&tracker);
     let finish_app = app.clone();
 
-    let mut last_percent: Option<u8> = None;
-
-    crate::shutdown_background_services(&app);
-
-    update
-        .download_and_install(
+    let bytes = update
+        .download(
             move |chunk_len, content_len| {
-                let current = dl_progress
-                    .fetch_add(chunk_len as u64, Ordering::SeqCst)
-                    .saturating_add(chunk_len as u64);
-                if let Some(total) = content_len.filter(|&t| t > 0) {
-                    total_progress.store(total, Ordering::SeqCst);
-                }
-
-                let percent = content_len
-                    .filter(|&total| total > 0)
-                    .map(|total| (current.saturating_mul(100) / total).min(100) as u8)
-                    .unwrap_or(0);
-
-                if last_percent != Some(percent) {
-                    last_percent = Some(percent);
-                    let _ = progress_app.emit(
-                        EVENT_UPDATE_PROGRESS,
-                        UpdateProgressEvent {
-                            downloaded_bytes: current,
-                            total_bytes: content_len,
-                            percent,
-                        },
-                    );
+                if let Some(event) = dl_tracker.on_chunk(chunk_len, content_len) {
+                    let _ = progress_app.emit(EVENT_UPDATE_PROGRESS, event);
                 }
             },
             move || {
-                let total = total_finish.load(Ordering::SeqCst);
-                let final_bytes = dl_finish.load(Ordering::SeqCst).max(total);
-                let _ = finish_app.emit(
-                    EVENT_UPDATE_PROGRESS,
-                    UpdateProgressEvent {
-                        downloaded_bytes: final_bytes,
-                        total_bytes: (total > 0).then_some(total),
-                        percent: 100,
-                    },
-                );
+                let _ = finish_app.emit(EVENT_UPDATE_PROGRESS, finish_tracker.on_finish());
             },
         )
         .await
         .map_err(|e| {
-            ExplorerError::Updater(format!(
-                "アップデートのダウンロードまたは適用に失敗しました: {e}"
-            ))
+            ExplorerError::Updater(format!("アップデートのダウンロードに失敗しました: {e}"))
         })?;
 
-    #[cfg(target_os = "windows")]
-    {
-        let exit_app = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(300));
-            exit_app.exit(0);
-        });
-    }
+    crate::shutdown_background_services_async(&app).await;
+
+    update
+        .install(bytes)
+        .map_err(|e| ExplorerError::Updater(format_install_failure_error(e)))?;
 
     Ok(UpdateInstallResult {
         should_relaunch: should_relaunch_after_install(),
@@ -241,15 +130,7 @@ pub async fn install_update_with_endpoint(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_allowed_update_url, should_relaunch_after_install};
-
-    #[test]
-    fn relaunch_policy_matches_target_os() {
-        assert_eq!(
-            should_relaunch_after_install(),
-            !cfg!(target_os = "windows")
-        );
-    }
+    use super::parse_allowed_update_url;
 
     #[test]
     fn allows_valid_stable_and_prerelease_urls() {
@@ -268,28 +149,16 @@ mod tests {
     }
 
     #[test]
-    fn rejects_path_traversal_and_foreign_hosts() {
+    fn rejects_foreign_repo_and_traversal_urls() {
         assert!(
             parse_allowed_update_url(
-                "https://github.com/Ank-red/machirun-explorer/releases/../../../evil/repo/releases/latest/download/latest.json"
+                "https://github.com/Ank-red/machirun-driver/releases/latest/download/latest.json"
             )
             .is_err()
         );
         assert!(
             parse_allowed_update_url(
-                "http://github.com/Ank-red/machirun-explorer/releases/latest/download/latest.json"
-            )
-            .is_err()
-        );
-        assert!(
-            parse_allowed_update_url(
-                "https://example.com/Ank-red/machirun-explorer/releases/latest/download/latest.json"
-            )
-            .is_err()
-        );
-        assert!(
-            parse_allowed_update_url(
-                "https://github.com/Ank-red/machirun-explorer/releases/latest/download/evil.exe"
+                "https://github.com/Ank-red/machirun-explorer/releases/%2e%2e/evil/latest.json"
             )
             .is_err()
         );

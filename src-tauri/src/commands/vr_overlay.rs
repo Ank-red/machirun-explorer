@@ -1,69 +1,95 @@
-//! VR オーバーレイ操作用の薄い Tauri コマンド窓口。
+//! VR オーバーレイ操作用の薄い Tauri コマンド窓口（全コマンド非同期＋ブロッキング隔離）。
 
-use tauri::{AppHandle, State};
-use toolkit_vr::OverlayRuntimeStatus;
+use tauri::{AppHandle, Manager, State};
+use toolkit_vr::{OverlayRuntimeStatus, OverlayUiConfig};
 
 use crate::error::ExplorerError;
-use crate::models::VrOverlayConfig;
 use crate::services::vr_overlay::{
-    build_explorer_panel, encode_png_data_url, start_overlay, stop_overlay, sync_overlay_panel,
+    get_overlay_status, render_overlay_preview, start_overlay, stop_overlay, switch_overlay_peer,
+    sync_overlay_panel, update_overlay_config,
 };
 use crate::state::{AppState, CalibratedHeading, lock_or_err};
 
-/// SteamVR / OpenVR オーバーレイを開始する
+async fn run_blocking<T, F>(task: F) -> Result<T, ExplorerError>
+where
+    T: Send + 'static,
+    F: FnOnce() -> Result<T, ExplorerError> + Send + 'static,
+{
+    tokio::task::spawn_blocking(task).await.map_err(|e| {
+        ExplorerError::Overlay(format!("VR オーバーレイ処理の実行に失敗しました: {e}"))
+    })?
+}
+
+/// SteamVR / OpenVR オーバーレイを受動接続モードで開始する
 #[tauri::command]
-pub fn start_vr_overlay(
+pub async fn start_vr_overlay(
     app: AppHandle,
-    state: State<'_, AppState>,
-    config: VrOverlayConfig,
+    config: OverlayUiConfig,
 ) -> Result<OverlayRuntimeStatus, ExplorerError> {
-    start_overlay(&app, &state, config)
+    run_blocking(move || {
+        let state = app.state::<AppState>();
+        start_overlay(&app, &state, config)
+    })
+    .await
 }
 
 /// 稼働中の VR オーバーレイを停止する
 #[tauri::command]
-pub fn stop_vr_overlay(
-    app: AppHandle,
-    state: State<'_, AppState>,
-) -> Result<OverlayRuntimeStatus, ExplorerError> {
-    stop_overlay(&app, &state)
+pub async fn stop_vr_overlay(app: AppHandle) -> Result<OverlayRuntimeStatus, ExplorerError> {
+    run_blocking(move || {
+        let state = app.state::<AppState>();
+        stop_overlay(&app, &state)
+    })
+    .await
 }
 
 /// 現在の VR オーバーレイ稼働状態を取得する
 #[tauri::command]
-pub fn get_vr_overlay_status(
-    state: State<'_, AppState>,
-) -> Result<OverlayRuntimeStatus, ExplorerError> {
-    Ok(lock_or_err(&state.vr_overlay)?.status())
+pub async fn get_vr_overlay_status(app: AppHandle) -> Result<OverlayRuntimeStatus, ExplorerError> {
+    run_blocking(move || {
+        let state = app.state::<AppState>();
+        get_overlay_status(&state)
+    })
+    .await
 }
 
-/// VR オーバーレイの動作設定を更新する（稼働中は即時反映）
+/// VR オーバーレイの動作設定を更新する（ローカルパス項目は型レベルで非受入・稼働中は即時反映）
 #[tauri::command]
-pub fn update_vr_overlay_config(
-    state: State<'_, AppState>,
-    config: VrOverlayConfig,
+pub async fn update_vr_overlay_config(
+    app: AppHandle,
+    config: OverlayUiConfig,
 ) -> Result<OverlayRuntimeStatus, ExplorerError> {
-    lock_or_err(&state.vr_overlay)?.update_config(config)
+    run_blocking(move || {
+        let state = app.state::<AppState>();
+        update_overlay_config(&state, config)
+    })
+    .await
 }
 
 /// VR パネルの現在表示を PNG Data URL としてレンダリングして返す
 #[tauri::command]
-pub fn render_vr_overlay_preview(
-    state: State<'_, AppState>,
-    config: Option<VrOverlayConfig>,
+pub async fn render_vr_overlay_preview(
+    app: AppHandle,
+    config: Option<OverlayUiConfig>,
 ) -> Result<String, ExplorerError> {
-    let spec = build_explorer_panel(&state);
-    let png_bytes = lock_or_err(&state.vr_overlay)?.render_preview_png(&spec, config)?;
-    Ok(encode_png_data_url(&png_bytes))
+    run_blocking(move || {
+        let state = app.state::<AppState>();
+        render_overlay_preview(&state, config)
+    })
+    .await
 }
 
 /// 同一手に競合する他アプリとのアクティブタブを切り替える
 #[tauri::command]
-pub fn switch_vr_overlay_peer(
-    state: State<'_, AppState>,
+pub async fn switch_vr_overlay_peer(
+    app: AppHandle,
     target_app_id: String,
 ) -> Result<(), ExplorerError> {
-    lock_or_err(&state.vr_overlay)?.switch_active_peer(target_app_id)
+    run_blocking(move || {
+        let state = app.state::<AppState>();
+        switch_overlay_peer(&state, target_app_id)
+    })
+    .await
 }
 
 /// フロントエンドの自動方位補正済み方位・速度スナップショットを VR パネルへ同期する

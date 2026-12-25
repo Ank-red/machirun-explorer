@@ -105,7 +105,7 @@ fn collect_allowed_report_roots(
 }
 
 /// OS に応じた VRChat スクリーンショット既定フォルダを解決する
-pub fn resolve_default_vrchat_watch_dir(app: &AppHandle) -> PathBuf {
+pub(crate) fn resolve_default_vrchat_watch_dir(app: &AppHandle) -> PathBuf {
     #[cfg(target_os = "linux")]
     if let Some(proton_dir) = find_linux_proton_vrchat_pictures() {
         return proton_dir;
@@ -121,7 +121,7 @@ pub fn resolve_default_vrchat_watch_dir(app: &AppHandle) -> PathBuf {
 }
 
 /// OS に応じた Explorer データ保存ルートディレクトリを解決する
-pub fn resolve_explorer_data_root(app: &AppHandle) -> PathBuf {
+pub(crate) fn resolve_explorer_data_root(app: &AppHandle) -> PathBuf {
     app.path()
         .document_dir()
         .ok()
@@ -169,7 +169,7 @@ pub async fn set_survey_mode(
 }
 
 /// デスクトップ・VR オーバーレイ双方から共有する調査中モード切替の実処理
-pub async fn apply_survey_mode_internal(
+pub(crate) async fn apply_survey_mode_internal(
     app: &AppHandle,
     state: &AppState,
     enabled: bool,
@@ -422,7 +422,7 @@ fn build_survey_status(state: &AppState) -> Result<SurveyStatus, ExplorerError> 
     let watch_dir = lock_or_err(&state.watch_dir)?.clone();
     let cached_photo_count = lock_or_err(&state.photo_pose_cache)?.cached_pose_count();
     let latest_pose = *lock_or_err(&state.latest_pose)?;
-    let last_received_at = *lock_or_err(&state.last_pose_received_at)?;
+    let last_received_at = state.last_pose_received_at()?;
     let osc = lock_or_err(&state.osc)?.status(latest_pose, last_received_at);
 
     Ok(SurveyStatus {

@@ -13,11 +13,12 @@ pub async fn check_update_with_endpoint(
     updater::check_update_with_endpoint(app, endpoint).await
 }
 
-/// 指定エンドポイントの更新をダウンロードして適用する
+/// 指定エンドポイントの更新を承認済みバージョン照合のうえダウンロード・適用する
 #[tauri::command]
 pub async fn install_update_with_endpoint(
     app: AppHandle,
     endpoint: String,
+    expected_version: String,
 ) -> Result<UpdateInstallResult, ExplorerError> {
-    updater::install_update_with_endpoint(app, endpoint).await
+    updater::install_update_with_endpoint(app, endpoint, expected_version).await
 }

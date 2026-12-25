@@ -2,10 +2,11 @@
 
 use crate::error::ExplorerError;
 use crate::models::{OscConfig, OscStatus};
-use crate::services::osc::{EVENT_OSC_POSE, spawn_osc_listener, validate_osc_config};
+use crate::services::osc::{
+    DEFAULT_APP_ID, EVENT_OSC_POSE, map_relay_error, spawn_osc_listener, validate_osc_config,
+};
 use crate::services::vr_overlay::sync_overlay_panel;
 use crate::state::{AppState, lock_or_err};
-use std::sync::Arc;
 use tauri::{AppHandle, Emitter, Manager, State};
 
 /// 指定設定で VRChat OSC の UDP 受信を開始（または再起動）する
@@ -19,7 +20,7 @@ pub async fn start_osc(
 }
 
 /// デスクトップ・VR オーバーレイ共通の OSC 受信開始処理
-pub async fn start_osc_internal(
+pub(crate) async fn start_osc_internal(
     app: &AppHandle,
     state: &AppState,
     config: OscConfig,
@@ -31,35 +32,43 @@ pub async fn start_osc_internal(
         running.stop().await;
     }
 
-    let app_handle = app.clone();
-    let running = match spawn_osc_listener(
+    let app_for_pose = app.clone();
+    let app_for_role = app.clone();
+    let (handle, initial_role) = match spawn_osc_listener(
         &config,
-        Arc::clone(&state.latest_pose),
-        Arc::clone(&state.last_pose_received_at),
+        DEFAULT_APP_ID,
+        state.shared_pose_state(),
         move |event| {
-            let _ = app_handle.emit(EVENT_OSC_POSE, event);
-            sync_overlay_panel(&app_handle.state::<AppState>());
+            let _ = app_for_pose.emit(EVENT_OSC_POSE, event);
+            sync_overlay_panel(&app_for_pose.state::<AppState>());
+        },
+        move |next_role| {
+            let st = app_for_role.state::<AppState>();
+            if let Ok(mut osc) = st.osc.lock() {
+                osc.set_relay_role(next_role);
+            }
+            sync_overlay_panel(&st);
         },
     )
     .await
     {
-        Ok(running) => running,
+        Ok(res) => res,
         Err(err) => {
-            if matches!(err, ExplorerError::OscConflict(_))
-                && let Ok(mut osc) = state.osc.lock()
-            {
+            let is_conflict = err.is_port_conflict();
+            let app_err = map_relay_error(err);
+            if is_conflict && let Ok(mut osc) = state.osc.lock() {
                 osc.set_conflict(config);
             }
             sync_overlay_panel(state);
-            return Err(err);
+            return Err(app_err);
         }
     };
 
     let latest_pose = *lock_or_err(&state.latest_pose)?;
-    let last_received_at = *lock_or_err(&state.last_pose_received_at)?;
+    let last_received_at = state.last_pose_received_at()?;
 
     let mut osc = lock_or_err(&state.osc)?;
-    osc.set_running(config, running);
+    osc.set_running(config, handle, initial_role);
     let status = osc.status(latest_pose, last_received_at);
     drop(osc);
     sync_overlay_panel(state);
@@ -73,7 +82,7 @@ pub async fn stop_osc(state: State<'_, AppState>) -> Result<OscStatus, ExplorerE
 }
 
 /// デスクトップ・VR オーバーレイ共通の OSC 受信停止処理
-pub async fn stop_osc_internal(state: &AppState) -> Result<OscStatus, ExplorerError> {
+pub(crate) async fn stop_osc_internal(state: &AppState) -> Result<OscStatus, ExplorerError> {
     let previous = lock_or_err(&state.osc)?.take_running();
     if let Some(running) = previous {
         running.stop().await;
@@ -81,7 +90,7 @@ pub async fn stop_osc_internal(state: &AppState) -> Result<OscStatus, ExplorerEr
 
     *lock_or_err(&state.calibrated_heading)? = None;
     let latest_pose = *lock_or_err(&state.latest_pose)?;
-    let last_received_at = *lock_or_err(&state.last_pose_received_at)?;
+    let last_received_at = state.last_pose_received_at()?;
     let status = lock_or_err(&state.osc)?.status(latest_pose, last_received_at);
     sync_overlay_panel(state);
     Ok(status)
@@ -91,7 +100,7 @@ pub async fn stop_osc_internal(state: &AppState) -> Result<OscStatus, ExplorerEr
 #[tauri::command]
 pub fn get_osc_status(state: State<'_, AppState>) -> Result<OscStatus, ExplorerError> {
     let latest_pose = *lock_or_err(&state.latest_pose)?;
-    let last_received_at = *lock_or_err(&state.last_pose_received_at)?;
+    let last_received_at = state.last_pose_received_at()?;
     let osc = lock_or_err(&state.osc)?;
     Ok(osc.status(latest_pose, last_received_at))
 }

@@ -85,8 +85,6 @@
     watchDir = $bindable(""),
     oscConfig = $bindable(),
     vrOverlayConfig = $bindable(),
-    vrOpenvrDllPathInput = $bindable(""),
-    vrDiagnosticsLogPathInput = $bindable(""),
     vrOverlayStatus,
     vrPreviewDataUrl = "",
     isVrOverlayBusy = false,
@@ -145,8 +143,6 @@
     watchDir: string;
     oscConfig: OscConfig;
     vrOverlayConfig: VrOverlayConfig;
-    vrOpenvrDllPathInput: string;
-    vrDiagnosticsLogPathInput: string;
     vrOverlayStatus: VrOverlayStatus;
     vrPreviewDataUrl: string;
     isVrOverlayBusy: boolean;
@@ -414,8 +410,6 @@
       <SettingsVrOverlayCard
         embedded={true}
         bind:config={vrOverlayConfig}
-        bind:openvrDllPathInput={vrOpenvrDllPathInput}
-        bind:diagnosticsLogPathInput={vrDiagnosticsLogPathInput}
         status={vrOverlayStatus}
         previewDataUrl={vrPreviewDataUrl}
         {latestPose}

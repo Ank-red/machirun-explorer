@@ -1,5 +1,11 @@
 # 更新履歴
 
+## [1.0.4-pre.7] - 2026-12-26
+
+### 🐛 修正
+
+- 自動更新時のバージョン照合と適用失敗時の再開案内を追加 ([`fd91aea`](https://github.com/Ank-red/machirun-explorer/commit/fd91aea))
+
 ## [1.0.4-pre.6] - 2026-12-24
 
 ### 🐛 修正

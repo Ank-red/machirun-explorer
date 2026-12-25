@@ -1,13 +1,20 @@
 /** ソフトウェア情報画面の状態管理・アップデート確認・変更履歴整形 */
+import { sanitizeExternalUrl } from "@ankred/toolkit-ui";
+import { formatByteSize } from "@ankred/toolkit-ui/updater";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { buildAboutReleases, buildReleaseSections } from "../core/changelog.ts";
+import { buildAboutReleases } from "../core/changelog.ts";
 import { IS_TAURI } from "../core/platform.ts";
-import { UpdaterService } from "../core/updater.ts";
+import {
+  checkAllUpdates,
+  getLastUpdateCheckNotice,
+  getUpdateChannel,
+  setUpdateChannel,
+} from "../core/updater.ts";
 import type {
   SettingsChangelogRelease,
   SettingsLicenseItem,
 } from "@ankred/toolkit-ui/types";
-import type { ReleaseSection } from "../core/changelog.ts";
+import type { RawChangelogRelease } from "../core/changelog.ts";
 import type {
   LicenseAttribution,
   UpdateChannel,
@@ -42,7 +49,7 @@ const LICENSE_ATTRIBUTIONS: LicenseAttribution[] = [
     name: "toolkit-vr",
     license: "MPL-2.0",
     description:
-      "SteamVR / OpenVR オーバーレイ描画・コントローラ操作・複数アプリ競合調停クレート。",
+      "SteamVR / OpenVR オーバーレイ描画・コントローラ操作・複数アプリ競合調停・OSC リレークレート。",
     url: "https://github.com/Ank-red/toolkit-vr",
   },
   {
@@ -104,8 +111,6 @@ export class InfoState {
   readonly aboutLicenses: SettingsLicenseItem[];
   /** `SettingsAboutPanel` 向けの変更履歴一覧 */
   readonly aboutReleases: SettingsChangelogRelease[];
-  /** バージョン・カテゴリ別変更履歴 */
-  readonly sections: ReleaseSection[];
 
   /** アップデートチャンネル選択肢 */
   readonly channelOptions: { value: UpdateChannel; label: string }[] = [
@@ -114,7 +119,7 @@ export class InfoState {
   ];
 
   /** 選択中のアップデートチャンネル */
-  updateChannel = $state<UpdateChannel>(UpdaterService.getChannel());
+  updateChannel = $state<UpdateChannel>(getUpdateChannel());
 
   /** 更新確認中フラグ */
   isCheckingUpdate = $state<boolean>(false);
@@ -125,10 +130,13 @@ export class InfoState {
   /** 更新確認時のエラーメッセージ */
   updateErrorMessage = $state<string>("");
 
+  #checkSeq = 0;
+
   constructor() {
     this.issuesUrl = `${this.repositoryUrl.replace(/\/+$/, "")}/issues`;
-    const rawChangelog = __APP_CHANGELOG__ ?? [];
-    this.sections = buildReleaseSections(rawChangelog);
+    const rawChangelog = Array.isArray(__APP_CHANGELOG__)
+      ? (__APP_CHANGELOG__ as readonly RawChangelogRelease[])
+      : [];
     this.aboutReleases = buildAboutReleases(rawChangelog);
     this.aboutLicenses = LICENSE_ATTRIBUTIONS.map((item) => ({
       name: item.name,
@@ -141,25 +149,25 @@ export class InfoState {
   /** ダウンロード進捗バイト表記を整形する */
   formatDownloadBytes(progress: UpdateProgressEvent | null): string {
     if (!progress) return "";
-    const dl = UpdaterService.formatBytes(progress.downloadedBytes);
+    const dl = formatByteSize(progress.downloadedBytes);
     if (progress.totalBytes && progress.totalBytes > 0) {
-      return `${dl} / ${UpdaterService.formatBytes(progress.totalBytes)}`;
+      return `${dl} / ${formatByteSize(progress.totalBytes)}`;
     }
     return dl;
   }
 
   /** 外部 URL を OS 既定ブラウザで開く */
   async openExternalUrl(url: string): Promise<void> {
-    const trimmed = url.trim();
-    if (!trimmed) return;
+    const safeUrl = sanitizeExternalUrl(url);
+    if (!safeUrl) return;
     if (!IS_TAURI) {
-      window.open(trimmed, "_blank", "noopener,noreferrer");
+      window.open(safeUrl, "_blank", "noopener,noreferrer");
       return;
     }
     try {
-      await openUrl(trimmed);
+      await openUrl(safeUrl);
     } catch {
-      window.open(trimmed, "_blank", "noopener,noreferrer");
+      window.open(safeUrl, "_blank", "noopener,noreferrer");
     }
   }
 
@@ -169,8 +177,9 @@ export class InfoState {
     onResult: (summary: UpdateCheckSummary) => void,
     isUpdating: boolean,
   ): Promise<void> {
+    if (!IS_TAURI || isUpdating) return;
     this.updateChannel = nextChannel;
-    UpdaterService.setChannel(nextChannel);
+    setUpdateChannel(nextChannel);
     onResult({ sameMajor: null, majorUpgrade: null });
     this.updateStatusMessage = "";
     this.updateErrorMessage = "";
@@ -182,21 +191,20 @@ export class InfoState {
     onResult: (summary: UpdateCheckSummary) => void,
     isUpdating: boolean,
   ): Promise<void> {
-    if (!IS_TAURI || this.isCheckingUpdate || isUpdating) return;
+    if (!IS_TAURI || isUpdating) return;
+    const seq = ++this.#checkSeq;
     this.isCheckingUpdate = true;
     this.updateStatusMessage = "";
     this.updateErrorMessage = "";
     try {
-      const summary = await UpdaterService.checkAllUpdates(
-        this.updateChannel,
-        true,
-      );
-      onResult(summary);
-      if (!summary.sameMajor) {
-        const notice = UpdaterService.getLastCheckNotice();
+      const outcome = await checkAllUpdates(this.updateChannel, true);
+      if (seq !== this.#checkSeq || outcome.stale) return;
+      onResult(outcome.summary);
+      if (!outcome.summary.sameMajor) {
+        const notice = outcome.notice || getLastUpdateCheckNotice();
         if (notice) {
           this.updateStatusMessage = notice;
-        } else if (summary.majorUpgrade) {
+        } else if (outcome.summary.majorUpgrade) {
           const currentMajor = this.version.split(".")[0] || "1";
           this.updateStatusMessage = `お使いの ${this.title} (v${this.version}) は現在の v${currentMajor} 系で最新です。`;
         } else {
@@ -204,10 +212,13 @@ export class InfoState {
         }
       }
     } catch (err) {
+      if (seq !== this.#checkSeq) return;
       this.updateErrorMessage =
         err instanceof Error ? err.message : String(err);
     } finally {
-      this.isCheckingUpdate = false;
+      if (seq === this.#checkSeq) {
+        this.isCheckingUpdate = false;
+      }
     }
   }
 }

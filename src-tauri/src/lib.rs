@@ -10,7 +10,7 @@ use state::AppState;
 use std::sync::atomic::Ordering;
 use tauri::{AppHandle, Manager, RunEvent};
 
-/// アプリ終了要求・更新再起動時にバックグラウンド稼働中の各サービスを安全に停止する
+/// アプリ終了要求時（同期コンテキスト）にバックグラウンド稼働中の各サービスへ安全に停止を送る
 pub(crate) fn shutdown_background_services(app: &AppHandle) {
     let state = app.state::<AppState>();
 
@@ -31,23 +31,49 @@ pub(crate) fn shutdown_background_services(app: &AppHandle) {
         *heading = None;
     }
 
-    let overlay_session = state
+    let overlay_handle = state
         .vr_overlay
         .lock()
         .ok()
-        .map(|mut overlay| overlay.take_session());
-    if let Some((watcher, handle)) = overlay_session {
-        if let Some(w) = watcher {
-            w.stop();
-        }
-        drop(handle);
+        .and_then(|mut overlay| overlay.take_handle_for_stop());
+    services::vr_overlay::stop_handle_outside_lock(overlay_handle);
+}
+
+/// アップデート適用直前（非同期コンテキスト）に VR 停止と OSC `Yield`/`Unsub` 送出完了まで待機する
+pub(crate) async fn shutdown_background_services_async(app: &AppHandle) {
+    let state = app.state::<AppState>();
+
+    state.survey_mode.store(false, Ordering::SeqCst);
+
+    if let Ok(mut watcher) = state.watcher.lock() {
+        watcher.set_monitoring(false);
+        watcher.stop_watching();
+    }
+
+    if let Ok(mut heading) = state.calibrated_heading.lock() {
+        *heading = None;
+    }
+
+    let overlay_handle = state
+        .vr_overlay
+        .lock()
+        .ok()
+        .and_then(|mut overlay| overlay.take_handle_for_stop());
+    let _ = tokio::task::spawn_blocking(move || {
+        services::vr_overlay::stop_handle_outside_lock(overlay_handle);
+    })
+    .await;
+
+    let osc_running = state.osc.lock().ok().and_then(|mut osc| osc.take_running());
+    if let Some(running) = osc_running {
+        running.stop().await;
     }
 }
 
 /// Tauri アプリケーションを初期化して起動する
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
-    tauri::Builder::default()
+    match tauri::Builder::default()
         .plugin(tauri_plugin_opener::init())
         .plugin(tauri_plugin_process::init())
         .plugin(tauri_plugin_updater::Builder::new().build())
@@ -83,10 +109,16 @@ pub fn run() {
             commands::updater::install_update_with_endpoint,
         ])
         .build(tauri::generate_context!())
-        .expect("error while building tauri application")
-        .run(|app_handle, event| {
-            if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {
-                shutdown_background_services(app_handle);
-            }
-        });
+    {
+        Ok(app) => {
+            app.run(|app_handle, event| {
+                if matches!(event, RunEvent::ExitRequested { .. } | RunEvent::Exit) {
+                    shutdown_background_services(app_handle);
+                }
+            });
+        }
+        Err(err) => {
+            eprintln!("Tauri アプリケーションのビルドに失敗しました: {err}");
+        }
+    }
 }

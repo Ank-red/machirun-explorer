@@ -1,6 +1,6 @@
 /** 自動アップデート確認・ダウンロード進捗・適用状態スライス */
 import { IS_TAURI } from "../core/platform.ts";
-import { UpdaterService } from "../core/updater.ts";
+import { checkAllUpdates, downloadAndInstallUpdate } from "../core/updater.ts";
 import type {
   AvailableUpdateInfo,
   UpdateProgressEvent,
@@ -41,9 +41,10 @@ export class UpdateState {
   /** 起動時の自動アップデート確認（デスクトップ版のみ） */
   checkOnStartup(): void {
     if (!IS_TAURI) return;
-    void UpdaterService.checkAllUpdates().then((summary) => {
-      this.availableUpdate = summary.sameMajor;
-      this.availableMajorUpdate = summary.majorUpgrade;
+    void checkAllUpdates().then((outcome) => {
+      if (outcome.stale) return;
+      this.availableUpdate = outcome.summary.sameMajor;
+      this.availableMajorUpdate = outcome.summary.majorUpgrade;
     });
   }
 
@@ -74,7 +75,7 @@ export class UpdateState {
       percent: 0,
     };
     try {
-      await UpdaterService.downloadAndInstall((progress) => {
+      await downloadAndInstallUpdate((progress) => {
         this.updateProgress = progress.percent;
         this.updateProgressEvent = progress;
       }, scope);

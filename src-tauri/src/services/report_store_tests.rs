@@ -1,4 +1,5 @@
 //! ローカル報告書控え保存・パス安全検証サービスの単体テスト。
+#![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
 use crate::services::pdf_report::{PdfReportInput, generate_official_report_pdf};

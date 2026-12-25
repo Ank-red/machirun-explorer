@@ -131,26 +131,24 @@ describe("mapData helpers", () => {
       },
     };
 
-    const first = resolveRouteEndpointFromHit(
-      hit,
-      [parsedRoad.layer],
-      net.graph,
-      DEFAULT_WORLD_TRANSFORM,
-      [],
-    );
+    const first = resolveRouteEndpointFromHit(hit, {
+      layers: [parsedRoad.layer],
+      roadGraph: net.graph,
+      coordinateTransform: DEFAULT_WORLD_TRANSFORM,
+      existingEndpoints: [],
+    });
     expect(first).not.toBeNull();
     expect(first?.added).toBe(true);
     expect(first?.endpoint.label).toBe("町林駅前");
     expect(first?.endpoint.category).toBe("landmark");
     expect(first?.nextEndpoints.length).toBe(1);
 
-    const second = resolveRouteEndpointFromHit(
-      hit,
-      [parsedRoad.layer],
-      net.graph,
-      DEFAULT_WORLD_TRANSFORM,
-      first?.nextEndpoints ?? [],
-    );
+    const second = resolveRouteEndpointFromHit(hit, {
+      layers: [parsedRoad.layer],
+      roadGraph: net.graph,
+      coordinateTransform: DEFAULT_WORLD_TRANSFORM,
+      existingEndpoints: first?.nextEndpoints ?? [],
+    });
     expect(second).not.toBeNull();
     expect(second?.added).toBe(false);
     expect(second?.endpoint.id).toBe(first?.endpoint.id);
@@ -164,13 +162,12 @@ describe("mapData helpers", () => {
       },
     };
     expect(
-      resolveRouteEndpointFromHit(
-        farHit,
-        [parsedRoad.layer],
-        net.graph,
-        DEFAULT_WORLD_TRANSFORM,
-        [],
-      ),
+      resolveRouteEndpointFromHit(farHit, {
+        layers: [parsedRoad.layer],
+        roadGraph: net.graph,
+        coordinateTransform: DEFAULT_WORLD_TRANSFORM,
+        existingEndpoints: [],
+      }),
     ).toBeNull();
   });
 

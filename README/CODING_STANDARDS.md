@@ -13,7 +13,7 @@
 - `$state` Proxy を `structuredClone()`・Tauri IPC 等へ渡す際は必ず `$state.snapshot()` を経由する。
 - 実行環境判定 `IS_TAURI` は `src/core/platform.ts` へ集約する。
 - **単一 DOM・マウント・アクセシビリティ**: `index.html` に `div#app` を置かず `src/main.ts` で `document.body` 直下へマウントする。ヘッダー／ナビゲーションは単一 DOM 構成とし、デスクトップ／モバイル別の二重ツリーを作らない。見出し階層（`h1` → `h2` → `h3` → `h4`）に飛び越しを設けない（`SettingsDialog` 埋め込みカードは見出しを `h4` とし、README HTML はビルド時に `shiftReadmeHeadings` で階層調整する）。`src/app.css` で `:focus-visible` フォーカスリングと `@media (prefers-reduced-motion: reduce)` を常時提供する。
-- **フォント・数値整列・外部 CDN 禁止**: UI 本文は `@fontsource-variable/noto-sans-jp`（`Noto Sans JP Variable` 単体、非 Variable 版は同梱しない）とし、バージョン・座標・日時・件数・コード・数値入力欄には `@fontsource/monaspace-neon`（`calt`・`tnum`・`tabular-nums`）を適用する。BeerCSS 同梱 CSS の CDN フォールバックと未使用フォントは `scripts/viteBeercssFonts.ts` で除去し、外部フォント CDN へ依存しない。
+- **フォント・数値整列・外部 CDN 禁止**: UI 本文は `@fontsource-variable/noto-sans-jp`（`Noto Sans JP Variable` 単体、非 Variable 版は同梱しない）とし、バージョン・座標・日時・件数・コード・数値入力欄には `@fontsource/monaspace-neon`（`calt`・`tnum`・`tabular-nums`）を適用する。BeerCSS 同梱 CSS の CDN フォールバックと未使用フォントは `@ankred/toolkit-ui/vite` の `beerCssFontSanitizerPlugin()` で除去し、外部フォント CDN へ依存しない。
 - **キーボードショートカット統一**: グローバル判定は `src/core/keyboard.ts` の純粋関数へ集約し、`Ctrl+,` / `Meta+,`（設定開閉）・`/`（検索入力欄フォーカス、入力欄フォーカス中と IME 変換中は除外）・`Escape`（ドロップダウン → 設定ダイアログ → 地図詳細パネルの優先順で閉じる）を提供する。
 
 ## 共通 MPL-2.0 基盤

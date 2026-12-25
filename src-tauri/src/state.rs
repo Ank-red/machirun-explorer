@@ -96,8 +96,8 @@ pub struct AppState {
     pub reports_base_dir: Mutex<Option<PathBuf>>,
     /// 直近で受信した OSC 座標・姿勢（インメモリのみ）
     pub latest_pose: Arc<Mutex<Option<Pose>>>,
-    /// 直近で OSC 座標を受信した日時（UTC）
-    pub last_pose_received_at: Arc<Mutex<Option<DateTime<Utc>>>>,
+    /// 直近で OSC 座標を受信した単調非減少 Unix 時刻 [ms]（インメモリのみ）
+    pub last_pose_received_at_ms: Arc<Mutex<Option<i64>>>,
     /// フロントエンドの `PositionTracker` から同期された較正済み方位スナップショット
     pub calibrated_heading: Mutex<Option<CalibratedHeading>>,
     /// 写真パスごとの OSC 座標インメモリキャッシュ（シャッター検知時のみ記録）
@@ -117,12 +117,26 @@ impl AppState {
             watch_dir: Mutex::new(None),
             reports_base_dir: Mutex::new(None),
             latest_pose: Arc::new(Mutex::new(None)),
-            last_pose_received_at: Arc::new(Mutex::new(None)),
+            last_pose_received_at_ms: Arc::new(Mutex::new(None)),
             calibrated_heading: Mutex::new(None),
             photo_pose_cache: Arc::new(Mutex::new(PhotoPoseCache::default())),
             osc: Arc::new(Mutex::new(OscService::new())),
             vr_overlay: Mutex::new(VrOverlayService::new()),
         }
+    }
+
+    /// `toolkit_vr::osc_relay::SharedPoseState` を構築して返す
+    pub(crate) fn shared_pose_state(&self) -> toolkit_vr::osc_relay::SharedPoseState {
+        toolkit_vr::osc_relay::SharedPoseState {
+            latest_pose: Arc::clone(&self.latest_pose),
+            last_received_at_ms: Arc::clone(&self.last_pose_received_at_ms),
+        }
+    }
+
+    /// 直近の OSC 座標受信日時（UTC）を返す
+    pub(crate) fn last_pose_received_at(&self) -> Result<Option<DateTime<Utc>>, ExplorerError> {
+        let ms = *lock_or_err(&self.last_pose_received_at_ms)?;
+        Ok(ms.map(crate::services::osc::ms_to_utc))
     }
 }
 
@@ -138,6 +152,7 @@ pub fn lock_or_err<T>(mutex: &Mutex<T>) -> Result<MutexGuard<'_, T>, ExplorerErr
 }
 
 #[cfg(test)]
+#[allow(clippy::unwrap_used, clippy::expect_used)]
 mod tests {
     use super::*;
     use std::fs;

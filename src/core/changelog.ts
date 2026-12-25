@@ -1,8 +1,6 @@
 /** ビルド時注入コミット履歴（`releases` 形式）の整形ヘルパー */
-import {
-  buildAboutChangelogReleases,
-  type RawChangelogRelease,
-} from "@ankred/toolkit-ui/changelog";
+import { buildAboutChangelogReleases } from "@ankred/toolkit-ui/changelog";
+import type { RawChangelogRelease } from "@ankred/toolkit-ui/changelog";
 import type { SettingsChangelogRelease } from "@ankred/toolkit-ui/types";
 
 export type { RawChangelogRelease };

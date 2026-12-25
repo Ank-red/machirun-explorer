@@ -257,22 +257,25 @@ export function collectCategorySummaries(
   }));
 }
 
+/** 選択地物から経路端点を解決する際の探索コンテキスト */
+export interface RouteEndpointResolveContext {
+  layers: readonly MapLayerSource[];
+  roadGraph: RoadGraph;
+  coordinateTransform: WorldCoordinateTransform;
+  existingEndpoints: readonly RouteEndpointOption[];
+}
+
 /**
  * 選択した地物の最寄り道路ノード ID を解決し、候補一覧に未登録であれば追加した一覧を返す
  * @param hit 選択された地物ヒット情報
- * @param layers 現在読み込まれている地図レイヤー一覧
- * @param roadGraph 探索対象の道路グラフ
- * @param coordinateTransform 座標変換パラメータ
- * @param existingEndpoints 既存の経路端点候補一覧
+ * @param context 現在の地図レイヤー・道路グラフ・座標変換・既存端点候補
  * @returns 解決結果（近くに道路ノードがない場合は `null`）
  */
 export function resolveRouteEndpointFromHit(
   hit: MapFeatureHit,
-  layers: readonly MapLayerSource[],
-  roadGraph: RoadGraph,
-  coordinateTransform: WorldCoordinateTransform,
-  existingEndpoints: readonly RouteEndpointOption[],
+  context: RouteEndpointResolveContext,
 ): ResolvedHitRouteEndpoint | null {
+  const { layers, roadGraph, coordinateTransform, existingEndpoints } = context;
   const anchor = resolveFeatureRouteAnchor(
     hit.feature,
     roadGraph,

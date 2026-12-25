@@ -87,9 +87,9 @@ export function normalizeTemplateSettings(
 /**
  * 報告書操作・写真参照・テンプレート設定・調査中モード切替を担うサービスクラス
  */
-export class ReportService {
+export const ReportService = {
   /** 保存済みのフォルダパス設定を読み込む */
-  static loadSettings(): Partial<SurveySettings> {
+  loadSettings(): Partial<SurveySettings> {
     const raw = readStorageJson(SETTINGS_STORAGE_KEY);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
     const record = raw as Partial<SurveySettings>;
@@ -101,55 +101,55 @@ export class ReportService {
       watchDir:
         typeof record.watchDir === "string" ? record.watchDir : undefined,
     };
-  }
+  },
 
   /** フォルダパス設定を永続化する */
-  static saveSettings(settings: SurveySettings): void {
+  saveSettings(settings: SurveySettings): void {
     writeStorageJson(SETTINGS_STORAGE_KEY, settings);
-  }
+  },
 
   /** 保存済みの公文書 PDF テンプレート設定を読み込む */
-  static loadTemplateSettings(): ReportTemplateSettings {
+  loadTemplateSettings(): ReportTemplateSettings {
     const raw = readStorageJson(TEMPLATE_STORAGE_KEY);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return { ...DEFAULT_REPORT_TEMPLATE };
     }
     return normalizeTemplateSettings(raw as Partial<ReportTemplateSettings>);
-  }
+  },
 
   /** 公文書 PDF テンプレート設定を正規化して永続化する */
-  static saveTemplateSettings(
+  saveTemplateSettings(
     settings: ReportTemplateSettings,
   ): ReportTemplateSettings {
     const normalized = normalizeTemplateSettings(settings);
     writeStorageJson(TEMPLATE_STORAGE_KEY, normalized);
     return normalized;
-  }
+  },
 
   /** 保存済みの既定報告者名を読み込む */
-  static loadDefaultReporter(): string {
+  loadDefaultReporter(): string {
     return readStorageString(REPORTER_STORAGE_KEY, "");
-  }
+  },
 
   /** 既定の報告者名を永続化する */
-  static saveDefaultReporter(reporter: string): void {
+  saveDefaultReporter(reporter: string): void {
     const trimmed = reporter.trim();
     if (trimmed) {
       writeStorageString(REPORTER_STORAGE_KEY, trimmed);
     }
-  }
+  },
 
   /** 本日のローカル日付文字列 (`YYYY-MM-DD`) を返す */
-  static todayIsoDate(): string {
+  todayIsoDate(): string {
     const now = new Date();
     const y = now.getFullYear();
     const m = String(now.getMonth() + 1).padStart(2, "0");
     const d = String(now.getDate()).padStart(2, "0");
     return `${y}-${m}-${d}`;
-  }
+  },
 
   /** OS 標準の既定フォルダパスを取得する */
-  static async getDefaultPaths(): Promise<DefaultPaths> {
+  async getDefaultPaths(): Promise<DefaultPaths> {
     if (!IS_TAURI) {
       return {
         reportsBaseDir: "",
@@ -157,22 +157,22 @@ export class ReportService {
       };
     }
     return invoke<DefaultPaths>("get_default_paths");
-  }
+  },
 
   /** 許可ルート配下の実在ディレクトリを OS の既定アプリで開く */
-  static async openDirectory(path: string): Promise<void> {
+  async openDirectory(path: string): Promise<void> {
     if (!IS_TAURI) return;
     await invoke<void>("open_directory", { path });
-  }
+  },
 
   /** 許可された報告書保存先配下の実在 PDF ファイルを OS の既定アプリで開く */
-  static async openReportPdf(path: string): Promise<void> {
+  async openReportPdf(path: string): Promise<void> {
     if (!IS_TAURI) return;
     await invoke<void>("open_report_pdf", { path });
-  }
+  },
 
   /** 現在の調査中モード・写真監視・キャッシュ件数・OSC 状態を一括取得する */
-  static async getStatus(): Promise<SurveyStatus> {
+  async getStatus(): Promise<SurveyStatus> {
     if (!IS_TAURI) {
       return {
         surveyMode: false,
@@ -190,10 +190,10 @@ export class ReportService {
       };
     }
     return invoke<SurveyStatus>("get_survey_status");
-  }
+  },
 
   /** 調査中モード ON/OFF（VRChat 写真監視と OSC 受信の有効／無効）を切り替える */
-  static async setSurveyMode(
+  async setSurveyMode(
     enabled: boolean,
     watchDir?: string,
     oscConfig?: OscConfig,
@@ -209,10 +209,10 @@ export class ReportService {
       watchDir: watchDir?.trim() || null,
       oscConfig: oscConfig ?? null,
     });
-  }
+  },
 
   /** VRChat 写真フォルダを Read-Only 走査して一覧を取得する */
-  static async listVrchatPhotos(
+  async listVrchatPhotos(
     watchDir?: string,
     limit = 120,
   ): Promise<VrchatPhotoItem[]> {
@@ -221,10 +221,10 @@ export class ReportService {
       watchDir: watchDir?.trim() || null,
       limit,
     });
-  }
+  },
 
   /** 許可ルート内の写真の軽量 JPEG Data URL プレビューを取得する */
-  static async getPhotoPreview(
+  async getPhotoPreview(
     photoPath: string,
     watchDir?: string,
     reportsBaseDir?: string,
@@ -236,52 +236,50 @@ export class ReportService {
       reportsBaseDir: reportsBaseDir?.trim() || null,
       maxEdge: 960,
     });
-  }
+  },
 
   /** セッション非依存で「報告書作成」（汎用公文書 PDF ＋ 控え保存）を実行する */
-  static async createReport(
-    input: CreateReportInput,
-  ): Promise<CreateReportResult> {
+  async createReport(input: CreateReportInput): Promise<CreateReportResult> {
     if (!IS_TAURI) {
       throw new Error(
         "PDF 作成・ローカル保存はデスクトップアプリ版でのみ利用できます",
       );
     }
     return invoke<CreateReportResult>("create_report", { input });
-  }
+  },
 
   /** ローカル報告書控え一覧を新しい順で取得する */
-  static async listLocalReports(
+  async listLocalReports(
     reportsBaseDir?: string,
   ): Promise<ReportRecordSummary[]> {
     if (!IS_TAURI) return [];
     return invoke<ReportRecordSummary[]>("list_local_reports", {
       reportsBaseDir: reportsBaseDir?.trim() || null,
     });
-  }
+  },
 
   /** 写真シャッター検知イベントを購読する */
-  static async listenPhotoDetected(
+  async listenPhotoDetected(
     handler: (payload: PhotoDetectedEvent) => void,
   ): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<PhotoDetectedEvent>(EVENT_PHOTO_DETECTED, (event) => {
       handler(event.payload);
     });
-  }
+  },
 
   /** 監視エラーイベントを購読する */
-  static async listenWatcherError(
+  async listenWatcherError(
     handler: (message: string) => void,
   ): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<string>(EVENT_WATCHER_ERROR, (event) => {
       handler(event.payload);
     });
-  }
+  },
 
   /** ISO-8601 日時文字列をローカル表記へ整形する */
-  static formatTimestamp(iso: string): string {
+  formatTimestamp(iso: string): string {
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
     return date.toLocaleString("ja-JP", {
@@ -293,20 +291,20 @@ export class ReportService {
       second: "2-digit",
       hour12: false,
     });
-  }
+  },
 
   /** バイトサイズを KB / MB 表記へ整形する */
-  static formatBytes(bytes: number): string {
+  formatBytes(bytes: number): string {
     if (!Number.isFinite(bytes) || bytes < 0) return "0 B";
     if (bytes < 1024) return `${bytes} B`;
     if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
     return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  }
+  },
 
   /** 例外値からユーザー向けエラーメッセージを取り出す */
-  static extractErrorMessage(err: unknown): string {
+  extractErrorMessage(err: unknown): string {
     if (typeof err === "string") return err;
     if (err instanceof Error) return err.message;
     return "予期しないエラーが発生しました";
-  }
-}
+  },
+} as const;

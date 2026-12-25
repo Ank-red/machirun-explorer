@@ -564,13 +564,12 @@ export class MapState {
     hit: MapFeatureHit,
     target: "start" | "goal",
   ): void {
-    const resolved = resolveRouteEndpointFromHit(
-      hit,
-      this.layers,
-      this.roadGraph,
-      this.coordinateTransform,
-      this.routeEndpoints,
-    );
+    const resolved = resolveRouteEndpointFromHit(hit, {
+      layers: this.layers,
+      roadGraph: this.roadGraph,
+      coordinateTransform: this.coordinateTransform,
+      existingEndpoints: this.routeEndpoints,
+    });
     if (!resolved) {
       this.noticeMessage = "";
       this.errorMessage =

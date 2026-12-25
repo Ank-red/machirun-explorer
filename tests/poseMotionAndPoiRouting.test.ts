@@ -99,7 +99,12 @@ describe("Explorer 姿勢運動判定連携と沿道施設端点解決", () => {
         properties: { name: "沿道売店", category: "shop" },
       },
     };
-    const resolved = resolveRouteEndpointFromHit(hit, [], graph, TRANSFORM, []);
+    const resolved = resolveRouteEndpointFromHit(hit, {
+      layers: [],
+      roadGraph: graph,
+      coordinateTransform: TRANSFORM,
+      existingEndpoints: [],
+    });
     expect(resolved).not.toBeNull();
     expect(resolved!.endpoint.point).toBeDefined();
 

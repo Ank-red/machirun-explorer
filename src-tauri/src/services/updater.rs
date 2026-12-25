@@ -1,12 +1,13 @@
 //! ソフトウェア自動更新（`tauri-plugin-updater`）サービス。
 //!
-//! 許可された GitHub Releases 配下の `latest.json` エンドポイントのみを厳格検証し、
-//! 更新確認および構造化進捗イベント付きのダウンロード・インストールを提供する。
+//! 公式 GitHub Releases 配下の `latest.json` エンドポイントのみを厳格検証し、
+//! `expected_version` 照合・二重実行防止・`download()` 完了後のバックグラウンド停止順・
+//! バイト間隔進捗通知付きの更新適用を提供する。
 
 use crate::error::ExplorerError;
 use serde::{Deserialize, Serialize};
 use std::sync::Arc;
-use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use tauri::{AppHandle, Emitter, Url};
 use tauri_plugin_updater::UpdaterExt;
 
@@ -18,6 +19,33 @@ const ALLOWED_GITHUB_HOST: &str = "github.com";
 
 /// 更新取得先として許可するパス接頭辞（小文字比較）
 const ALLOWED_RELEASES_PATH_PREFIX: &str = "/ank-red/machirun-explorer/releases/";
+
+/// 全体サイズ不明時に進捗イベントを送出する最小バイト間隔（256 KiB）
+const UNKNOWN_TOTAL_PROGRESS_INTERVAL_BYTES: u64 = 256 * 1024;
+
+static INSTALL_IN_PROGRESS: AtomicBool = AtomicBool::new(false);
+
+struct InstallLockGuard;
+
+impl InstallLockGuard {
+    fn acquire() -> Result<Self, ExplorerError> {
+        if INSTALL_IN_PROGRESS
+            .compare_exchange(false, true, Ordering::SeqCst, Ordering::SeqCst)
+            .is_err()
+        {
+            return Err(ExplorerError::Updater(
+                "現在アップデートのダウンロード・適用を実行中です".to_string(),
+            ));
+        }
+        Ok(Self)
+    }
+}
+
+impl Drop for InstallLockGuard {
+    fn drop(&mut self) {
+        INSTALL_IN_PROGRESS.store(false, Ordering::SeqCst);
+    }
+}
 
 /// 自動更新チェックの結果情報
 #[derive(Debug, Clone, Serialize, Deserialize)]
@@ -60,9 +88,83 @@ pub const fn should_relaunch_after_install() -> bool {
     !cfg!(target_os = "windows")
 }
 
-/// 指定エンドポイント URL をパースし、公式リポジトリの `latest.json` であることを厳格検証する
+/// バージョン比較用に前後の空白および先頭 `v` / `V` を除去する
+pub fn normalize_version_str(raw: &str) -> &str {
+    let trimmed = raw.trim();
+    trimmed
+        .strip_prefix('v')
+        .or_else(|| trimmed.strip_prefix('V'))
+        .unwrap_or(trimmed)
+}
+
+/// 承認済みバージョンと取得した更新バージョンが一致するか照合する
+pub fn verify_expected_version(expected: &str, actual: &str) -> Result<(), ExplorerError> {
+    let norm_expected = normalize_version_str(expected);
+    let norm_actual = normalize_version_str(actual);
+    if norm_expected.is_empty() {
+        return Err(ExplorerError::Updater(
+            "適用対象バージョンの指定が空です".to_string(),
+        ));
+    }
+    if norm_expected != norm_actual {
+        return Err(ExplorerError::Updater(format!(
+            "確認済みのバージョン (v{norm_expected}) と取得した更新バージョン (v{norm_actual}) が一致しません。再度更新を確認してください"
+        )));
+    }
+    Ok(())
+}
+
+/// 不正な `%` エスケープを拒否しながら 1 パスのパーセントデコードを行う
+fn decode_percent_strict(input: &str) -> Result<String, ExplorerError> {
+    let bytes = input.as_bytes();
+    let mut out = Vec::with_capacity(bytes.len());
+    let mut i = 0;
+    while i < bytes.len() {
+        if bytes[i] == b'%' {
+            if i + 2 >= bytes.len() {
+                return Err(ExplorerError::Updater(
+                    "更新エンドポイント URL のエスケープが不正です".to_string(),
+                ));
+            }
+            let hi = (bytes[i + 1] as char).to_digit(16).ok_or_else(|| {
+                ExplorerError::Updater("更新エンドポイント URL のエスケープが不正です".to_string())
+            })?;
+            let lo = (bytes[i + 2] as char).to_digit(16).ok_or_else(|| {
+                ExplorerError::Updater("更新エンドポイント URL のエスケープが不正です".to_string())
+            })?;
+            out.push(((hi << 4) | lo) as u8);
+            i += 3;
+        } else {
+            out.push(bytes[i]);
+            i += 1;
+        }
+    }
+    String::from_utf8(out).map_err(|_| {
+        ExplorerError::Updater(
+            "更新エンドポイント URL に不正な文字エンコーディングが含まれます".to_string(),
+        )
+    })
+}
+
+fn contains_forbidden_path_tokens(raw: &str) -> bool {
+    raw.contains("..") || raw.contains('\\') || raw.bytes().any(|b| b < 0x20 || b == 0x7f)
+}
+
+/// 指定エンドポイント URL をパース前に厳格検査し、公式リポジトリの `latest.json` のみ許可する
 pub fn parse_allowed_update_url(endpoint: &str) -> Result<Url, ExplorerError> {
     let trimmed = endpoint.trim();
+    if contains_forbidden_path_tokens(trimmed) {
+        return Err(ExplorerError::Updater(
+            "更新エンドポイント URL に禁止された文字または相対参照が含まれています".to_string(),
+        ));
+    }
+    let decoded = decode_percent_strict(trimmed)?;
+    if contains_forbidden_path_tokens(&decoded) {
+        return Err(ExplorerError::Updater(
+            "更新エンドポイント URL に禁止されたエスケープ参照が含まれています".to_string(),
+        ));
+    }
+
     let url = Url::parse(trimmed)
         .map_err(|e| ExplorerError::Updater(format!("更新エンドポイント URL が不正です: {e}")))?;
 
@@ -88,12 +190,9 @@ pub fn parse_allowed_update_url(endpoint: &str) -> Result<Url, ExplorerError> {
         ));
     }
 
-    let normalized_path = url.path();
-    let lower_path = normalized_path.to_ascii_lowercase();
+    let lower_path = url.path().to_ascii_lowercase();
     if !lower_path.starts_with(ALLOWED_RELEASES_PATH_PREFIX)
         || !lower_path.ends_with("/latest.json")
-        || normalized_path.contains("..")
-        || normalized_path.contains('\\')
     {
         return Err(ExplorerError::Updater(
             "公式リポジトリの latest.json 以外のエンドポイントは許可されていません".to_string(),
@@ -140,11 +239,13 @@ pub async fn check_update_with_endpoint(
     }
 }
 
-/// 指定エンドポイントのアップデートをダウンロード・インストールし進捗イベントを送出する
+/// 指定エンドポイントの更新を照合・ダウンロード完了後にバックグラウンド停止し適用する
 pub async fn install_update_with_endpoint(
     app: AppHandle,
     endpoint: String,
+    expected_version: String,
 ) -> Result<UpdateInstallResult, ExplorerError> {
+    let _guard = InstallLockGuard::acquire()?;
     let url = parse_allowed_update_url(&endpoint)?;
     let updater = app
         .updater_builder()
@@ -163,11 +264,15 @@ pub async fn install_update_with_endpoint(
         ));
     };
 
+    verify_expected_version(&expected_version, &update.version)?;
+
     let downloaded = Arc::new(AtomicU64::new(0));
     let total_seen = Arc::new(AtomicU64::new(0));
+    let last_emitted_bytes = Arc::new(AtomicU64::new(0));
 
     let dl_progress = Arc::clone(&downloaded);
     let total_progress = Arc::clone(&total_seen);
+    let emitted_progress = Arc::clone(&last_emitted_bytes);
     let progress_app = app.clone();
 
     let dl_finish = Arc::clone(&downloaded);
@@ -176,30 +281,44 @@ pub async fn install_update_with_endpoint(
 
     let mut last_percent: Option<u8> = None;
 
-    crate::shutdown_background_services(&app);
-
-    update
-        .download_and_install(
+    // ダウンロード失敗時に裏の VR / OSC 受信が停止したままにならないよう、先に全バイトを取得する
+    let bytes = update
+        .download(
             move |chunk_len, content_len| {
                 let current = dl_progress
                     .fetch_add(chunk_len as u64, Ordering::SeqCst)
                     .saturating_add(chunk_len as u64);
-                if let Some(total) = content_len.filter(|&t| t > 0) {
+                let valid_total = content_len.filter(|&t| t > 0);
+                if let Some(total) = valid_total {
                     total_progress.store(total, Ordering::SeqCst);
                 }
 
-                let percent = content_len
-                    .filter(|&total| total > 0)
-                    .map(|total| (current.saturating_mul(100) / total).min(100) as u8)
-                    .unwrap_or(0);
+                let should_emit = if let Some(total) = valid_total {
+                    let percent = (current.saturating_mul(100) / total).min(100) as u8;
+                    if last_percent != Some(percent) {
+                        last_percent = Some(percent);
+                        Some(percent)
+                    } else {
+                        None
+                    }
+                } else {
+                    let prev = emitted_progress.load(Ordering::SeqCst);
+                    if prev == 0
+                        || current.saturating_sub(prev) >= UNKNOWN_TOTAL_PROGRESS_INTERVAL_BYTES
+                    {
+                        emitted_progress.store(current, Ordering::SeqCst);
+                        Some(0)
+                    } else {
+                        None
+                    }
+                };
 
-                if last_percent != Some(percent) {
-                    last_percent = Some(percent);
+                if let Some(percent) = should_emit {
                     let _ = progress_app.emit(
                         EVENT_UPDATE_PROGRESS,
                         UpdateProgressEvent {
                             downloaded_bytes: current,
-                            total_bytes: content_len,
+                            total_bytes: valid_total,
                             percent,
                         },
                     );
@@ -220,19 +339,16 @@ pub async fn install_update_with_endpoint(
         )
         .await
         .map_err(|e| {
-            ExplorerError::Updater(format!(
-                "アップデートのダウンロードまたは適用に失敗しました: {e}"
-            ))
+            ExplorerError::Updater(format!("アップデートのダウンロードに失敗しました: {e}"))
         })?;
 
-    #[cfg(target_os = "windows")]
-    {
-        let exit_app = app.clone();
-        std::thread::spawn(move || {
-            std::thread::sleep(std::time::Duration::from_millis(300));
-            exit_app.exit(0);
-        });
-    }
+    crate::shutdown_background_services_async(&app).await;
+
+    update.install(bytes).map_err(|e| {
+        ExplorerError::Updater(format!(
+            "アップデートの適用に失敗しました（VR オーバーレイまたは OSC 受信を利用していた場合は再開してください）: {e}"
+        ))
+    })?;
 
     Ok(UpdateInstallResult {
         should_relaunch: should_relaunch_after_install(),
@@ -241,7 +357,10 @@ pub async fn install_update_with_endpoint(
 
 #[cfg(test)]
 mod tests {
-    use super::{parse_allowed_update_url, should_relaunch_after_install};
+    use super::{
+        InstallLockGuard, parse_allowed_update_url, should_relaunch_after_install,
+        verify_expected_version,
+    };
 
     #[test]
     fn relaunch_policy_matches_target_os() {
@@ -268,10 +387,28 @@ mod tests {
     }
 
     #[test]
-    fn rejects_path_traversal_and_foreign_hosts() {
+    fn rejects_traversal_encoded_chars_and_foreign_hosts() {
         assert!(
             parse_allowed_update_url(
                 "https://github.com/Ank-red/machirun-explorer/releases/../../../evil/repo/releases/latest/download/latest.json"
+            )
+            .is_err()
+        );
+        assert!(
+            parse_allowed_update_url(
+                "https://github.com/Ank-red/machirun-explorer/releases/%2e%2e/evil/latest.json"
+            )
+            .is_err()
+        );
+        assert!(
+            parse_allowed_update_url(
+                "https://github.com/Ank-red/machirun-explorer/releases/download/v1.0.0%5cfoo/latest.json"
+            )
+            .is_err()
+        );
+        assert!(
+            parse_allowed_update_url(
+                "https://github.com/Ank-red/machirun-explorer/releases/download/v1%ZZ/latest.json"
             )
             .is_err()
         );
@@ -293,5 +430,18 @@ mod tests {
             )
             .is_err()
         );
+    }
+
+    #[test]
+    fn verifies_expected_version_and_prevents_concurrent_install() {
+        assert!(verify_expected_version("v1.2.3", "1.2.3").is_ok());
+        assert!(verify_expected_version("1.2.3-pre.1", "v1.2.3-pre.1").is_ok());
+        assert!(verify_expected_version("1.2.3", "2.0.0").is_err());
+        assert!(verify_expected_version("", "1.2.3").is_err());
+
+        let guard = InstallLockGuard::acquire().expect("first lock succeeds");
+        assert!(InstallLockGuard::acquire().is_err());
+        drop(guard);
+        assert!(InstallLockGuard::acquire().is_ok());
     }
 }

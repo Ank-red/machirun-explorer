@@ -1,4 +1,4 @@
-//! Machirun Explorer 向け簡略 SteamVR / OpenVR オーバーレイ統合サービス。
+//! Machirun Explorer 向け簡略 `SteamVR` / `OpenVR` オーバーレイ統合サービス。
 //!
 //! `toolkit-vr` の `OverlayUiConfig` と `VrOverlayManager::start_passive` を用い、
 //! パス非含有 IPC 境界と Mutex ロック外でのブロッキング操作（停止・起動・プレビュー描画）によって
@@ -109,42 +109,15 @@ impl VrOverlayService {
     }
 }
 
-/// 現在の `AppState` から簡略化された VR パネル定義を構築する
-///
-/// ボタンは「調査中モード ON/OFF」の 1 個のみ、バッジは現在地周辺情報のみで構成する。
-pub fn build_explorer_panel(state: &AppState) -> PanelSpec {
-    let survey_on = state.survey_mode.load(Ordering::SeqCst);
-    let is_monitoring = state
-        .watcher
-        .lock()
-        .ok()
-        .is_some_and(|guard| guard.is_monitoring());
-    let is_osc_listening = state
-        .osc
-        .lock()
-        .ok()
-        .is_some_and(|guard| guard.is_listening());
-    let latest_pose = state.latest_pose.lock().ok().and_then(|guard| *guard);
-    let calibrated_heading = state
-        .calibrated_heading
-        .lock()
-        .ok()
-        .and_then(|guard| *guard);
-
-    let (osc_value, osc_tone) = if !is_osc_listening {
-        ("停止中", BadgeTone::Danger)
-    } else if latest_pose.is_some() {
-        ("受信中", BadgeTone::Success)
-    } else {
-        ("待機中", BadgeTone::Warning)
-    };
-
-    let (coord_value, heading_value, minimap_note) = match latest_pose {
+fn resolve_pose_badge_texts(
+    latest_pose: Option<crate::models::Pose>,
+    calibrated_heading: Option<crate::state::CalibratedHeading>,
+) -> (String, String, String) {
+    match latest_pose {
         Some(p) => {
             let yaw = calibrated_heading
                 .filter(|h| h.yaw_deg.is_finite())
-                .map(|h| h.yaw_deg.rem_euclid(360.0))
-                .unwrap_or_else(|| p.ry.rem_euclid(360.0));
+                .map_or_else(|| p.ry.rem_euclid(360.0), |h| h.yaw_deg.rem_euclid(360.0));
             let cardinal = compass_label(yaw);
             let note = if calibrated_heading.is_some_and(|h| h.heading_calibrated) {
                 "方位自動補正済"
@@ -162,7 +135,36 @@ pub fn build_explorer_panel(state: &AppState) -> PanelSpec {
             "--".to_string(),
             "現在地未受信".to_string(),
         ),
+    }
+}
+
+/// 現在の `AppState` から簡略化された VR パネル定義を構築する
+///
+/// ボタンは「調査中モード ON/OFF」の 1 個のみ、バッジは現在地周辺情報のみで構成する。
+pub fn build_explorer_panel(state: &AppState) -> PanelSpec {
+    let survey_on = state.survey_mode.load(Ordering::SeqCst);
+    let is_monitoring = state
+        .watcher
+        .lock()
+        .is_ok_and(|guard| guard.is_monitoring());
+    let is_osc_listening = state.osc.lock().is_ok_and(|guard| guard.is_listening());
+    let latest_pose = state.latest_pose.lock().ok().and_then(|guard| *guard);
+    let calibrated_heading = state
+        .calibrated_heading
+        .lock()
+        .ok()
+        .and_then(|guard| *guard);
+
+    let (osc_value, osc_tone) = if !is_osc_listening {
+        ("停止中", BadgeTone::Danger)
+    } else if latest_pose.is_some() {
+        ("受信中", BadgeTone::Success)
+    } else {
+        ("待機中", BadgeTone::Warning)
     };
+
+    let (coord_value, heading_value, minimap_note) =
+        resolve_pose_badge_texts(latest_pose, calibrated_heading);
 
     let subtitle = if survey_on {
         if is_monitoring {
@@ -259,7 +261,7 @@ pub fn sync_overlay_panel(state: &AppState) {
     let _ = h.update_panel(spec);
 }
 
-/// VR オーバーレイを受動接続モードで開始する（SteamVR 未起動時は `toolkit-vr` 単一ワーカーで自動待機）
+/// VR オーバーレイを受動接続モードで開始する（`SteamVR` 未起動時は `toolkit-vr` 単一ワーカーで自動待機）
 pub fn start_overlay(
     app: &AppHandle,
     state: &AppState,
@@ -289,14 +291,14 @@ pub fn start_overlay(
 
     let (status, superseded) = {
         let mut overlay = lock_or_err(&state.vr_overlay)?;
-        if !overlay.desired_running.load(Ordering::Acquire) {
-            (overlay.status(), Some(started))
-        } else {
+        if overlay.desired_running.load(Ordering::Acquire) {
             let prev = overlay.handle.replace(Arc::clone(&started));
             let latest_cfg = overlay.config.clone();
             drop(overlay);
             let _ = started.update_config(latest_cfg);
             (started.status(), prev)
+        } else {
+            (overlay.status(), Some(started))
         }
     };
     stop_handle_outside_lock(superseded);
@@ -407,8 +409,8 @@ pub fn encode_png_data_url(png_bytes: &[u8]) -> String {
 }
 
 fn compass_label(yaw_deg: f32) -> &'static str {
-    let norm = yaw_deg.rem_euclid(360.0);
     const DIRS: [&str; 8] = ["N", "NE", "E", "SE", "S", "SW", "W", "NW"];
+    let norm = yaw_deg.rem_euclid(360.0);
     let idx = (((norm + 22.5) / 45.0).floor() as usize) % 8;
     DIRS[idx]
 }

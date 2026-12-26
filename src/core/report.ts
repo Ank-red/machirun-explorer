@@ -114,7 +114,7 @@ export const ReportService = {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return { ...DEFAULT_REPORT_TEMPLATE };
     }
-    return normalizeTemplateSettings(raw as Partial<ReportTemplateSettings>);
+    return normalizeTemplateSettings(raw);
   },
 
   /** 公文書 PDF テンプレート設定を正規化して永続化する */

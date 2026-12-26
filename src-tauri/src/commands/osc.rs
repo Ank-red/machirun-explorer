@@ -9,7 +9,7 @@ use crate::services::vr_overlay::sync_overlay_panel;
 use crate::state::{AppState, lock_or_err};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-/// 指定設定で VRChat OSC の UDP 受信を開始（または再起動）する
+/// 指定設定で `VRChat` OSC の UDP 受信を開始（または再起動）する
 #[tauri::command]
 pub async fn start_osc(
     app: AppHandle,
@@ -75,7 +75,7 @@ pub(crate) async fn start_osc_internal(
     Ok(status)
 }
 
-/// VRChat OSC の UDP 受信を停止し、受信ポートを解放する
+/// `VRChat` OSC の UDP 受信を停止し、受信ポートを解放する
 #[tauri::command]
 pub async fn stop_osc(state: State<'_, AppState>) -> Result<OscStatus, ExplorerError> {
     stop_osc_internal(&state).await

@@ -23,6 +23,36 @@ import type {
   VrchatPhotoItem,
 } from "../core/types.ts";
 
+function resolveSurveyModeLabel(
+  surveyMode: boolean,
+  isMonitoring: boolean,
+): string {
+  if (!surveyMode) return "待機中 (OFF)";
+  return isMonitoring ? "調査中 (ON)" : "調査中 (OSC のみ)";
+}
+
+function resolveSelectedPhotoPoseStatus(
+  photo: VrchatPhotoItem | null,
+): "cached" | "not_found" | undefined {
+  if (!photo) return undefined;
+  return photo.poseCached ? "cached" : "not_found";
+}
+
+function formatOscToggleNotice(status: {
+  isListening: boolean;
+  relayRole: OscRelayRole;
+  host: string;
+  recvPort: number;
+}): string {
+  if (!status.isListening) {
+    return "OSC 受信を停止しポートを解放しました";
+  }
+  if (status.relayRole === "follower") {
+    return `OSC 共有受信を開始しました (${status.host}:${status.recvPort})`;
+  }
+  return `OSC 受信を開始しました (${status.host}:${status.recvPort})`;
+}
+
 /**
  * 報告書作成画面および調査中モード・OSC 受信の状態管理クラス
  */
@@ -184,11 +214,7 @@ export class ReportState {
     );
     this.hasPose = $derived(this.latestPose !== null);
     this.surveyModeLabel = $derived(
-      this.surveyMode
-        ? this.isMonitoring
-          ? "調査中 (ON)"
-          : "調査中 (OSC のみ)"
-        : "待機中 (OFF)",
+      resolveSurveyModeLabel(this.surveyMode, this.isMonitoring),
     );
     this.oscRelayRoleLabel = $derived(
       OscService.relayRoleLabel(this.oscRelayRole),
@@ -215,11 +241,7 @@ export class ReportState {
         area: this.reportArea,
         summary: this.reportSummary,
         sourcePhotoName: this.selectedPhoto?.fileName ?? null,
-        poseStatus: this.selectedPhoto
-          ? this.selectedPhoto.poseCached
-            ? "cached"
-            : "not_found"
-          : undefined,
+        poseStatus: resolveSelectedPhotoPoseStatus(this.selectedPhoto),
       }),
     );
     this.discordCharCount = $derived(
@@ -429,13 +451,7 @@ export class ReportState {
       }
       this.latestPose = status.latestPose;
       this.lastPoseReceivedAt = status.lastReceivedAt;
-      this.showNotice(
-        status.isListening
-          ? status.relayRole === "follower"
-            ? `OSC 共有受信を開始しました (${status.host}:${status.recvPort})`
-            : `OSC 受信を開始しました (${status.host}:${status.recvPort})`
-          : "OSC 受信を停止しポートを解放しました",
-      );
+      this.showNotice(formatOscToggleNotice(status));
     } catch (err) {
       if (target) {
         this.isOscListening = false;

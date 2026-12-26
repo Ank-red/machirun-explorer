@@ -47,11 +47,20 @@ toolkit-vr = { version = "2.2.1", features = ["osc-relay"] }
 unsafe_code = "deny"
 
 [lints.clippy]
+pedantic = { level = "warn", priority = -1 }
+cognitive_complexity = "warn"
 unwrap_used = "deny"
 expect_used = "deny"
 dbg_macro = "deny"
 todo = "deny"
 unimplemented = "deny"
+# 2D ラスタ公文書 PDF 描画・座標計算の数値キャストおよび Tauri IPC コマンド値渡し引数特性に伴う警告を抑制
+cast_possible_truncation = "allow"
+cast_possible_wrap = "allow"
+cast_precision_loss = "allow"
+cast_sign_loss = "allow"
+needless_pass_by_value = "allow"
+similar_names = "allow"
 
 [profile.release]
 codegen-units = 1

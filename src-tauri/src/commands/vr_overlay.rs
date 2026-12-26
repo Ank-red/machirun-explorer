@@ -20,7 +20,7 @@ where
     })?
 }
 
-/// SteamVR / OpenVR オーバーレイを受動接続モードで開始する
+/// `SteamVR` / `OpenVR` オーバーレイを受動接続モードで開始する
 #[tauri::command]
 pub async fn start_vr_overlay(
     app: AppHandle,

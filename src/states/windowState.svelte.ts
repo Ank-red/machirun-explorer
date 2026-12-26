@@ -87,6 +87,7 @@ export class WindowState {
 
   /** 画面を再読み込みする */
   reloadPage(): void {
+    if (!this.windowAdapter) return;
     window.location.reload();
   }
 

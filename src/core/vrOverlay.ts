@@ -316,7 +316,7 @@ export const VrOverlayService = {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return VrOverlayService.defaultConfig();
     }
-    return VrOverlayService.normalizeConfig(raw as Partial<VrOverlayConfig>);
+    return VrOverlayService.normalizeConfig(raw);
   },
 
   /** オーバーレイ設定を永続化する */

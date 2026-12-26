@@ -50,16 +50,24 @@ export function resolveSurveyStatusOscConfig(
   };
 }
 
+function normalizeOscPort(value: unknown, fallback: number): number {
+  const num = Number(value);
+  if (!Number.isInteger(num) || num < 1 || num > 65535) {
+    return fallback;
+  }
+  return num;
+}
+
 /**
- * VRChat OSC Read-Only 受信の Tauri 連携・ループバック検証・設定永続化を担うサービスクラス
+ * VRChat OSC Read-Only 受信の Tauri 連携・ループバック検証・設定永続化を担うサービス
  */
-export class OscService {
+export const OscService = {
   /**
    * OSC ホスト文字列をループバック限定で検証・正規化する
    * @param rawHost 検証対象のホスト文字列
    * @returns 正規化済みホスト（許可外時は `null`）
    */
-  static normalizeLoopbackHost(rawHost: string): string | null {
+  normalizeLoopbackHost(rawHost: string): string | null {
     const trimmed = rawHost.trim();
     if (trimmed === "127.0.0.1" || trimmed.toLowerCase() === "localhost") {
       return "127.0.0.1";
@@ -68,13 +76,13 @@ export class OscService {
       return "::1";
     }
     return null;
-  }
+  },
 
   /**
    * OSC 接続設定を検証・正規化する
    * @param config 検証する OSC 接続設定
    */
-  static validateConfig(config: OscConfig): OscConfig {
+  validateConfig(config: OscConfig): OscConfig {
     const normalizedHost = OscService.normalizeLoopbackHost(config.host);
     if (!normalizedHost) {
       throw new Error(
@@ -93,10 +101,10 @@ export class OscService {
       host: normalizedHost,
       recvPort,
     };
-  }
+  },
 
   /** 保存済みの OSC 接続設定を読み込む */
-  static loadConfig(): OscConfig {
+  loadConfig(): OscConfig {
     const raw = readStorageJson(OSC_SETTINGS_STORAGE_KEY);
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return { ...DEFAULT_OSC_CONFIG };
@@ -109,28 +117,22 @@ export class OscService {
         : DEFAULT_OSC_CONFIG.host;
     return {
       host,
-      recvPort: OscService.normalizePort(
-        parsed.recvPort,
-        DEFAULT_OSC_CONFIG.recvPort,
-      ),
+      recvPort: normalizeOscPort(parsed.recvPort, DEFAULT_OSC_CONFIG.recvPort),
     };
-  }
+  },
 
   /** OSC 接続設定を永続化する */
-  static saveConfig(config: OscConfig): void {
+  saveConfig(config: OscConfig): void {
     const safeHost =
       OscService.normalizeLoopbackHost(config.host) ?? DEFAULT_OSC_CONFIG.host;
     writeStorageJson(OSC_SETTINGS_STORAGE_KEY, {
       host: safeHost,
-      recvPort: OscService.normalizePort(
-        config.recvPort,
-        DEFAULT_OSC_CONFIG.recvPort,
-      ),
+      recvPort: normalizeOscPort(config.recvPort, DEFAULT_OSC_CONFIG.recvPort),
     });
-  }
+  },
 
   /** 指定設定で OSC UDP 受信を開始する */
-  static async start(config: OscConfig): Promise<OscStatus> {
+  async start(config: OscConfig): Promise<OscStatus> {
     const validated = OscService.validateConfig(config);
     if (!IS_TAURI) {
       return {
@@ -142,10 +144,10 @@ export class OscService {
       };
     }
     return invoke<OscStatus>("start_osc", { config: validated });
-  }
+  },
 
   /** OSC UDP 受信を停止しポートを解放する */
-  static async stop(): Promise<OscStatus> {
+  async stop(): Promise<OscStatus> {
     if (!IS_TAURI) {
       return {
         isListening: false,
@@ -156,10 +158,10 @@ export class OscService {
       };
     }
     return invoke<OscStatus>("stop_osc");
-  }
+  },
 
   /** 現在の OSC 受信ステータスを取得する */
-  static async getStatus(): Promise<OscStatus> {
+  async getStatus(): Promise<OscStatus> {
     if (!IS_TAURI) {
       return {
         isListening: false,
@@ -170,35 +172,35 @@ export class OscService {
       };
     }
     return invoke<OscStatus>("get_osc_status");
-  }
+  },
 
   /** 共有リレー役割の日本語表示ラベルを返す */
-  static relayRoleLabel(role: OscRelayRole): string {
+  relayRoleLabel(role: OscRelayRole): string {
     return OSC_RELAY_ROLE_LABELS[role];
-  }
+  },
 
   /** Rust 側からのリアルタイム座標イベントを購読する */
-  static async listenPose(
+  async listenPose(
     handler: (payload: OscPoseEvent) => void,
   ): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<OscPoseEvent>(EVENT_OSC_POSE, (event) => {
       handler(event.payload);
     });
-  }
+  },
 
   /** 座標値を小数点以下 2 桁の表示文字列へ整形する */
-  static formatCoord(value: number | undefined): string {
+  formatCoord(value: number | undefined): string {
     return value === undefined ? "--" : value.toFixed(2);
-  }
+  },
 
   /** 回転角を小数点以下 1 桁の度数文字列へ整形する */
-  static formatAngle(value: number | undefined): string {
+  formatAngle(value: number | undefined): string {
     return value === undefined ? "--" : `${value.toFixed(1)}°`;
-  }
+  },
 
   /** 最終受信日時をローカル時刻 (`HH:mm:ss`) へ整形する */
-  static formatReceivedTime(iso: string | null): string {
+  formatReceivedTime(iso: string | null): string {
     if (!iso) return "未受信";
     const date = new Date(iso);
     if (Number.isNaN(date.getTime())) return iso;
@@ -208,13 +210,5 @@ export class OscService {
       second: "2-digit",
       hour12: false,
     });
-  }
-
-  private static normalizePort(value: unknown, fallback: number): number {
-    const num = Number(value);
-    if (!Number.isInteger(num) || num < 1 || num > 65535) {
-      return fallback;
-    }
-    return num;
-  }
-}
+  },
+} as const;

@@ -167,6 +167,7 @@ export class MapState {
 
   private positionTracker: PositionTracker;
   private readonly motionDetector = new CameraPoseMotionDetector();
+  private readonly sampleConverter = poseToPositionSample;
   private trackerTransformKey: string;
   private lastTrackedPoseKey = "";
   private lastPoseInput: { pose: Pose; receivedAtIso?: string | null } | null =
@@ -206,7 +207,7 @@ export class MapState {
 
   /** OSC 生座標を変換した位置サンプルを返す */
   toPositionSample(pose: Pose | null): PositionSample | null {
-    return poseToPositionSample(pose);
+    return this.sampleConverter(pose);
   }
 
   /**

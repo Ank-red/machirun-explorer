@@ -94,11 +94,11 @@ fn generates_generic_japanese_pdf_with_custom_template_and_no_coordinates() {
 fn omits_stamp_when_both_stamp_labels_are_empty() {
     let input = PdfReportInput {
         template: ReportTemplateSettings {
-            organization_name: "".to_string(),
-            recipient_title: "".to_string(),
+            organization_name: String::new(),
+            recipient_title: String::new(),
             document_title: "現地調査報告書".to_string(),
-            stamp_top: "".to_string(),
-            stamp_bottom: "".to_string(),
+            stamp_top: String::new(),
+            stamp_bottom: String::new(),
             footer_name: "Machirun Explorer".to_string(),
         },
         document_number: "DOC-001".to_string(),

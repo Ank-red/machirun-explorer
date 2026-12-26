@@ -13,6 +13,18 @@ export const DISCORD_MAX_CHARS = 2000;
 /** 省略時に所見本文末尾へ付与する案内文字列 */
 const TRUNCATION_SUFFIX = "…（文字数制限により省略）";
 
+function resolvePoseStatusLabel(
+  poseStatus: DiscordReportInput["poseStatus"],
+): string {
+  if (poseStatus === "cached") {
+    return "撮影時点座標: キャッシュあり（非記載）";
+  }
+  if (poseStatus === "not_found") {
+    return "撮影時点座標: 未取得";
+  }
+  return "";
+}
+
 /**
  * 報告書の各項目から Discord 貼り付け用の整形済み Markdown テキストを生成する。
  *
@@ -33,12 +45,7 @@ export function formatDiscordReport(input: DiscordReportInput): string {
   const reporter = input.reporter.trim() || "-";
   const area = input.area.trim() || "-";
   const photoName = input.sourcePhotoName?.trim() || "";
-  const poseLabel =
-    input.poseStatus === "cached"
-      ? "撮影時点座標: キャッシュあり（非記載）"
-      : input.poseStatus === "not_found"
-        ? "撮影時点座標: 未取得"
-        : "";
+  const poseLabel = resolvePoseStatusLabel(input.poseStatus);
 
   const metaLines = [
     `**文書番号**: ${escapeLine(docNumber)}`,

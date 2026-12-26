@@ -1,4 +1,4 @@
-//! ローカルループバック限定の VRChat OSC Read-Only 受信アダプタ（`toolkit-vr::osc_relay` 接続層）。
+//! ローカルループバック限定の `VRChat` OSC Read-Only 受信アダプタ（`toolkit-vr::osc_relay` 接続層）。
 
 use crate::error::ExplorerError;
 use crate::models::{OscConfig, OscPoseEvent, OscRelayRole, OscStatus, Pose};
@@ -40,7 +40,7 @@ pub fn to_pose_event(packet: OscPosePacket) -> OscPoseEvent {
     }
 }
 
-/// VRChat からの OSC Read-Only 座標受信および設定・リレー状態を管理するサービス
+/// `VRChat` からの OSC Read-Only 座標受信および設定・リレー状態を管理するサービス
 pub struct OscService {
     config: OscConfig,
     relay_role: OscRelayRole,

@@ -1,7 +1,7 @@
 //! ローカル報告書控え保存・一覧取得・パス安全検証サービス。
 //!
 //! 厳守事項:
-//! - VRChat 写真フォルダからファイルを絶対移動・削除・書き込みオープンしない。
+//! - `VRChat` 写真フォルダからファイルを絶対移動・削除・書き込みオープンしない。
 //! - 保存する `report_record.json`・`report.pdf`・控え写真には
 //!   内部座標 (`x, y, z, rx, ry, rz`) および `world_id` を一切含めない。
 
@@ -77,7 +77,7 @@ pub fn create_local_report_archive(
             let ext_hint = src_path
                 .extension()
                 .and_then(|e| e.to_str())
-                .map(|s| s.to_ascii_lowercase())
+                .map(str::to_ascii_lowercase)
                 .filter(|s| matches!(s.as_str(), "png" | "jpg" | "jpeg" | "webp"))
                 .unwrap_or_else(|| "png".to_string());
             let raw_bytes = read_photo_bytes_readonly(src_path)?;
@@ -355,7 +355,7 @@ fn has_no_symlink_components_under_root(root: &Path, target: &Path) -> bool {
     let mut current = root.to_path_buf();
     for comp in relative.components() {
         match comp {
-            Component::CurDir => continue,
+            Component::CurDir => {}
             Component::Normal(part) => {
                 current.push(part);
                 let Ok(meta) = fs::symlink_metadata(&current) else {

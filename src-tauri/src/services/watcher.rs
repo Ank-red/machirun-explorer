@@ -1,4 +1,4 @@
-//! VRChat 写真フォルダの Read-Only 監視・一覧走査・メタデータ除去再エンコードサービス。
+//! `VRChat` 写真フォルダの Read-Only 監視・一覧走査・メタデータ除去再エンコードサービス。
 
 use crate::error::ExplorerError;
 use crate::models::VrchatPhotoItem;
@@ -61,9 +61,9 @@ impl Drop for ActiveWaiterGuard {
     }
 }
 
-/// VRChat スクリーンショットフォルダの監視を担うサービス（完全に Read-Only）
+/// `VRChat` スクリーンショットフォルダの監視を担うサービス（完全に Read-Only）
 pub struct WatcherService {
-    _watcher: Option<RecommendedWatcher>,
+    watcher: Option<RecommendedWatcher>,
     monitoring: Arc<AtomicBool>,
 }
 
@@ -71,7 +71,7 @@ impl WatcherService {
     /// 停止状態の監視サービスを生成する
     pub fn new() -> Self {
         Self {
-            _watcher: None,
+            watcher: None,
             monitoring: Arc::new(AtomicBool::new(false)),
         }
     }
@@ -88,7 +88,7 @@ impl WatcherService {
 
     /// 指定フォルダの監視を開始し、書き込み完了した新規画像パスをコールバックへ渡す
     ///
-    /// VRChat 側の画像ファイルは絶対に移動・削除・書き込みオープンしない。
+    /// `VRChat` 側の画像ファイルは絶対に移動・削除・書き込みオープンしない。
     pub fn start_watching<F>(
         &mut self,
         watch_dir: &Path,
@@ -149,13 +149,13 @@ impl WatcherService {
         })?;
 
         watcher.watch(watch_dir, RecursiveMode::Recursive)?;
-        self._watcher = Some(watcher);
+        self.watcher = Some(watcher);
         Ok(())
     }
 
     /// フォルダ監視自体を停止する
     pub fn stop_watching(&mut self) {
-        self._watcher = None;
+        self.watcher = None;
     }
 }
 
@@ -252,11 +252,10 @@ fn collect_photos_recursive(
             .and_then(|n| n.to_str())
             .unwrap_or_default()
             .to_string();
-        let relative_path = path
-            .strip_prefix(root)
-            .ok()
-            .map(|p| p.to_string_lossy().replace('\\', "/"))
-            .unwrap_or_else(|| file_name.clone());
+        let relative_path = path.strip_prefix(root).ok().map_or_else(
+            || file_name.clone(),
+            |p| p.to_string_lossy().replace('\\', "/"),
+        );
 
         out.push((
             modified,
@@ -302,8 +301,7 @@ pub fn ensure_allowed_photo_path(
     let canonical_target = fs::canonicalize(photo_path)?;
     let is_allowed = allowed_roots.iter().any(|root| {
         fs::canonicalize(root)
-            .map(|canonical_root| canonical_target.starts_with(&canonical_root))
-            .unwrap_or(false)
+            .is_ok_and(|canonical_root| canonical_target.starts_with(&canonical_root))
     });
     if !is_allowed {
         return Err(ExplorerError::InvalidConfig(
@@ -530,7 +528,7 @@ fn is_supported_image(path: &Path) -> bool {
     matches!(
         path.extension()
             .and_then(|e| e.to_str())
-            .map(|s| s.to_ascii_lowercase())
+            .map(str::to_ascii_lowercase)
             .as_deref(),
         Some("png" | "jpg" | "jpeg" | "webp" | "jxl")
     )
@@ -540,7 +538,7 @@ fn is_supported_preview_image(path: &Path) -> bool {
     matches!(
         path.extension()
             .and_then(|e| e.to_str())
-            .map(|s| s.to_ascii_lowercase())
+            .map(str::to_ascii_lowercase)
             .as_deref(),
         Some("png" | "jpg" | "jpeg" | "webp")
     )

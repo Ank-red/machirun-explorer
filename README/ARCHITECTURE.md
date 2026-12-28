@@ -5,56 +5,56 @@
 ## 1. 戦区サマリー & レイヤー別モジュール一覧
 
 - 解析対象モジュール数: **44**
-- 総行数: **10,047** 行
+- 総行数: **10,207** 行
 - 800 行超ファイル数: **0**
 - doc 未記載の公開要素数: **0**
 
-| レイヤー        | ファイル                                       | 行数 | 要約                                                                                                    |
-| :-------------- | :--------------------------------------------- | ---: | :------------------------------------------------------------------------------------------------------ |
-| `src`           | `src/app.d.ts`                                 |    7 | アプリ全体のグローバル型宣言（@ankred/toolkit-dev/env および BeerCSS）                                  |
-| `src/core`      | `src/core/changelog.ts`                        |   30 | ビルド時注入コミット履歴（`releases` 形式）の整形ヘルパー                                               |
-| `src/core`      | `src/core/discordReport.ts`                    |  122 | Discord 貼り付け用 Markdown テキスト整形・コピーモジュール。                                            |
-| `src/core`      | `src/core/keyboard.ts`                         |  176 | アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。                          |
-| `src/core`      | `src/core/mapData.ts`                          |  514 | `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。               |
-| `src/core`      | `src/core/osc.ts`                              |  215 | ローカルループバック OSC Read-Only 受信・座標フォーマットの Tauri IPC ラッパー。                        |
-| `src/core`      | `src/core/platform.ts`                         |   74 | 実行環境判定および安全な localStorage 永続化ヘルパー                                                    |
-| `src/core`      | `src/core/report.ts`                           |  311 | 現地調査報告書 PDF 作成・履歴一覧・テンプレート設定・調査中モード制御の Tauri IPC ラッパー。            |
-| `src/core`      | `src/core/types.ts`                            |  479 | Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。                              |
-| `src/core`      | `src/core/updater.ts`                          |  139 | アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`@ankred/toolkit-ui/updater` 利用） |
-| `src/core`      | `src/core/vrOverlay.ts`                        |  445 | 簡略 VR オーバーレイ設定・起動制御・プレビュー描画の Tauri IPC ラッパー。                               |
-| `src`           | `src/main.ts`                                  |   20 | Machirun Explorer フロントエンド起動エントリポイント（`document.body` 直下へマウント）。                |
-| `src/states`    | `src/states/historyState.svelte.ts`            |   93 | ローカル報告書履歴一覧・PDF 閲覧・Discord テキストコピー状態管理クラス。                                |
-| `src/states`    | `src/states/infoState.svelte.ts`               |  227 | ソフトウェア情報画面の状態管理・アップデート確認・変更履歴整形                                          |
-| `src/states`    | `src/states/mapState.svelte.ts`                |  600 | `@ankred/toolkit-machirun` 統合地図タブの状態管理クラス。                                               |
-| `src/states`    | `src/states/reportState.svelte.ts`             |  621 | セッション非依存の報告書作成・テンプレート設定・調査中モード・OSC 状態管理クラス。                      |
-| `src/states`    | `src/states/updateState.svelte.ts`             |   90 | 自動アップデート確認・ダウンロード進捗・適用状態スライス                                                |
-| `src/states`    | `src/states/vrOverlayState.svelte.ts`          |  307 | 簡略 VR オーバーレイ状態・設定同期・ライブプレビュー管理クラス。                                        |
-| `src/states`    | `src/states/windowState.svelte.ts`             |  107 | ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス。                                    |
-| `src-tauri`     | `src-tauri/build.rs`                           |    4 | —                                                                                                       |
-| `src-tauri/src` | `src-tauri/src/commands/mod.rs`                |    7 | Tauri コマンド窓口モジュール一覧。                                                                      |
-| `src-tauri/src` | `src-tauri/src/commands/osc.rs`                |  107 | ローカルループバック OSC Read-Only 受信制御の Tauri コマンド窓口。                                      |
-| `src-tauri/src` | `src-tauri/src/commands/survey.rs`             |  538 | 報告書作成・一覧取得・調査中モード切替・写真参照の Tauri コマンド窓口。                                 |
-| `src-tauri/src` | `src-tauri/src/commands/updater.rs`            |   25 | 自動アップデート確認・適用の Tauri コマンド窓口。                                                       |
-| `src-tauri/src` | `src-tauri/src/commands/vr_overlay.rs`         |  115 | VR オーバーレイ操作用の薄い Tauri コマンド窓口（全コマンド非同期＋ブロッキング隔離）。                  |
-| `src-tauri/src` | `src-tauri/src/error.rs`                       |   77 | アプリケーション共通エラー型 `ExplorerError` 定義。                                                     |
-| `src-tauri/src` | `src-tauri/src/lib.rs`                         |  125 | Machirun Explorer Tauri v2 バックエンドライブラリエントリ。                                             |
-| `src-tauri/src` | `src-tauri/src/main.rs`                        |    9 | Machirun Explorer デスクトップ実行バイナリエントリ。                                                    |
-| `src-tauri/src` | `src-tauri/src/models/mod.rs`                  |  314 | フロントエンド連携用 DTO およびドメインデータモデル定義（`camelCase` JSON 契約）。                      |
-| `src-tauri/src` | `src-tauri/src/services/mod.rs`                |    9 | バックエンド実処理サービスモジュール一覧。                                                              |
-| `src-tauri/src` | `src-tauri/src/services/osc/mod.rs`            |  151 | ローカルループバック限定の `VRChat` OSC Read-Only 受信アダプタ（`toolkit-vr::osc_relay` 接続層）。      |
-| `src-tauri/src` | `src-tauri/src/services/osc/tests.rs`          |  118 | Explorer OSC 接続アダプタ（`toolkit-vr::osc_relay` 委譲・Leader/Follower 昇格・競合分類）の単体テスト。 |
-| `src-tauri/src` | `src-tauri/src/services/pdf_report_canvas.rs`  |  241 | 汎用公文書 PDF 生成用の RGB キャンバスおよびフォントラスタライズ・折り返し描画キャッシュ。              |
-| `src-tauri/src` | `src-tauri/src/services/pdf_report_tests.rs`   |  234 | 汎用公文書 PDF 生成サービスの単体テスト。                                                               |
-| `src-tauri/src` | `src-tauri/src/services/pdf_report.rs`         |  753 | 汎用公文書 PDF レンダリングサービス（純 Rust オフライン生成）。                                         |
-| `src-tauri/src` | `src-tauri/src/services/report_store_tests.rs` |  412 | ローカル報告書控え保存・パス安全検証サービスの単体テスト。                                              |
-| `src-tauri/src` | `src-tauri/src/services/report_store.rs`       |  519 | ローカル報告書控え保存・一覧取得・パス安全検証サービス。                                                |
-| `src-tauri/src` | `src-tauri/src/services/updater.rs`            |  167 | ソフトウェア自動更新（`tauri-plugin-updater`）サービス。                                                |
-| `src-tauri/src` | `src-tauri/src/services/vr_overlay.rs`         |  589 | Machirun Explorer 向け簡略 `SteamVR` / `OpenVR` オーバーレイ統合サービス。                              |
-| `src-tauri/src` | `src-tauri/src/services/watcher_tests.rs`      |  102 | `VRChat` 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。                             |
-| `src-tauri/src` | `src-tauri/src/services/watcher.rs`            |  550 | `VRChat` 写真フォルダの Read-Only 監視・一覧走査・メタデータ除去再エンコードサービス。                  |
-| `src-tauri/src` | `src-tauri/src/state.rs`                       |  198 | Tauri アプリケーション共有状態 `AppState` および写真座標インメモリキャッシュ定義。                      |
-| `root`          | `svelte.config.js`                             |    6 | —                                                                                                       |
-| `root`          | `vite.config.ts`                               |  100 | デスクトップアプリ本体向け Vite ビルド設定                                                              |
+| レイヤー        | ファイル                                       | 行数 | 要約                                                                                                                |
+| :-------------- | :--------------------------------------------- | ---: | :------------------------------------------------------------------------------------------------------------------ |
+| `src`           | `src/app.d.ts`                                 |    7 | アプリ全体のグローバル型宣言（@ankred/toolkit-dev/env および BeerCSS）                                              |
+| `src/core`      | `src/core/changelog.ts`                        |   30 | ビルド時注入コミット履歴（`releases` 形式）の整形ヘルパー                                                           |
+| `src/core`      | `src/core/discordReport.ts`                    |  122 | Discord 貼り付け用 Markdown テキスト整形・コピーモジュール。                                                        |
+| `src/core`      | `src/core/keyboard.ts`                         |  176 | アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。                                      |
+| `src/core`      | `src/core/mapData.ts`                          |  514 | `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。                           |
+| `src/core`      | `src/core/osc.ts`                              |  247 | ローカルループバック OSC Read-Only 受信（`OSCQuery` 自動割当／共有リレー）・座標フォーマットの Tauri IPC ラッパー。 |
+| `src/core`      | `src/core/platform.ts`                         |   74 | 実行環境判定および安全な localStorage 永続化ヘルパー                                                                |
+| `src/core`      | `src/core/report.ts`                           |  311 | 現地調査報告書 PDF 作成・履歴一覧・テンプレート設定・調査中モード制御の Tauri IPC ラッパー。                        |
+| `src/core`      | `src/core/types.ts`                            |  490 | Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。                                          |
+| `src/core`      | `src/core/updater.ts`                          |  139 | アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`@ankred/toolkit-ui/updater` 利用）             |
+| `src/core`      | `src/core/vrOverlay.ts`                        |  445 | 簡略 VR オーバーレイ設定・起動制御・プレビュー描画の Tauri IPC ラッパー。                                           |
+| `src`           | `src/main.ts`                                  |   20 | Machirun Explorer フロントエンド起動エントリポイント（`document.body` 直下へマウント）。                            |
+| `src/states`    | `src/states/historyState.svelte.ts`            |   93 | ローカル報告書履歴一覧・PDF 閲覧・Discord テキストコピー状態管理クラス。                                            |
+| `src/states`    | `src/states/infoState.svelte.ts`               |  227 | ソフトウェア情報画面の状態管理・アップデート確認・変更履歴整形                                                      |
+| `src/states`    | `src/states/mapState.svelte.ts`                |  600 | `@ankred/toolkit-machirun` 統合地図タブの状態管理クラス。                                                           |
+| `src/states`    | `src/states/reportState.svelte.ts`             |  652 | セッション非依存の報告書作成・テンプレート設定・調査中モード・OSC 状態管理クラス。                                  |
+| `src/states`    | `src/states/updateState.svelte.ts`             |   90 | 自動アップデート確認・ダウンロード進捗・適用状態スライス                                                            |
+| `src/states`    | `src/states/vrOverlayState.svelte.ts`          |  307 | 簡略 VR オーバーレイ状態・設定同期・ライブプレビュー管理クラス。                                                    |
+| `src/states`    | `src/states/windowState.svelte.ts`             |  107 | ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス。                                                |
+| `src-tauri`     | `src-tauri/build.rs`                           |    4 | —                                                                                                                   |
+| `src-tauri/src` | `src-tauri/src/commands/mod.rs`                |    7 | Tauri コマンド窓口モジュール一覧。                                                                                  |
+| `src-tauri/src` | `src-tauri/src/commands/osc.rs`                |  130 | ローカルループバック OSC Read-Only 受信制御（`OSCQuery` 自動割当／共有リレー）の Tauri コマンド窓口。               |
+| `src-tauri/src` | `src-tauri/src/commands/survey.rs`             |  538 | 報告書作成・一覧取得・調査中モード切替・写真参照の Tauri コマンド窓口。                                             |
+| `src-tauri/src` | `src-tauri/src/commands/updater.rs`            |   25 | 自動アップデート確認・適用の Tauri コマンド窓口。                                                                   |
+| `src-tauri/src` | `src-tauri/src/commands/vr_overlay.rs`         |  115 | VR オーバーレイ操作用の薄い Tauri コマンド窓口（全コマンド非同期＋ブロッキング隔離）。                              |
+| `src-tauri/src` | `src-tauri/src/error.rs`                       |   77 | アプリケーション共通エラー型 `ExplorerError` 定義。                                                                 |
+| `src-tauri/src` | `src-tauri/src/lib.rs`                         |  127 | Machirun Explorer Tauri v2 バックエンドライブラリエントリ。                                                         |
+| `src-tauri/src` | `src-tauri/src/main.rs`                        |    9 | Machirun Explorer デスクトップ実行バイナリエントリ。                                                                |
+| `src-tauri/src` | `src-tauri/src/models/mod.rs`                  |  318 | フロントエンド連携用 DTO およびドメインデータモデル定義（`camelCase` JSON 契約）。                                  |
+| `src-tauri/src` | `src-tauri/src/services/mod.rs`                |    9 | バックエンド実処理サービスモジュール一覧。                                                                          |
+| `src-tauri/src` | `src-tauri/src/services/osc/mod.rs`            |  201 | ローカルループバック限定の `VRChat` OSC Read-Only 受信アダプタ（`toolkit-machirun` 接続層）。                       |
+| `src-tauri/src` | `src-tauri/src/services/osc/tests.rs`          |  125 | Explorer OSC 接続アダプタ（`toolkit-machirun` 委譲・Leader/Follower 昇格・競合分類）の単体テスト。                  |
+| `src-tauri/src` | `src-tauri/src/services/pdf_report_canvas.rs`  |  241 | 汎用公文書 PDF 生成用の RGB キャンバスおよびフォントラスタライズ・折り返し描画キャッシュ。                          |
+| `src-tauri/src` | `src-tauri/src/services/pdf_report_tests.rs`   |  234 | 汎用公文書 PDF 生成サービスの単体テスト。                                                                           |
+| `src-tauri/src` | `src-tauri/src/services/pdf_report.rs`         |  753 | 汎用公文書 PDF レンダリングサービス（純 Rust オフライン生成）。                                                     |
+| `src-tauri/src` | `src-tauri/src/services/report_store_tests.rs` |  412 | ローカル報告書控え保存・パス安全検証サービスの単体テスト。                                                          |
+| `src-tauri/src` | `src-tauri/src/services/report_store.rs`       |  519 | ローカル報告書控え保存・一覧取得・パス安全検証サービス。                                                            |
+| `src-tauri/src` | `src-tauri/src/services/updater.rs`            |  167 | ソフトウェア自動更新（`tauri-plugin-updater`）サービス。                                                            |
+| `src-tauri/src` | `src-tauri/src/services/vr_overlay.rs`         |  589 | Machirun Explorer 向け簡略 `SteamVR` / `OpenVR` オーバーレイ統合サービス。                                          |
+| `src-tauri/src` | `src-tauri/src/services/watcher_tests.rs`      |  102 | `VRChat` 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。                                         |
+| `src-tauri/src` | `src-tauri/src/services/watcher.rs`            |  550 | `VRChat` 写真フォルダの Read-Only 監視・一覧走査・メタデータ除去再エンコードサービス。                              |
+| `src-tauri/src` | `src-tauri/src/state.rs`                       |  198 | Tauri アプリケーション共有状態 `AppState` および写真座標インメモリキャッシュ定義。                                  |
+| `root`          | `svelte.config.js`                             |    6 | —                                                                                                                   |
+| `root`          | `vite.config.ts`                               |  100 | デスクトップアプリ本体向け Vite ビルド設定                                                                          |
 
 ## 2. モジュール依存関係図
 
@@ -101,7 +101,7 @@ flowchart LR
 | `interface`           | `PhotoDetectedEvent`          | `src/core/types.ts`                      | シャッター検知時のフロントエンド通知ペイロード（生座標は含めない）                   |
 | `interface`           | `Pose`                        | `src/core/types.ts`                      | カメラの空間座標・姿勢（VRChat OSC Read-Only 生値・インメモリ専用）                  |
 | `interface`           | `OscConfig`                   | `src/core/types.ts`                      | OSC 受信の接続設定（ループバック限定・Read-Only）                                    |
-| `type`                | `OscRelayRole`                | `src/core/types.ts`                      | ローカルループバック OSC 共有リレー上の稼働役割                                      |
+| `type`                | `OscRelayRole`                | `src/core/types.ts`                      | ローカルループバック OSC 受信・共有リレー上の稼働役割                                |
 | `interface`           | `OscStatus`                   | `src/core/types.ts`                      | バックエンドから取得する OSC 受信サービスの稼働ステータス                            |
 | `interface`           | `OscPoseEvent`                | `src/core/types.ts`                      | OSC 座標受信イベントのペイロード                                                     |
 | `interface`           | `SurveyStatus`                | `src/core/types.ts`                      | 現在の調査中モード・写真監視・キャッシュ件数・OSC ステータス一式                     |
@@ -186,7 +186,7 @@ flowchart LR
 | `function`      | `export function getSearchResultName(result: MapSearchResult): string`                                                                                                             | `src/core/mapData.ts`                    | 検索結果オブジェクトから利用者向け表示名を抽出する                                                      |
 | `function`      | `export function formatSpeedLabel(speedMps: number \| undefined): string`                                                                                                          | `src/core/mapData.ts`                    | 移動速度（m/s）を表示用文字列へ整形する                                                                 |
 | `function`      | `export function formatDistanceLabel(distanceM: number \| undefined): string`                                                                                                      | `src/core/mapData.ts`                    | 水平距離（m）を表示用文字列へ整形する                                                                   |
-| `function`      | `export function resolveSurveyStatusOscConfig( current: OscConfig, osc: Pick<OscStatus, "isListening" \| "host" \| "recvPort">, ): OscConfig`                                      | `src/core/osc.ts`                        | 調査ステータス反映後の OSC 接続設定を解決する（停止時は既存設定を上書きしない）                         |
+| `function`      | `export function resolveSurveyStatusOscConfig( current: OscConfig, osc: Pick<OscStatus, "isListening" \| "mode" \| "host" \| "recvPort">, ): OscConfig`                            | `src/core/osc.ts`                        | 調査ステータス反映後の OSC 接続設定を解決する（停止時は既存設定を上書きしない）                         |
 | `function`      | `export function readStorageString(key: string, fallback: string): string;`                                                                                                        | `src/core/platform.ts`                   | localStorage から文字列値を安全に読み込む（既定値あり）                                                 |
 | `function`      | `export function readStorageString(key: string): string \| null;`                                                                                                                  | `src/core/platform.ts`                   | localStorage から文字列値を安全に読み込む（既定値なし）                                                 |
 | `function`      | `export function readStorageString( key: string, fallback: string \| null = null, ): string \| null`                                                                               | `src/core/platform.ts`                   | localStorage から文字列値を安全に読み込む                                                               |
@@ -200,6 +200,8 @@ flowchart LR
 | `function`      | `export async function checkAllUpdates( channel?: UpdateChannel, throwOnError: boolean = false, ): Promise<`                                                                       | `src/core/updater.ts`                    | 同一メジャー内の更新とメジャー引き上げ更新を分離確認する（古い世代応答時は `stale: true`）              |
 | `function`      | `export async function downloadAndInstallUpdate( onProgress?: (progress: UpdateProgressEvent) => void, scope: UpdateScope = "same-major", ): Promise<void>`                        | `src/core/updater.ts`                    | 承認済みのアップデートをダウンロード・インストールする                                                  |
 | `tauri-command` | `pub async fn start_osc( app: AppHandle, state: State<'_, AppState>, config: OscConfig, ) -> Result<OscStatus, ExplorerError>`                                                     | `src-tauri/src/commands/osc.rs`          | 指定設定で `VRChat` OSC の UDP 受信を開始（または再起動）する                                           |
+| `tauri-command` | `pub fn get_shared_osc_config(state: State<'_, AppState>) -> Result<OscConfig, ExplorerError>`                                                                                     | `src-tauri/src/commands/osc.rs`          | エコシステム共有の OSC 受信設定を読み込んで返す                                                         |
+| `tauri-command` | `pub fn save_shared_osc_config( state: State<'_, AppState>, config: OscConfig, ) -> Result<OscConfig, ExplorerError>`                                                              | `src-tauri/src/commands/osc.rs`          | エコシステム共有の OSC 受信設定を検証のうえ保存する                                                     |
 | `tauri-command` | `pub async fn stop_osc(state: State<'_, AppState>) -> Result<OscStatus, ExplorerError>`                                                                                            | `src-tauri/src/commands/osc.rs`          | `VRChat` OSC の UDP 受信を停止し、受信ポートを解放する                                                  |
 | `tauri-command` | `pub fn get_osc_status(state: State<'_, AppState>) -> Result<OscStatus, ExplorerError>`                                                                                            | `src-tauri/src/commands/osc.rs`          | 現在の OSC 受信ステータスと最新座標を取得する                                                           |
 | `tauri-command` | `pub fn get_default_paths(app: AppHandle) -> DefaultPaths`                                                                                                                         | `src-tauri/src/commands/survey.rs`       | OS 標準の既定フォルダパス（報告書保存先・`VRChat` スクリーンショット監視先）を返す                      |
@@ -222,13 +224,16 @@ flowchart LR
 | `tauri-command` | `pub fn sync_vr_overlay_heading( state: State<'_, AppState>, heading: Option<CalibratedHeading>, ) -> Result<(), ExplorerError>`                                                   | `src-tauri/src/commands/vr_overlay.rs`   | フロントエンドの自動方位補正済み方位・速度スナップショットを VR パネルへ同期する                        |
 | `pub fn`        | `pub fn run()`                                                                                                                                                                     | `src-tauri/src/lib.rs`                   | Tauri アプリケーションを初期化して起動する                                                              |
 | `pub fn`        | `pub fn sanitized(&self) -> Self`                                                                                                                                                  | `src-tauri/src/models/mod.rs`            | 各テンプレート項目から制御文字を除去し、表示上限文字数へ安全に丸める                                    |
-| `pub fn`        | `pub fn validate_osc_config(config: OscConfig) -> Result<OscConfig, ExplorerError>`                                                                                                | `src-tauri/src/services/osc/mod.rs`      | 受信設定を検証する（`toolkit-vr::osc_relay` へ委譲）                                                    |
+| `pub fn`        | `pub fn validate_osc_config(config: OscConfig) -> Result<OscConfig, ExplorerError>`                                                                                                | `src-tauri/src/services/osc/mod.rs`      | 受信設定を検証する（`toolkit-machirun` へ委譲）                                                         |
 | `pub fn`        | `pub fn to_pose_event(packet: OscPosePacket) -> OscPoseEvent`                                                                                                                      | `src-tauri/src/services/osc/mod.rs`      | `OscPosePacket` をフロントエンド通知用 `OscPoseEvent` へ変換する                                        |
-| `pub fn`        | `pub fn new() -> Self`                                                                                                                                                             | `src-tauri/src/services/osc/mod.rs`      | 停止状態の OSC サービスを生成する                                                                       |
+| `pub fn`        | `pub fn new() -> Self`                                                                                                                                                             | `src-tauri/src/services/osc/mod.rs`      | 共有 OSC 設定を読み込んだ停止状態のサービスを生成する                                                   |
+| `pub fn`        | `pub fn with_config(config: OscConfig) -> Self`                                                                                                                                    | `src-tauri/src/services/osc/mod.rs`      | 指定した初期設定で停止状態のサービスを生成する                                                          |
 | `pub fn`        | `pub fn is_listening(&self) -> bool`                                                                                                                                               | `src-tauri/src/services/osc/mod.rs`      | 受信タスクが現在稼働中かどうかを返す                                                                    |
 | `pub fn`        | `pub fn config(&self) -> OscConfig`                                                                                                                                                | `src-tauri/src/services/osc/mod.rs`      | 現在保持している OSC 接続設定を返す                                                                     |
+| `pub fn`        | `pub fn reload_shared_config(&mut self) -> OscConfig`                                                                                                                              | `src-tauri/src/services/osc/mod.rs`      | 共有 OSC 設定ファイルを再読込し、停止中であれば内部設定にも反映して返す                                 |
+| `pub fn`        | `pub fn save_shared_config(&mut self, config: &OscConfig)`                                                                                                                         | `src-tauri/src/services/osc/mod.rs`      | 検証済み OSC 設定を共有ファイルへ保存し、停止中であれば内部設定にも反映する                             |
 | `pub fn`        | `pub fn take_running(&mut self) -> Option<OscRelayHandle>`                                                                                                                         | `src-tauri/src/services/osc/mod.rs`      | 稼働中の受信ハンドルを取り出して停止状態へ遷移させる                                                    |
-| `pub fn`        | `pub fn set_running(&mut self, config: OscConfig, handle: OscRelayHandle, role: OscRelayRole)`                                                                                     | `src-tauri/src/services/osc/mod.rs`      | 新規に起動した受信ハンドルと初期ロールを登録する                                                        |
+| `pub fn`        | `pub fn set_running( &mut self, config: OscConfig, handle: OscRelayHandle, role: OscRelayRole,`                                                                                    | `src-tauri/src/services/osc/mod.rs`      | 新規に起動した受信ハンドル・初期ロール・実効ポート情報を登録する                                        |
 | `pub fn`        | `pub fn set_relay_role(&mut self, role: OscRelayRole)`                                                                                                                             | `src-tauri/src/services/osc/mod.rs`      | リレー動作ロールを更新する（Follower から Leader への自動昇格時など）                                   |
 | `pub fn`        | `pub fn set_conflict(&mut self, config: OscConfig)`                                                                                                                                | `src-tauri/src/services/osc/mod.rs`      | 外部アプリとのポート競合状態を記録する                                                                  |
 | `pub fn`        | `pub fn status( &self, latest_pose: Option<Pose>, last_received_at: Option<DateTime<Utc>>, ) -> OscStatus`                                                                         | `src-tauri/src/services/osc/mod.rs`      | 現在の OSC 受信ステータススナップショットを構築する                                                     |

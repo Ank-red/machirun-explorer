@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-pub use toolkit_vr::osc_relay::{OscConfig, OscRelayRole, Pose};
+pub use toolkit_machirun::{OscBindMode, OscConfig, OscRelayRole, OscRuntimeInfo, Pose};
 
 /// シャッター検知時点でバックエンドのメモリ内にキャッシュする写真座標エントリ
 #[derive(Debug, Clone)]
@@ -240,11 +240,15 @@ pub struct DefaultPaths {
 pub struct OscStatus {
     /// UDP 受信ループが稼働中かどうか
     pub is_listening: bool,
+    /// 実効または設定済みのポート割当方式（`auto` / `manual`）
+    pub mode: OscBindMode,
     /// バインド対象ホスト
     pub host: String,
-    /// 受信ポート番号
+    /// 固定設定の受信ポート番号
     pub recv_port: u16,
-    /// 共有リレー上の現在役割（`stopped` / `leader` / `follower` / `conflict`）
+    /// 実際にバインド中のローカル UDP ポート番号（稼働中のみ）
+    pub bound_port: Option<u16>,
+    /// 共有受信上の現在役割（`stopped` / `oscquery` / `leader` / `follower` / `conflict`）
     pub relay_role: OscRelayRole,
     /// 直近で受信した座標・姿勢（インメモリのみ）
     pub latest_pose: Option<Pose>,

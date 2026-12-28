@@ -1,11 +1,12 @@
 /**
- * ローカルループバック OSC Read-Only 受信・座標フォーマットの Tauri IPC ラッパー。
+ * ローカルループバック OSC Read-Only 受信（`OSCQuery` 自動割当／共有リレー）・座標フォーマットの Tauri IPC ラッパー。
  */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { IS_TAURI, readStorageJson, writeStorageJson } from "./platform.ts";
 import type {
+  OscBindMode,
   OscConfig,
   OscPoseEvent,
   OscRelayRole,
@@ -20,17 +21,23 @@ const EVENT_OSC_POSE = "explorer://osc-pose";
 
 /** 既定の VRChat OSC 受信設定 */
 export const DEFAULT_OSC_CONFIG: OscConfig = {
+  mode: "auto",
   host: "127.0.0.1",
   recvPort: 9001,
 };
 
-/** OSC 共有リレー役割ごとの日本語表示ラベル */
+/** OSC 受信役割ごとの日本語表示ラベル */
 const OSC_RELAY_ROLE_LABELS: Record<OscRelayRole, string> = {
   stopped: "停止中",
+  oscquery: "自動割当 (OSCQuery)",
   leader: "共有親 (leader)",
   follower: "共有受信 (follower)",
   conflict: "ポート競合 (conflict)",
 };
+
+function normalizeOscMode(rawMode: unknown): OscBindMode {
+  return rawMode === "manual" ? "manual" : "auto";
+}
 
 /**
  * 調査ステータス反映後の OSC 接続設定を解決する（停止時は既存設定を上書きしない）
@@ -39,12 +46,13 @@ const OSC_RELAY_ROLE_LABELS: Record<OscRelayRole, string> = {
  */
 export function resolveSurveyStatusOscConfig(
   current: OscConfig,
-  osc: Pick<OscStatus, "isListening" | "host" | "recvPort">,
+  osc: Pick<OscStatus, "isListening" | "mode" | "host" | "recvPort">,
 ): OscConfig {
   if (!osc.isListening) {
     return current;
   }
   return {
+    mode: normalizeOscMode(osc.mode ?? current.mode),
     host: osc.host,
     recvPort: osc.recvPort,
   };
@@ -98,6 +106,7 @@ export const OscService = {
     }
 
     return {
+      mode: normalizeOscMode(config.mode),
       host: normalizedHost,
       recvPort,
     };
@@ -116,6 +125,7 @@ export const OscService = {
           DEFAULT_OSC_CONFIG.host)
         : DEFAULT_OSC_CONFIG.host;
     return {
+      mode: normalizeOscMode(parsed.mode),
       host,
       recvPort: normalizeOscPort(parsed.recvPort, DEFAULT_OSC_CONFIG.recvPort),
     };
@@ -126,9 +136,28 @@ export const OscService = {
     const safeHost =
       OscService.normalizeLoopbackHost(config.host) ?? DEFAULT_OSC_CONFIG.host;
     writeStorageJson(OSC_SETTINGS_STORAGE_KEY, {
+      mode: normalizeOscMode(config.mode),
       host: safeHost,
       recvPort: normalizeOscPort(config.recvPort, DEFAULT_OSC_CONFIG.recvPort),
     });
+  },
+
+  /** エコシステム共有の OSC 設定を読み込む（非 Tauri ではローカル設定へフォールバック） */
+  async getSharedConfig(): Promise<OscConfig> {
+    if (!IS_TAURI) {
+      return OscService.loadConfig();
+    }
+    return invoke<OscConfig>("get_shared_osc_config");
+  },
+
+  /** エコシステム共有の OSC 設定を保存する */
+  async saveSharedConfig(config: OscConfig): Promise<OscConfig> {
+    const validated = OscService.validateConfig(config);
+    OscService.saveConfig(validated);
+    if (!IS_TAURI) {
+      return validated;
+    }
+    return invoke<OscConfig>("save_shared_osc_config", { config: validated });
   },
 
   /** 指定設定で OSC UDP 受信を開始する */
@@ -138,6 +167,7 @@ export const OscService = {
       return {
         isListening: false,
         ...validated,
+        boundPort: null,
         relayRole: "stopped",
         latestPose: null,
         lastReceivedAt: null,
@@ -152,6 +182,7 @@ export const OscService = {
       return {
         isListening: false,
         ...DEFAULT_OSC_CONFIG,
+        boundPort: null,
         relayRole: "stopped",
         latestPose: null,
         lastReceivedAt: null,
@@ -166,6 +197,7 @@ export const OscService = {
       return {
         isListening: false,
         ...DEFAULT_OSC_CONFIG,
+        boundPort: null,
         relayRole: "stopped",
         latestPose: null,
         lastReceivedAt: null,

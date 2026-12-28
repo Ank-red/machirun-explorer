@@ -94,6 +94,7 @@
     vrStatusBadgeLabel = "停止中",
     hasVrExternalConflicts = false,
     isOscListening = false,
+    oscBoundPort = null,
     oscRelayRole = "stopped",
     oscRelayRoleLabel = "停止中",
     isTogglingOsc = false,
@@ -152,6 +153,7 @@
     vrStatusBadgeLabel: string;
     hasVrExternalConflicts: boolean;
     isOscListening: boolean;
+    oscBoundPort?: number | null;
     oscRelayRole?: OscRelayRole;
     oscRelayRoleLabel?: string;
     isTogglingOsc: boolean;
@@ -391,6 +393,7 @@
         embedded={true}
         bind:oscConfig
         {isOscListening}
+        {oscBoundPort}
         {oscRelayRole}
         {oscRelayRoleLabel}
         {isTogglingOsc}

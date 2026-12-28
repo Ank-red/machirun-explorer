@@ -338,6 +338,7 @@
     vrStatusBadgeLabel={vrOverlay.statusBadgeLabel}
     hasVrExternalConflicts={vrOverlay.hasExternalConflicts}
     isOscListening={report.isOscListening}
+    oscBoundPort={report.oscBoundPort}
     oscRelayRole={report.oscRelayRole}
     oscRelayRoleLabel={report.oscRelayRoleLabel}
     isTogglingOsc={report.isTogglingOsc}

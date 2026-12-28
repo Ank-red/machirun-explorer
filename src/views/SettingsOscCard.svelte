@@ -1,10 +1,11 @@
 <!-- ローカルループバック OSC Read-Only 受信設定カード -->
 <script lang="ts">
-  import type { OscConfig, OscRelayRole } from "../core/types.ts";
+  import type { OscBindMode, OscConfig, OscRelayRole } from "../core/types.ts";
 
   let {
     oscConfig = $bindable(),
     isOscListening = false,
+    oscBoundPort = null,
     oscRelayRole = "stopped",
     oscRelayRoleLabel = "停止中",
     isTogglingOsc = false,
@@ -23,6 +24,7 @@
   }: {
     oscConfig: OscConfig;
     isOscListening: boolean;
+    oscBoundPort?: number | null;
     oscRelayRole?: OscRelayRole;
     oscRelayRoleLabel?: string;
     isTogglingOsc: boolean;
@@ -39,6 +41,15 @@
     ontoggleosc: (enabled: boolean) => void;
     onapplyoscconfig: () => void;
   } = $props();
+
+  const effectiveMode = $derived<OscBindMode>(
+    oscConfig.mode === "manual" ? "manual" : "auto",
+  );
+
+  function handleSelectMode(mode: OscBindMode): void {
+    oscConfig.mode = mode;
+    onapplyoscconfig();
+  }
 </script>
 
 <article class={embedded ? "osc-embedded" : "border round padding"}>
@@ -105,16 +116,26 @@
   </div>
 
   <div class="row wrap small-text muted top-xs meta-row">
-    <span>受信ポート: <code>{oscConfig.host}:{oscConfig.recvPort}</code></span>
+    <span>
+      受信先:
+      <code>
+        {isOscListening && oscBoundPort
+          ? `${oscConfig.host}:${oscBoundPort}`
+          : effectiveMode === "auto"
+            ? `${oscConfig.host}:自動 (OSCQuery)`
+            : `${oscConfig.host}:${oscConfig.recvPort}`}
+      </code>
+    </span>
     <span
       class={[
         "chip tiny",
         oscRelayRole === "conflict" && "error-container",
+        oscRelayRole === "oscquery" && "primary",
         oscRelayRole === "follower" && "fill",
         (oscRelayRole === "leader" || oscRelayRole === "stopped") && "border",
       ]}
     >
-      リレー: {oscRelayRoleLabel}
+      方式: {oscRelayRoleLabel}
     </span>
     <span class="max"></span>
     <span>最終受信: <code>{lastPoseTimeLabel}</code></span>
@@ -122,6 +143,37 @@
 
   <details class="top-sm">
     <summary class="small-text bold settings-summary">OSC 接続設定</summary>
+    <div class="mode-section top-xs">
+      <div class="mode-row" role="group" aria-label="OSC ポート割当方式">
+        <button
+          type="button"
+          class={["small max", effectiveMode === "auto" ? "primary" : "border"]}
+          aria-pressed={effectiveMode === "auto"}
+          disabled={isTogglingOsc}
+          onclick={() => handleSelectMode("auto")}
+        >
+          <span>自動（空きポート）</span>
+        </button>
+        <button
+          type="button"
+          class={[
+            "small max",
+            effectiveMode === "manual" ? "primary" : "border",
+          ]}
+          aria-pressed={effectiveMode === "manual"}
+          disabled={isTogglingOsc}
+          onclick={() => handleSelectMode("manual")}
+        >
+          <span>固定ポート共有</span>
+        </button>
+      </div>
+      <p class="small-text muted no-margin">
+        {effectiveMode === "auto"
+          ? "OSCQuery により空きポートを自動割当し、9001 番ポートの競合を回避します。"
+          : "指定した固定ポートで待ち受け、対応アプリ間で座標を共有中継します。"}
+      </p>
+    </div>
+
     <form
       class="config-grid top-xs"
       onsubmit={(e) => {
@@ -149,7 +201,9 @@
           bind:value={oscConfig.recvPort}
           disabled={isTogglingOsc}
         />
-        <label for="osc-recv-port-input">受信ポート</label>
+        <label for="osc-recv-port-input">
+          {effectiveMode === "auto" ? "フォールバックポート" : "受信ポート"}
+        </label>
       </div>
 
       <button type="submit" class="border" disabled={isTogglingOsc}>
@@ -176,6 +230,21 @@
   .meta-row {
     align-items: center;
     gap: 0.4rem 0.65rem;
+  }
+
+  .mode-row {
+    display: flex;
+    gap: 0.45rem;
+  }
+
+  .mode-row button {
+    margin: 0;
+  }
+
+  .mode-section {
+    display: flex;
+    flex-direction: column;
+    gap: 0.35rem;
   }
 
   .muted {

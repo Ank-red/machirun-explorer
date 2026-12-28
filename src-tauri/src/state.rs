@@ -125,9 +125,9 @@ impl AppState {
         }
     }
 
-    /// `toolkit_vr::osc_relay::SharedPoseState` を構築して返す
-    pub(crate) fn shared_pose_state(&self) -> toolkit_vr::osc_relay::SharedPoseState {
-        toolkit_vr::osc_relay::SharedPoseState {
+    /// `toolkit_machirun::SharedPoseState` を構築して返す
+    pub(crate) fn shared_pose_state(&self) -> toolkit_machirun::SharedPoseState {
+        toolkit_machirun::SharedPoseState {
             latest_pose: Arc::clone(&self.latest_pose),
             last_received_at_ms: Arc::clone(&self.last_pose_received_at_ms),
         }

@@ -1,4 +1,4 @@
-//! Explorer OSC 接続アダプタ（`toolkit-vr::osc_relay` 委譲・Leader/Follower 昇格・競合分類）の単体テスト。
+//! Explorer OSC 接続アダプタ（`toolkit-machirun` 委譲・Leader/Follower 昇格・競合分類）の単体テスト。
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;
@@ -10,15 +10,18 @@ use tokio::net::UdpSocket;
 #[test]
 fn validates_loopback_hosts_and_rejects_wildcard_bind() {
     let lh = validate_osc_config(OscConfig {
+        mode: OscBindMode::Auto,
         host: "LOCALHOST".to_string(),
         recv_port: 9001,
     })
     .expect("localhost ok");
+    assert_eq!(lh.mode, OscBindMode::Auto);
     assert_eq!(lh.host, "127.0.0.1");
     assert_eq!(lh.recv_port, 9001);
 
     assert!(
         validate_osc_config(OscConfig {
+            mode: OscBindMode::Manual,
             host: "0.0.0.0".to_string(),
             recv_port: 9001,
         })
@@ -26,6 +29,7 @@ fn validates_loopback_hosts_and_rejects_wildcard_bind() {
     );
     assert!(
         validate_osc_config(OscConfig {
+            mode: OscBindMode::Manual,
             host: "127.0.0.1".to_string(),
             recv_port: 0,
         })
@@ -66,6 +70,7 @@ async fn spawns_leader_and_follower_and_promotes_on_yield() {
     drop(probe);
 
     let cfg = OscConfig {
+        mode: OscBindMode::Manual,
         host: "127.0.0.1".to_string(),
         recv_port: port,
     };
@@ -76,13 +81,14 @@ async fn spawns_leader_and_follower_and_promotes_on_yield() {
     let follower_role = Arc::new(Mutex::new(OscRelayRole::Stopped));
     let follower_role_cb = Arc::clone(&follower_role);
 
-    let (leader_handle, leader_init) =
+    let (leader_handle, leader_init, leader_runtime) =
         spawn_osc_listener(&cfg, DEFAULT_APP_ID, leader_shared.clone(), |_| {}, |_| {})
             .await
             .expect("leader spawn ok");
     assert_eq!(leader_init, OscRelayRole::Leader);
+    assert_eq!(leader_runtime.bound_port, port);
 
-    let (follower_handle, follower_init) = spawn_osc_listener(
+    let (follower_handle, follower_init, _follower_runtime) = spawn_osc_listener(
         &cfg,
         "machirun-explorer-sub",
         follower_shared.clone(),
@@ -98,9 +104,10 @@ async fn spawns_leader_and_follower_and_promotes_on_yield() {
     assert_eq!(follower_init, OscRelayRole::Follower);
     *follower_role.lock().expect("lock") = follower_init;
 
-    let mut svc = OscService::new();
-    svc.set_running(cfg.clone(), leader_handle, leader_init);
+    let mut svc = OscService::with_config(cfg.clone());
+    svc.set_running(cfg.clone(), leader_handle, leader_init, leader_runtime);
     assert!(svc.status(None, None).is_listening);
+    assert_eq!(svc.status(None, None).bound_port, Some(port));
     assert_eq!(svc.status(None, None).relay_role, OscRelayRole::Leader);
 
     let taken_leader = svc.take_running().expect("leader handle");

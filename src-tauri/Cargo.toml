@@ -41,7 +41,8 @@ image = { version = "0.25", default-features = false, features = [
   "jpeg",
   "webp",
 ] }
-toolkit-vr = { version = "2.2.1", features = ["osc-relay"] }
+toolkit-machirun = { git = "https://github.com/Ank-red/toolkit-machirun.git", branch = "develop" }
+toolkit-vr = "2.2.1"
 
 [lints.rust]
 unsafe_code = "deny"

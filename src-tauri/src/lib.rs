@@ -98,6 +98,8 @@ pub fn run() {
             commands::osc::start_osc,
             commands::osc::stop_osc,
             commands::osc::get_osc_status,
+            commands::osc::get_shared_osc_config,
+            commands::osc::save_shared_osc_config,
             commands::vr_overlay::start_vr_overlay,
             commands::vr_overlay::stop_vr_overlay,
             commands::vr_overlay::get_vr_overlay_status,

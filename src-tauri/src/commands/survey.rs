@@ -31,7 +31,7 @@ pub const EVENT_PHOTO_DETECTED: &str = "explorer://photo-detected";
 /// 監視処理エラー時にフロントエンドへ送出するイベント名
 pub const EVENT_WATCHER_ERROR: &str = "explorer://watcher-error";
 
-/// OS 標準の既定フォルダパス（報告書保存先・VRChat スクリーンショット監視先）を返す
+/// OS 標準の既定フォルダパス（報告書保存先・`VRChat` スクリーンショット監視先）を返す
 #[tauri::command]
 pub fn get_default_paths(app: AppHandle) -> DefaultPaths {
     DefaultPaths {
@@ -104,7 +104,7 @@ fn collect_allowed_report_roots(
     Ok(roots)
 }
 
-/// OS に応じた VRChat スクリーンショット既定フォルダを解決する
+/// OS に応じた `VRChat` スクリーンショット既定フォルダを解決する
 pub(crate) fn resolve_default_vrchat_watch_dir(app: &AppHandle) -> PathBuf {
     #[cfg(target_os = "linux")]
     if let Some(proton_dir) = find_linux_proton_vrchat_pictures() {
@@ -156,7 +156,7 @@ pub fn get_survey_status(state: State<'_, AppState>) -> Result<SurveyStatus, Exp
     build_survey_status(&state)
 }
 
-/// 調査中モード ON/OFF（VRChat 写真監視と OSC 受信の有効／無効スイッチ）を切り替える
+/// 調査中モード ON/OFF（`VRChat` 写真監視と OSC 受信の有効／無効スイッチ）を切り替える
 #[tauri::command]
 pub async fn set_survey_mode(
     app: AppHandle,
@@ -207,7 +207,7 @@ pub(crate) async fn apply_survey_mode_internal(
     Ok(SurveyModeResult { status, warning })
 }
 
-/// VRChat 写真フォルダを Read-Only 走査して一覧を返す
+/// `VRChat` 写真フォルダを Read-Only 走査して一覧を返す
 #[tauri::command]
 pub async fn list_vrchat_photos(
     app: AppHandle,
@@ -279,6 +279,38 @@ pub async fn get_photo_preview(
         .map_err(|e| ExplorerError::Report(format!("プレビュー読込タスク失敗: {e}")))?
 }
 
+async fn load_selected_photo_for_report(
+    state: &AppState,
+    allowed_roots: &[PathBuf],
+    selected_path: Option<PathBuf>,
+) -> Result<
+    (
+        Option<PathBuf>,
+        Option<Vec<u8>>,
+        Option<String>,
+        Option<CachedPhotoPose>,
+    ),
+    ExplorerError,
+> {
+    let Some(raw_photo_path) = selected_path else {
+        return Ok((None, None, None, None));
+    };
+    let canonical = ensure_allowed_photo_path(&raw_photo_path, allowed_roots)?;
+    let bytes = tokio::task::spawn_blocking({
+        let path_clone = canonical.clone();
+        move || read_photo_bytes_readonly(&path_clone)
+    })
+    .await
+    .map_err(|e| ExplorerError::Report(format!("写真読込タスク失敗: {e}")))??;
+
+    let name = canonical
+        .file_name()
+        .and_then(|n| n.to_str())
+        .map(ToString::to_string);
+    let pose_entry = lock_or_err(&state.photo_pose_cache)?.get(&canonical);
+    Ok((Some(canonical), Some(bytes), name, pose_entry))
+}
+
 /// セッション非依存で「報告書作成」（汎用公文書 PDF ＋ 座標非含有控え記録）を実行する
 #[tauri::command]
 pub async fn create_report(
@@ -325,29 +357,8 @@ pub async fn create_report(
         .filter(|s| !s.is_empty())
         .map(PathBuf::from);
 
-    let (canonical_photo, photo_bytes, source_photo_name, cached_pose): (
-        Option<PathBuf>,
-        Option<Vec<u8>>,
-        Option<String>,
-        Option<CachedPhotoPose>,
-    ) = if let Some(raw_photo_path) = selected_path {
-        let canonical = ensure_allowed_photo_path(&raw_photo_path, &allowed_roots)?;
-        let bytes = tokio::task::spawn_blocking({
-            let path_clone = canonical.clone();
-            move || read_photo_bytes_readonly(&path_clone)
-        })
-        .await
-        .map_err(|e| ExplorerError::Report(format!("写真読込タスク失敗: {e}")))??;
-
-        let name = canonical
-            .file_name()
-            .and_then(|n| n.to_str())
-            .map(ToString::to_string);
-        let pose_entry = lock_or_err(&state.photo_pose_cache)?.get(&canonical);
-        (Some(canonical), Some(bytes), name, pose_entry)
-    } else {
-        (None, None, None, None)
-    };
+    let (canonical_photo, photo_bytes, source_photo_name, cached_pose) =
+        load_selected_photo_for_report(&state, &allowed_roots, selected_path).await?;
 
     let has_cached_pose = cached_pose.as_ref().and_then(|c| c.pose).is_some();
 

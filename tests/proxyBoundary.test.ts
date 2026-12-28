@@ -1,6 +1,4 @@
-/**
- * Svelte 5 `$state` Proxy 境界で `structuredClone()` が失敗する問題を防止する検証テスト。
- */
+/** Svelte 5 `$state` Proxy 境界で `structuredClone()` が失敗する問題を防止する検証テスト。 */
 import { describe, expect, test } from "bun:test";
 import { createProxyTrapMock } from "@ankred/toolkit-dev/testing";
 import { OscService } from "../src/core/osc.ts";

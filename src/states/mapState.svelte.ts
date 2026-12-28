@@ -1,6 +1,4 @@
-/**
- * `@ankred/toolkit-machirun` 統合地図タブの状態管理クラス。
- */
+/** `@ankred/toolkit-machirun` 統合地図タブの状態管理クラス。 */
 
 // ─── ① 外部・標準モジュール import ───────────────────────────
 
@@ -12,25 +10,6 @@ import {
   searchMapFeatures,
   worldToGeo,
 } from "@ankred/toolkit-machirun";
-import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
-import {
-  buildTransformKey,
-  CLOUD_MAP_CATALOG_URL,
-  collectCategorySummaries,
-  CURRENT_POSITION_ENDPOINT_ID,
-  DEFAULT_MAP_CENTER,
-  DEFAULT_WORLD_TRANSFORM,
-  extractTransitLayers,
-  poseToGeoCenter,
-  poseToPositionSample,
-  resolveRouteEndpointFromHit,
-  solveLocalRoute,
-  TRAVEL_MODE_LABELS,
-  updateSearchReferenceWorld,
-} from "../core/mapData.ts";
-
-// ─── ② 型インポート ─────────────────────────────────────────
-
 import type {
   GeoBounds,
   GeoPoint,
@@ -52,6 +31,23 @@ import type {
   WorldCoordinateTransform,
   WorldPoint,
 } from "@ankred/toolkit-machirun";
+import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
+// ─── ② 型インポート ─────────────────────────────────────────
+import {
+  buildTransformKey,
+  CLOUD_MAP_CATALOG_URL,
+  collectCategorySummaries,
+  CURRENT_POSITION_ENDPOINT_ID,
+  DEFAULT_MAP_CENTER,
+  DEFAULT_WORLD_TRANSFORM,
+  extractTransitLayers,
+  poseToGeoCenter,
+  poseToPositionSample,
+  resolveRouteEndpointFromHit,
+  solveLocalRoute,
+  TRAVEL_MODE_LABELS,
+  updateSearchReferenceWorld,
+} from "../core/mapData.ts";
 import type { MapCategorySummary } from "../core/mapData.ts";
 import type { Pose } from "../core/types.ts";
 
@@ -62,10 +58,7 @@ const MAX_SEARCH_RESULTS = 30;
 
 // ─── ⑤ 公開クラス ───────────────────────────────────────────
 
-/**
- * クラウド地図の自動読込・検索・カテゴリフィルタ・Heading-Up・マルチモーダル経路探索・
- * 自動方位補正付き位置追跡を担う状態クラス
- */
+/** クラウド地図の自動読込・検索・カテゴリフィルタ・Heading-Up・マルチモーダル経路探索・ 自動方位補正付き位置追跡を担う状態クラス */
 export class MapState {
   /** 読み込み済みの地図レイヤー一覧（大型データのため参照置換のみ追跡） */
   layers = $state.raw<MapLayerSource[]>([]);
@@ -167,6 +160,7 @@ export class MapState {
 
   private positionTracker: PositionTracker;
   private readonly motionDetector = new CameraPoseMotionDetector();
+  private readonly sampleConverter = poseToPositionSample;
   private trackerTransformKey: string;
   private lastTrackedPoseKey = "";
   private lastPoseInput: { pose: Pose; receivedAtIso?: string | null } | null =
@@ -206,12 +200,12 @@ export class MapState {
 
   /** OSC 生座標を変換した位置サンプルを返す */
   toPositionSample(pose: Pose | null): PositionSample | null {
-    return poseToPositionSample(pose);
+    return this.sampleConverter(pose);
   }
 
   /**
-   * 最新の VRChat OSC 座標を `PositionTracker` へ投入し、
-   * 自動方位補正・速度平滑化済みスナップショットを更新する
+   * 最新の VRChat OSC 座標を `PositionTracker` へ投入し、 自動方位補正・速度平滑化済みスナップショットを更新する
+   *
    * @param pose OSC 座標・姿勢（未取得時は `null`）
    * @param receivedAtIso 受信日時 ISO-8601 文字列
    */
@@ -337,6 +331,7 @@ export class MapState {
 
   /**
    * クラウド配信中の最新地図データを一括取得して反映する
+   *
    * @param options 取得オプション（`bustCache: true` でキャッシュを回避して再取得）
    */
   async loadCloudMap(options?: { bustCache?: boolean }): Promise<void> {
@@ -449,6 +444,7 @@ export class MapState {
 
   /**
    * 道路・公共交通ネットワーク上で 2 点間の経路を探索する
+   *
    * @param startId 出発地ノード ID または `CURRENT_POSITION_ENDPOINT_ID`
    * @param goalId 目的地ノード ID または `CURRENT_POSITION_ENDPOINT_ID`
    * @param modeOverride 移動手段の上書き指定（省略時は `this.travelMode`）

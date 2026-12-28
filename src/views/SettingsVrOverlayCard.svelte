@@ -1,7 +1,5 @@
 <!-- 簡略 VR オーバーレイ設定カード（調査モード切替ボタン＋現在地周辺ミニマップ構成） -->
 <script lang="ts">
-  import { VrOverlayService } from "../core/vrOverlay.ts";
-  import SettingsVrMinimapPreview from "./SettingsVrMinimapPreview.svelte";
   import type { PositionSnapshot } from "@ankred/toolkit-machirun";
   import type {
     CoexistenceMode,
@@ -11,6 +9,8 @@
     VrOverlayConfig,
     VrOverlayStatus,
   } from "../core/types.ts";
+  import { VrOverlayService } from "../core/vrOverlay.ts";
+  import SettingsVrMinimapPreview from "./SettingsVrMinimapPreview.svelte";
 
   const MOUNT_PRESET_OPTIONS: {
     id: MountPreset;
@@ -347,8 +347,8 @@
 
   .overlay-layout {
     display: grid;
-    gap: 1rem;
     grid-template-columns: 15rem minmax(0, 1fr);
+    gap: 1rem;
   }
 
   .peer-chips {
@@ -362,11 +362,11 @@
   }
 
   .preset-btn {
-    align-items: flex-start;
-    block-size: auto;
     display: flex;
     flex-direction: column;
+    align-items: flex-start;
     gap: 0.1rem;
+    block-size: auto;
     min-block-size: 3rem;
     padding: 0.45rem 0.65rem;
     text-align: left;
@@ -374,8 +374,8 @@
 
   .preset-grid {
     display: grid;
-    gap: 0.5rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.5rem;
   }
 
   .preset-hint {
@@ -402,17 +402,17 @@
   }
 
   .preview-frame {
-    align-items: center;
-    aspect-ratio: 4 / 5;
     display: flex;
     justify-content: center;
-    overflow: hidden;
+    align-items: center;
+    aspect-ratio: 4 / 5;
     padding: 0.35rem;
+    overflow: hidden;
   }
 
   .preview-image {
-    block-size: 100%;
     inline-size: 100%;
+    block-size: 100%;
     object-fit: contain;
   }
 
@@ -422,13 +422,13 @@
   }
 
   .section-heading {
-    align-items: center;
     display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
     font-size: 0.98rem;
     font-weight: 600;
-    gap: 0.4rem;
     line-height: 1.35;
-    min-width: 0;
   }
 
   .settings-summary {
@@ -452,16 +452,16 @@
   }
 
   .vr-embedded {
-    background: transparent;
-    box-shadow: none;
     margin: 0;
     padding: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .tune-grid {
     display: grid;
-    gap: 0.6rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.6rem;
   }
 
   @media (max-width: 760px) {

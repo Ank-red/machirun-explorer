@@ -1,7 +1,7 @@
 <!-- 現在地周辺ミニマップ 2D プレビュー（VR オーバーレイ設定欄補助表示） -->
 <script lang="ts">
-  import { compassLabelFromYaw, formatSpeedLabel } from "../core/mapData.ts";
   import type { PositionSnapshot } from "@ankred/toolkit-machirun";
+  import { compassLabelFromYaw, formatSpeedLabel } from "../core/mapData.ts";
   import type { Pose } from "../core/types.ts";
 
   let {
@@ -104,8 +104,8 @@
   .metrics-row {
     display: flex;
     flex-wrap: wrap;
-    gap: 0.2rem 0.65rem;
     justify-content: space-between;
+    gap: 0.2rem 0.65rem;
   }
 
   .minimap-card {
@@ -126,9 +126,9 @@
 
   .tabular {
     font-family: var(--font-mono);
+    font-variant-numeric: tabular-nums;
     font-feature-settings:
       "calt" 1,
       "tnum" 1;
-    font-variant-numeric: tabular-nums;
   }
 </style>

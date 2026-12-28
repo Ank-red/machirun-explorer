@@ -1,6 +1,4 @@
-/**
- * ローカル報告書履歴一覧・PDF 閲覧・Discord テキストコピー状態管理クラス。
- */
+/** ローカル報告書履歴一覧・PDF 閲覧・Discord テキストコピー状態管理クラス。 */
 import {
   copyDiscordReport,
   formatDiscordReport,
@@ -19,9 +17,7 @@ export interface HistoryStateDeps {
   onError: (message: string) => void;
 }
 
-/**
- * 作成済み報告書履歴一覧と Discord コピー処理を担う状態管理クラス
- */
+/** 作成済み報告書履歴一覧と Discord コピー処理を担う状態管理クラス */
 export class HistoryState {
   /** ローカル報告書サマリー一覧（新しい順） */
   reports = $state<ReportRecordSummary[]>([]);

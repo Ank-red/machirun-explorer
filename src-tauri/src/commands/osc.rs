@@ -1,4 +1,4 @@
-//! ローカルループバック OSC Read-Only 受信制御の Tauri コマンド窓口。
+//! ローカルループバック OSC Read-Only 受信制御（`OSCQuery` 自動割当／共有リレー）の Tauri コマンド窓口。
 
 use crate::error::ExplorerError;
 use crate::models::{OscConfig, OscStatus};
@@ -9,7 +9,7 @@ use crate::services::vr_overlay::sync_overlay_panel;
 use crate::state::{AppState, lock_or_err};
 use tauri::{AppHandle, Emitter, Manager, State};
 
-/// 指定設定で VRChat OSC の UDP 受信を開始（または再起動）する
+/// 指定設定で `VRChat` OSC の UDP 受信を開始（または再起動）する
 #[tauri::command]
 pub async fn start_osc(
     app: AppHandle,
@@ -17,6 +17,25 @@ pub async fn start_osc(
     config: OscConfig,
 ) -> Result<OscStatus, ExplorerError> {
     start_osc_internal(&app, &state, config).await
+}
+
+/// エコシステム共有の OSC 受信設定を読み込んで返す
+#[tauri::command]
+pub fn get_shared_osc_config(state: State<'_, AppState>) -> Result<OscConfig, ExplorerError> {
+    let mut osc = lock_or_err(&state.osc)?;
+    Ok(osc.reload_shared_config())
+}
+
+/// エコシステム共有の OSC 受信設定を検証のうえ保存する
+#[tauri::command]
+pub fn save_shared_osc_config(
+    state: State<'_, AppState>,
+    config: OscConfig,
+) -> Result<OscConfig, ExplorerError> {
+    let validated = validate_osc_config(config)?;
+    let mut osc = lock_or_err(&state.osc)?;
+    osc.save_shared_config(&validated);
+    Ok(validated)
 }
 
 /// デスクトップ・VR オーバーレイ共通の OSC 受信開始処理
@@ -27,14 +46,18 @@ pub(crate) async fn start_osc_internal(
 ) -> Result<OscStatus, ExplorerError> {
     let config = validate_osc_config(config)?;
 
-    let previous = lock_or_err(&state.osc)?.take_running();
+    let previous = {
+        let mut osc = lock_or_err(&state.osc)?;
+        osc.save_shared_config(&config);
+        osc.take_running()
+    };
     if let Some(running) = previous {
         running.stop().await;
     }
 
     let app_for_pose = app.clone();
     let app_for_role = app.clone();
-    let (handle, initial_role) = match spawn_osc_listener(
+    let (handle, initial_role, runtime) = match spawn_osc_listener(
         &config,
         DEFAULT_APP_ID,
         state.shared_pose_state(),
@@ -68,14 +91,14 @@ pub(crate) async fn start_osc_internal(
     let last_received_at = state.last_pose_received_at()?;
 
     let mut osc = lock_or_err(&state.osc)?;
-    osc.set_running(config, handle, initial_role);
+    osc.set_running(config, handle, initial_role, runtime);
     let status = osc.status(latest_pose, last_received_at);
     drop(osc);
     sync_overlay_panel(state);
     Ok(status)
 }
 
-/// VRChat OSC の UDP 受信を停止し、受信ポートを解放する
+/// `VRChat` OSC の UDP 受信を停止し、受信ポートを解放する
 #[tauri::command]
 pub async fn stop_osc(state: State<'_, AppState>) -> Result<OscStatus, ExplorerError> {
     stop_osc_internal(&state).await

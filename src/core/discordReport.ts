@@ -1,8 +1,8 @@
 /**
  * Discord 貼り付け用 Markdown テキスト整形・コピーモジュール。
  *
- * **座標非記載原則**: 入力型 [`DiscordReportInput`] は空間座標および `world_id` を持たず、
- * 出力 Markdown テキストは常に Discord の 2,000 文字上限以内に安全に収める。
+ * **座標非記載原則**: 入力型 [`DiscordReportInput`] は空間座標および `world_id` を持たず、 出力 Markdown
+ * テキストは常に Discord の 2,000 文字上限以内に安全に収める。
  */
 
 import type { DiscordReportInput } from "./types.ts";
@@ -12,6 +12,18 @@ export const DISCORD_MAX_CHARS = 2000;
 
 /** 省略時に所見本文末尾へ付与する案内文字列 */
 const TRUNCATION_SUFFIX = "…（文字数制限により省略）";
+
+function resolvePoseStatusLabel(
+  poseStatus: DiscordReportInput["poseStatus"],
+): string {
+  if (poseStatus === "cached") {
+    return "撮影時点座標: キャッシュあり（非記載）";
+  }
+  if (poseStatus === "not_found") {
+    return "撮影時点座標: 未取得";
+  }
+  return "";
+}
 
 /**
  * 報告書の各項目から Discord 貼り付け用の整形済み Markdown テキストを生成する。
@@ -33,12 +45,7 @@ export function formatDiscordReport(input: DiscordReportInput): string {
   const reporter = input.reporter.trim() || "-";
   const area = input.area.trim() || "-";
   const photoName = input.sourcePhotoName?.trim() || "";
-  const poseLabel =
-    input.poseStatus === "cached"
-      ? "撮影時点座標: キャッシュあり（非記載）"
-      : input.poseStatus === "not_found"
-        ? "撮影時点座標: 未取得"
-        : "";
+  const poseLabel = resolvePoseStatusLabel(input.poseStatus);
 
   const metaLines = [
     `**文書番号**: ${escapeLine(docNumber)}`,
@@ -77,6 +84,7 @@ export function formatDiscordReport(input: DiscordReportInput): string {
 
 /**
  * 整形済み Markdown テキストをクリップボードへコピーする
+ *
  * @param text コピー対象テキスト
  * @returns コピー成功時は `true`、利用不可・失敗時は `false`
  */
@@ -98,6 +106,7 @@ export async function copyDiscordReport(text: string): Promise<boolean> {
 
 /**
  * Discord テキストの文字数をコードポイント基準で数える
+ *
  * @param text 対象文字列
  */
 export function countDiscordChars(text: string): number {

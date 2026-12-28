@@ -1,10 +1,10 @@
 <!-- アップデートチャンネル切替・確認・進捗・適用パネル（情報画面・設定ダイアログ共用） -->
 <script lang="ts">
-  import type { InfoState } from "../states/infoState.svelte.ts";
   import type {
     AvailableUpdateInfo,
     UpdateProgressEvent,
   } from "../core/types.ts";
+  import type { InfoState } from "../states/infoState.svelte.ts";
 
   let {
     info,
@@ -193,8 +193,8 @@
   }
 
   .status-panel {
-    line-height: 1.5;
     padding: 0.85rem 1rem;
+    line-height: 1.5;
   }
 
   .top-margin {
@@ -208,8 +208,8 @@
   }
 
   .update-toolbar {
+    justify-content: space-between;
     align-items: center;
     gap: 0.5rem;
-    justify-content: space-between;
   }
 </style>

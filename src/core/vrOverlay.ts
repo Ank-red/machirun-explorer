@@ -1,6 +1,4 @@
-/**
- * 簡略 VR オーバーレイ設定・起動制御・プレビュー描画の Tauri IPC ラッパー。
- */
+/** 簡略 VR オーバーレイ設定・起動制御・プレビュー描画の Tauri IPC ラッパー。 */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
@@ -47,9 +45,7 @@ const COEXISTENCE_MODE_LABELS: Record<CoexistenceMode, string> = {
   stackedOffset: "肘側並列表示",
 };
 
-/**
- * SteamVR / OpenVR 簡略オーバーレイの Tauri 通信・設定正規化・永続化を担うサービスクラス
- */
+/** SteamVR / OpenVR 簡略オーバーレイの Tauri 通信・設定正規化・永続化を担うサービスクラス */
 export const VrOverlayService = {
   /** 既定のオーバーレイ設定を返す */
   defaultConfig(): VrOverlayConfig {
@@ -316,7 +312,7 @@ export const VrOverlayService = {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return VrOverlayService.defaultConfig();
     }
-    return VrOverlayService.normalizeConfig(raw as Partial<VrOverlayConfig>);
+    return VrOverlayService.normalizeConfig(raw);
   },
 
   /** オーバーレイ設定を永続化する */

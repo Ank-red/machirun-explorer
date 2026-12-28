@@ -1,6 +1,4 @@
-/**
- * グローバルキーボードショートカット判定および Escape 優先順位解決の単体テスト。
- */
+/** グローバルキーボードショートカット判定および Escape 優先順位解決の単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import {
   isEditableTarget,

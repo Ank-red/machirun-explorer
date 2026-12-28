@@ -1,6 +1,4 @@
-/**
- * ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス。
- */
+/** ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス。 */
 import { createTauriWindowAdapter } from "@ankred/toolkit-ui/tauri";
 import {
   applyBeerCssColorMode,
@@ -15,9 +13,7 @@ const COLOR_MODE_STORAGE_KEY = "explorer_color_mode";
 /** Machirun Explorer のブランドテーマカラー */
 const DEFAULT_THEME_COLOR = "#80801f";
 
-/**
- * ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス
- */
+/** ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス */
 export class WindowState {
   /** ウィンドウが現在最大化状態かどうか */
   isMaximized = $state<boolean>(false);
@@ -30,6 +26,7 @@ export class WindowState {
 
   /**
    * テーマ復元・最大化状態の同期を開始する
+   *
    * @returns アンマウント時のクリーンアップ関数
    */
   mount(): () => void {
@@ -87,6 +84,7 @@ export class WindowState {
 
   /** 画面を再読み込みする */
   reloadPage(): void {
+    if (!this.windowAdapter) return;
     window.location.reload();
   }
 

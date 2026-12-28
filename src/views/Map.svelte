@@ -6,6 +6,7 @@
     MapLayerPanel,
     MapRoutePanel,
   } from "@ankred/toolkit-machirun/svelte";
+  import { KEYSHORTCUT_SEARCH } from "../core/keyboard.ts";
   import {
     compassLabelFromYaw,
     CURRENT_POSITION_ENDPOINT_ID,
@@ -13,10 +14,9 @@
     formatSpeedLabel,
     getSearchResultName,
   } from "../core/mapData.ts";
-  import { KEYSHORTCUT_SEARCH } from "../core/keyboard.ts";
   import { IS_TAURI } from "../core/platform.ts";
-  import type { MapState } from "../states/mapState.svelte.ts";
   import type { Pose } from "../core/types.ts";
+  import type { MapState } from "../states/mapState.svelte.ts";
 
   let {
     mapState,
@@ -61,6 +61,7 @@
 
   /**
    * 地図タブ内の検索入力欄へフォーカスを移動する（`/` ショートカット連携用）
+   *
    * @returns 検索欄が存在しフォーカスを移動できた場合は `true`
    */
   export function focusSearch(): boolean {
@@ -374,28 +375,28 @@
 
 <style>
   .canvas-card {
-    block-size: clamp(22rem, 62dvh, 42rem);
-    min-width: 0;
-    overflow: hidden;
     position: relative;
+    min-width: 0;
+    block-size: clamp(22rem, 62dvh, 42rem);
+    overflow: hidden;
   }
 
   .canvas-empty {
-    background-color: var(--surface-container, rgba(0, 0, 0, 0.55));
-    border-radius: 0.5rem;
+    position: absolute;
     inset-block-end: 0.85rem;
     inset-inline-start: 0.85rem;
     max-inline-size: calc(100% - 1.7rem);
     padding: 0.45rem 0.75rem;
+    background-color: var(--surface-container, rgba(0, 0, 0, 0.55));
+    border-radius: 0.5rem;
     pointer-events: none;
-    position: absolute;
   }
 
   .category-chip {
-    block-size: 1.75rem;
-    font-size: 0.75rem;
     gap: 0.25rem;
+    block-size: 1.75rem;
     padding-inline: 0.55rem;
+    font-size: 0.75rem;
   }
 
   .category-chips {
@@ -405,8 +406,8 @@
   }
 
   .clear-search-btn {
-    inset: 0.25rem 0.25rem auto auto;
     position: absolute;
+    inset: 0.25rem 0.25rem auto auto;
     z-index: 12;
   }
 
@@ -424,15 +425,15 @@
 
   .layer-panel-wrap {
     max-block-size: 22rem;
-    overflow: auto;
     padding: 0 0.5rem 0.5rem;
+    overflow: auto;
   }
 
   .layer-summary {
     align-items: center;
-    cursor: pointer;
     gap: 0.4rem;
     padding: 0.65rem 0.85rem;
+    cursor: pointer;
     user-select: none;
   }
 
@@ -440,15 +441,15 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    margin: 0 auto;
     max-inline-size: 72rem;
+    margin: 0 auto;
     padding-bottom: 2rem;
   }
 
   .map-layout {
     display: grid;
-    gap: 1rem;
     grid-template-columns: minmax(0, 1fr) 21rem;
+    gap: 1rem;
     min-width: 0;
   }
 
@@ -463,21 +464,21 @@
   }
 
   .result-btn {
-    block-size: auto;
-    border-radius: 0;
     gap: 0.5rem;
     inline-size: 100%;
-    margin: 0;
     min-inline-size: 0;
+    block-size: auto;
+    margin: 0;
     padding: 0.45rem 0.65rem;
+    border-radius: 0;
   }
 
   .result-list {
-    list-style: none;
-    margin: 0;
     max-block-size: 14rem;
-    overflow: auto;
+    margin: 0;
     padding: 0;
+    overflow: auto;
+    list-style: none;
   }
 
   .result-name {
@@ -499,13 +500,13 @@
   }
 
   .section-heading {
-    align-items: center;
     display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
     font-size: 1.05rem;
     font-weight: 600;
-    gap: 0.4rem;
     line-height: 1.35;
-    min-width: 0;
   }
 
   .side-panels {
@@ -520,8 +521,8 @@
   }
 
   .status-meta {
-    gap: 0.35rem 1rem;
     justify-content: space-between;
+    gap: 0.35rem 1rem;
   }
 
   .status-position-meta {

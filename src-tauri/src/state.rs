@@ -86,9 +86,9 @@ impl PhotoPoseCache {
 
 /// アプリケーション全体で共有する状態コンテナ
 pub struct AppState {
-    /// 調査中モード（VRChat 写真フォルダ監視と OSC 受信の有効／無効スイッチ）
+    /// 調査中モード（`VRChat` 写真フォルダ監視と OSC 受信の有効／無効スイッチ）
     pub survey_mode: Arc<AtomicBool>,
-    /// VRChat スクリーンショットフォルダ監視サービス（完全 Read-Only）
+    /// `VRChat` スクリーンショットフォルダ監視サービス（完全 Read-Only）
     pub watcher: Mutex<WatcherService>,
     /// 現在監視対象に設定されているディレクトリパス
     pub watch_dir: Mutex<Option<PathBuf>>,
@@ -102,9 +102,9 @@ pub struct AppState {
     pub calibrated_heading: Mutex<Option<CalibratedHeading>>,
     /// 写真パスごとの OSC 座標インメモリキャッシュ（シャッター検知時のみ記録）
     pub photo_pose_cache: Arc<Mutex<PhotoPoseCache>>,
-    /// VRChat OSC Read-Only 受信サービス
+    /// `VRChat` OSC Read-Only 受信サービス
     pub osc: Arc<Mutex<OscService>>,
-    /// SteamVR / OpenVR 簡略オーバーレイ管理サービス
+    /// `SteamVR` / `OpenVR` 簡略オーバーレイ管理サービス
     pub vr_overlay: Mutex<VrOverlayService>,
 }
 
@@ -125,9 +125,9 @@ impl AppState {
         }
     }
 
-    /// `toolkit_vr::osc_relay::SharedPoseState` を構築して返す
-    pub(crate) fn shared_pose_state(&self) -> toolkit_vr::osc_relay::SharedPoseState {
-        toolkit_vr::osc_relay::SharedPoseState {
+    /// `toolkit_machirun::SharedPoseState` を構築して返す
+    pub(crate) fn shared_pose_state(&self) -> toolkit_machirun::SharedPoseState {
+        toolkit_machirun::SharedPoseState {
             latest_pose: Arc::clone(&self.latest_pose),
             last_received_at_ms: Arc::clone(&self.last_pose_received_at_ms),
         }

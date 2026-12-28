@@ -1,14 +1,12 @@
-/**
- * `@ankred/toolkit-machirun` 連携マップデータ・OSC 座標変換ヘルパーの単体テスト。
- */
+/** `@ankred/toolkit-machirun` 連携マップデータ・OSC 座標変換ヘルパーの単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import {
   PositionTracker,
   searchMapFeatures,
   worldToGeo,
 } from "@ankred/toolkit-machirun";
-import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
 import type { MapFeatureHit, MapLayerSource } from "@ankred/toolkit-machirun";
+import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
 import {
   buildLocalRoadNetwork,
   buildTransformKey,
@@ -249,7 +247,7 @@ describe("mapData helpers", () => {
         layerId: hiddenBusStop.entry.id,
         layerName: hiddenBusStop.entry.name,
         category: "bus-stop",
-        feature: hiddenBusStop.collection.features[0]!,
+        feature: hiddenBusStop.collection.features[0],
         center: [0, 0],
         score: 1000,
       }),
@@ -280,7 +278,7 @@ describe("mapData helpers", () => {
       "road",
     ).layer;
     const net = buildLocalRoadNetwork([roadLayer]);
-    const goalId = net.endpoints[net.endpoints.length - 1]!.id;
+    const goalId = net.endpoints[net.endpoints.length - 1].id;
 
     const drivingPlan = solveLocalRoute(
       net.graph,
@@ -443,7 +441,7 @@ describe("mapData helpers", () => {
       expect(call.cache).toBeUndefined();
       expect(new URL(call.url).searchParams.has("_cb")).toBe(false);
     }
-    expect(new URL(normal.calls[2]!.url).searchParams.get("v")).toBe(
+    expect(new URL(normal.calls[2].url).searchParams.get("v")).toBe(
       "v20261222",
     );
 
@@ -458,7 +456,7 @@ describe("mapData helpers", () => {
       expect(call.cache).toBe("no-store");
       expect(new URL(call.url).searchParams.has("_cb")).toBe(true);
     }
-    expect(new URL(busted.calls[2]!.url).searchParams.get("v")).toBe(
+    expect(new URL(busted.calls[2].url).searchParams.get("v")).toBe(
       "v20261222",
     );
   });

@@ -1,6 +1,4 @@
-/**
- * 現地調査報告書 PDF 作成・履歴一覧・テンプレート設定・調査中モード制御の Tauri IPC ラッパー。
- */
+/** 現地調査報告書 PDF 作成・履歴一覧・テンプレート設定・調査中モード制御の Tauri IPC ラッパー。 */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
@@ -43,6 +41,7 @@ const EVENT_WATCHER_ERROR = "explorer://watcher-error";
 
 /**
  * テンプレート設定項目から制御文字を取り除き最大長へ丸める
+ *
  * @param raw 入力値（部分指定可）
  */
 export function normalizeTemplateSettings(
@@ -84,9 +83,7 @@ export function normalizeTemplateSettings(
   };
 }
 
-/**
- * 報告書操作・写真参照・テンプレート設定・調査中モード切替を担うサービスクラス
- */
+/** 報告書操作・写真参照・テンプレート設定・調査中モード切替を担うサービスクラス */
 export const ReportService = {
   /** 保存済みのフォルダパス設定を読み込む */
   loadSettings(): Partial<SurveySettings> {
@@ -114,7 +111,7 @@ export const ReportService = {
     if (!raw || typeof raw !== "object" || Array.isArray(raw)) {
       return { ...DEFAULT_REPORT_TEMPLATE };
     }
-    return normalizeTemplateSettings(raw as Partial<ReportTemplateSettings>);
+    return normalizeTemplateSettings(raw);
   },
 
   /** 公文書 PDF テンプレート設定を正規化して永続化する */

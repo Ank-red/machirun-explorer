@@ -1,6 +1,4 @@
-/**
- * `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。
- */
+/** `@ankred/toolkit-machirun` を利用したローカル地図データ検証・座標変換・検索補助ヘルパー。 */
 
 // ─── ① 外部・標準モジュール import ───────────────────────────
 
@@ -15,9 +13,7 @@ import {
   resolveFeatureRouteAnchor,
   worldToGeo,
 } from "@ankred/toolkit-machirun";
-
 // ─── ② 型インポート ─────────────────────────────────────────
-
 import type {
   CategoryVisualSpec,
   GeoBounds,
@@ -144,6 +140,7 @@ export interface MapCategorySummary {
 
 /**
  * ローカル選択された GeoJSON ファイル文字列を安全に検証し、表示用レイヤーへ変換する
+ *
  * @param fileName 読み込みファイル名（レイヤー表示名および ID 生成に使用）
  * @param rawText JSON テキスト本体
  * @param category 既定カテゴリ（省略時は `"custom"`）
@@ -176,6 +173,7 @@ export function parseLocalGeoJsonLayer(
 
 /**
  * 読み込み済みレイヤー群から道路グラフを構築し、経路探索用の候補一覧を返す
+ *
  * @param layers 現在読み込まれている地図レイヤー配列
  * @param coordinateTransform ワールド⇔地理座標変換パラメータ
  */
@@ -222,6 +220,7 @@ export function buildLocalRoadNetwork(
 
 /**
  * 読み込み済みレイヤーから公共交通探索用の路線・停留所レイヤーを抽出する（非表示含む）
+ *
  * @param layers 読み込み済みレイヤー一覧
  */
 export function extractTransitLayers(
@@ -234,6 +233,7 @@ export function extractTransitLayers(
 
 /**
  * 読み込み済みレイヤー群からカテゴリ別の地物数を集計し、チップ表示順で返す
+ *
  * @param layers 読み込み済みレイヤー一覧
  */
 export function collectCategorySummaries(
@@ -267,6 +267,7 @@ export interface RouteEndpointResolveContext {
 
 /**
  * 選択した地物の最寄り道路ノード ID を解決し、候補一覧に未登録であれば追加した一覧を返す
+ *
  * @param hit 選択された地物ヒット情報
  * @param context 現在の地図レイヤー・道路グラフ・座標変換・既存端点候補
  * @returns 解決結果（近くに道路ノードがない場合は `null`）
@@ -336,6 +337,7 @@ export function resolveRouteEndpointFromHit(
 
 /**
  * 道路・公共交通ネットワーク上で 2 点間の経路を探索する
+ *
  * @param graph 道路グラフ
  * @param start 出発地（ノード ID またはワールド座標）
  * @param goal 目的地（ノード ID またはワールド座標）
@@ -371,7 +373,9 @@ export function solveLocalRoute(
 }
 
 /**
- * OSC `/usercamera/Pose` 生値を `@ankred/toolkit-machirun` の `PositionSample` へ変換する
+ * OSC `/usercamera/Pose` 生値を `@ankred/toolkit-machirun` の `PositionSample`
+ * へ変換する
+ *
  * @param pose OSC 座標・姿勢（未取得時は `null`）
  * @param timestampMs 受信エポックミリ秒
  */
@@ -398,6 +402,7 @@ export function poseToPositionSample(
 
 /**
  * OSC 座標を現在変換パラメータで地理座標へ投影する
+ *
  * @param pose OSC 座標・姿勢
  * @param transform 座標変換パラメータ
  */
@@ -410,6 +415,7 @@ export function poseToGeoCenter(
 
 /**
  * 座標変換パラメータの同一性判定用キーを生成する
+ *
  * @param transform ワールド⇔地理座標変換パラメータ
  */
 export function buildTransformKey(transform: WorldCoordinateTransform): string {
@@ -427,8 +433,8 @@ export function buildTransformKey(transform: WorldCoordinateTransform): string {
 }
 
 /**
- * 検索距離ソート用の現在地参照座標を、水平移動距離が閾値以上のときだけ更新する
- * 閾値未満の移動や高頻度受信時は既存参照をそのまま返し、不要な再検索を抑止する
+ * 検索距離ソート用の現在地参照座標を、水平移動距離が閾値以上のときだけ更新する 閾値未満の移動や高頻度受信時は既存参照をそのまま返し、不要な再検索を抑止する
+ *
  * @param current 現在保持している参照ワールド座標（未設定時は `null`）
  * @param next 最新のワールド座標（現在地消失時は `null`）
  * @param thresholdM 更新を許可する最小水平移動距離（メートル、既定: `25`）
@@ -457,6 +463,7 @@ export function updateSearchReferenceWorld(
 
 /**
  * 角度（度）を 8 方位ラベル（`N`〜`NW`）へ変換する
+ *
  * @param yawDeg 方位角（度）
  */
 export function compassLabelFromYaw(yawDeg: number | undefined): string {
@@ -468,6 +475,7 @@ export function compassLabelFromYaw(yawDeg: number | undefined): string {
 
 /**
  * 検索結果オブジェクトから利用者向け表示名を抽出する
+ *
  * @param result 横断検索結果
  */
 export function getSearchResultName(result: MapSearchResult): string {
@@ -489,6 +497,7 @@ export function getSearchResultName(result: MapSearchResult): string {
 
 /**
  * 移動速度（m/s）を表示用文字列へ整形する
+ *
  * @param speedMps 移動速度（メートル/秒）
  */
 export function formatSpeedLabel(speedMps: number | undefined): string {
@@ -500,6 +509,7 @@ export function formatSpeedLabel(speedMps: number | undefined): string {
 
 /**
  * 水平距離（m）を表示用文字列へ整形する
+ *
  * @param distanceM 距離（メートル）
  */
 export function formatDistanceLabel(distanceM: number | undefined): string {

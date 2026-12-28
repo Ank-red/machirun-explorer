@@ -1,6 +1,8 @@
-/**
- * Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。
- */
+/** Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。 */
+
+import type { OscBindMode } from "@ankred/toolkit-machirun";
+
+export type { OscBindMode };
 
 // --- Constants ---
 
@@ -186,24 +188,31 @@ export interface Pose {
 
 /** OSC 受信の接続設定（ループバック限定・Read-Only） */
 export interface OscConfig {
+  /** ポート割当方式（既定 `"auto"`: OSCQuery 空きポート、`"manual"`: 固定ポート共有リレー） */
+  mode?: OscBindMode;
   /** バインド先ホスト（`"127.0.0.1"` | `"::1"`、既定: `"127.0.0.1"`） */
   host: string;
   /** VRChat からの OSC 受信 UDP ポート（既定: `9001`） */
   recvPort: number;
 }
 
-/** ローカルループバック OSC 共有リレー上の稼働役割 */
-export type OscRelayRole = "stopped" | "leader" | "follower" | "conflict";
+/** ローカルループバック OSC 受信・共有リレー上の稼働役割 */
+export type OscRelayRole =
+  "stopped" | "oscquery" | "leader" | "follower" | "conflict";
 
 /** バックエンドから取得する OSC 受信サービスの稼働ステータス */
 export interface OscStatus {
   /** UDP 受信ループが稼働中かどうか */
   isListening: boolean;
+  /** 実効または設定済みのポート割当方式 */
+  mode?: OscBindMode;
   /** バインド対象ホスト */
   host: string;
-  /** 受信ポート番号 */
+  /** 固定設定の受信ポート番号 */
   recvPort: number;
-  /** 共有リレー上の現在役割（`stopped` / `leader` / `follower` / `conflict`） */
+  /** 実際にバインド中のローカル UDP ポート番号（稼働中のみ） */
+  boundPort?: number | null;
+  /** 共有リレー上の現在役割（`stopped` / `oscquery` / `leader` / `follower` / `conflict`） */
   relayRole: OscRelayRole;
   /** 直近で受信した空間座標・姿勢 */
   latestPose: Pose | null;

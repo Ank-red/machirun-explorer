@@ -4,5 +4,5 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 fn main() {
-    machirun_explorer_lib::run()
+    machirun_explorer_lib::run();
 }

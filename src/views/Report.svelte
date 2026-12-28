@@ -461,10 +461,10 @@
   }
 
   .count-card {
-    align-items: center;
     display: flex;
     flex-direction: column;
     justify-content: center;
+    align-items: center;
     min-inline-size: 9rem;
   }
 
@@ -473,17 +473,17 @@
   }
 
   .count-value {
-    align-items: baseline;
     display: inline-flex;
+    align-items: baseline;
+    margin-top: 0.2rem;
     font-size: 2rem;
     font-variant-numeric: tabular-nums;
     line-height: 1.2;
-    margin-top: 0.2rem;
   }
 
   .discord-pre {
-    margin: 0.55rem 0 0;
     max-block-size: 14rem;
+    margin: 0.55rem 0 0;
     overflow: auto;
     white-space: pre-wrap;
     word-break: break-word;
@@ -514,14 +514,14 @@
 
   .meta-grid {
     display: grid;
-    gap: 0.65rem;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.65rem;
   }
 
   .meta-grid-2 {
     display: grid;
-    gap: 0.65rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
   }
 
   .monitor-block {
@@ -548,18 +548,18 @@
   }
 
   .photo-preview-box {
-    align-items: flex-start;
     display: flex;
     flex-wrap: wrap;
+    align-items: flex-start;
     gap: 0.75rem;
     margin-top: 0.55rem;
   }
 
   .preview-img {
-    border: 1px solid var(--outline-variant, rgba(128, 128, 128, 0.3));
-    max-height: 11rem;
     max-width: 100%;
+    max-height: 11rem;
     object-fit: contain;
+    border: 1px solid var(--outline-variant, rgba(128, 128, 128, 0.3));
   }
 
   .preview-meta {
@@ -583,8 +583,8 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    margin: 0 auto;
     max-inline-size: 72rem;
+    margin: 0 auto;
     padding-bottom: 2rem;
   }
 
@@ -602,19 +602,19 @@
   }
 
   .section-heading {
-    align-items: center;
     display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
     font-size: 1.05rem;
     font-weight: 600;
-    gap: 0.4rem;
     line-height: 1.35;
-    min-width: 0;
   }
 
   .status-grid {
     display: grid;
-    gap: 1rem;
     grid-template-columns: minmax(0, 1fr) auto;
+    gap: 1rem;
   }
 
   .top-xs {

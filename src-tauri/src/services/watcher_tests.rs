@@ -1,4 +1,4 @@
-//! VRChat 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。
+//! `VRChat` 写真フォルダ監視・メタデータ除去再エンコードサービスの単体テスト。
 #![allow(clippy::unwrap_used, clippy::expect_used)]
 
 use super::*;

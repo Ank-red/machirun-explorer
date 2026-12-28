@@ -1,6 +1,4 @@
-/**
- * 変更履歴整形ヘルパー（`SettingsAboutPanel` 連携形式含む）の単体テスト。
- */
+/** 変更履歴整形ヘルパー（`SettingsAboutPanel` 連携形式含む）の単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import { groupChangelogCommits } from "@ankred/toolkit-ui/changelog";
 import { buildAboutReleases } from "../src/core/changelog.ts";
@@ -36,7 +34,7 @@ describe("buildAboutReleases", () => {
       { message: "Add: 複数背景切替に対応" },
     ]);
 
-    const grouped = groupChangelogCommits(releases[0]!.commits);
+    const grouped = groupChangelogCommits(releases[0].commits);
     expect(grouped.length).toBe(1);
     expect(grouped[0]?.category).toBe("add");
     expect(grouped[0]?.entries[0]?.summary).toBe("複数背景切替に対応");

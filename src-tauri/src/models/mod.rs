@@ -3,7 +3,7 @@
 use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::path::PathBuf;
-pub use toolkit_vr::osc_relay::{OscConfig, OscRelayRole, Pose};
+pub use toolkit_machirun::{OscBindMode, OscConfig, OscRelayRole, OscRuntimeInfo, Pose};
 
 /// シャッター検知時点でバックエンドのメモリ内にキャッシュする写真座標エントリ
 #[derive(Debug, Clone)]
@@ -12,7 +12,7 @@ pub struct CachedPhotoPose {
     pub pose: Option<Pose>,
 }
 
-/// VRChat 写真フォルダから検出・一覧取得した画像メタ情報（座標なし・Read-Only）
+/// `VRChat` 写真フォルダから検出・一覧取得した画像メタ情報（座標なし・Read-Only）
 #[derive(Debug, Clone, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct VrchatPhotoItem {
@@ -142,7 +142,7 @@ pub struct CreateReportInput {
     /// 公文書テンプレート設定
     #[serde(default)]
     pub template: ReportTemplateSettings,
-    /// 選択された VRChat 写真ファイルの絶対パス（未添付時は `None`）
+    /// 選択された `VRChat` 写真ファイルの絶対パス（未添付時は `None`）
     pub selected_photo_path: Option<String>,
     /// 控えフォルダへメタデータ除去済み写真ファイルを複製するか
     pub copy_photo_locally: bool,
@@ -230,7 +230,7 @@ pub struct CreateReportResult {
 pub struct DefaultPaths {
     /// 報告書控え保存先ルートディレクトリ
     pub reports_base_dir: PathBuf,
-    /// VRChat スクリーンショット監視先ディレクトリ
+    /// `VRChat` スクリーンショット監視先ディレクトリ
     pub watch_dir: PathBuf,
 }
 
@@ -240,11 +240,15 @@ pub struct DefaultPaths {
 pub struct OscStatus {
     /// UDP 受信ループが稼働中かどうか
     pub is_listening: bool,
+    /// 実効または設定済みのポート割当方式（`auto` / `manual`）
+    pub mode: OscBindMode,
     /// バインド対象ホスト
     pub host: String,
-    /// 受信ポート番号
+    /// 固定設定の受信ポート番号
     pub recv_port: u16,
-    /// 共有リレー上の現在役割（`stopped` / `leader` / `follower` / `conflict`）
+    /// 実際にバインド中のローカル UDP ポート番号（稼働中のみ）
+    pub bound_port: Option<u16>,
+    /// 共有受信上の現在役割（`stopped` / `oscquery` / `leader` / `follower` / `conflict`）
     pub relay_role: OscRelayRole,
     /// 直近で受信した座標・姿勢（インメモリのみ）
     pub latest_pose: Option<Pose>,
@@ -268,7 +272,7 @@ pub struct OscPoseEvent {
 pub struct SurveyStatus {
     /// 調査中モードが ON かどうか
     pub survey_mode: bool,
-    /// VRChat 写真フォルダ監視が稼働中かどうか
+    /// `VRChat` 写真フォルダ監視が稼働中かどうか
     pub is_monitoring: bool,
     /// 現在監視対象のディレクトリパス
     pub watch_dir: Option<PathBuf>,
@@ -299,7 +303,7 @@ mod tests {
             recipient_title: "管理者\t殿".to_string(),
             document_title: "   ".to_string(),
             stamp_top: "確認完了テスト上限超".to_string(),
-            stamp_bottom: "".to_string(),
+            stamp_bottom: String::new(),
             footer_name: " ".to_string(),
         };
         let sanitized = raw.sanitized();

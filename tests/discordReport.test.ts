@@ -1,6 +1,4 @@
-/**
- * Discord 貼り付け用 Markdown 出力・2,000 文字制限・座標非記載原則の単体テスト。
- */
+/** Discord 貼り付け用 Markdown 出力・2,000 文字制限・座標非記載原則の単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import {
   countDiscordChars,

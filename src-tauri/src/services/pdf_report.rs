@@ -93,7 +93,7 @@ fn bundled_font() -> Result<&'static Font, ExplorerError> {
     }
 }
 
-/// A4 公文書スタイルの汎用オフライン PDF 1.4 バイト列を生成する（座標・world_id 非含有）
+/// A4 公文書スタイルの汎用オフライン PDF 1.4 バイト列を生成する（座標・`world_id` 非含有）
 pub fn generate_official_report_pdf(input: &PdfReportInput) -> Result<GeneratedPdf, ExplorerError> {
     let font = bundled_font()?;
     let mut glyphs = GlyphCache::new(font);
@@ -167,7 +167,38 @@ pub fn generate_official_report_pdf(input: &PdfReportInput) -> Result<GeneratedP
     }
     pages.push(page);
 
-    let mut cursor = first_slice_end;
+    append_continuation_pages(
+        &mut pages,
+        &mut glyphs,
+        input,
+        &template,
+        &wrapped_lines,
+        first_slice_end,
+        body_size,
+        line_height,
+    );
+    draw_page_footers(&mut pages, &mut glyphs, &template);
+
+    let total_pages = pages.len();
+    let pdf_bytes = build_pdf_1_4(&pages, &template.footer_name)?;
+    Ok(GeneratedPdf {
+        bytes: pdf_bytes,
+        page_count: total_pages,
+    })
+}
+
+#[allow(clippy::too_many_arguments)]
+fn append_continuation_pages(
+    pages: &mut Vec<RgbCanvas>,
+    glyphs: &mut GlyphCache<'_>,
+    input: &PdfReportInput,
+    template: &ReportTemplateSettings,
+    wrapped_lines: &[String],
+    initial_cursor: usize,
+    body_size: f32,
+    line_height: i32,
+) {
+    let mut cursor = initial_cursor;
     while cursor < wrapped_lines.len() && pages.len() < MAX_PDF_PAGES {
         let mut next_page = RgbCanvas::new(PAGE_WIDTH, PAGE_HEIGHT);
         draw_official_page_frame(&mut next_page);
@@ -240,8 +271,14 @@ pub fn generate_official_report_pdf(input: &PdfReportInput) -> Result<GeneratedP
         }
         cursor = end;
     }
+}
 
-    let footer_left = build_footer_label(&template);
+fn draw_page_footers(
+    pages: &mut [RgbCanvas],
+    glyphs: &mut GlyphCache<'_>,
+    template: &ReportTemplateSettings,
+) {
+    let footer_left = build_footer_label(template);
     let total_pages = pages.len();
     for (idx, p) in pages.iter_mut().enumerate() {
         let clamped_footer = glyphs.truncate_to_width(&footer_left, 19.0, CONTENT_WIDTH - 120);
@@ -264,12 +301,6 @@ pub fn generate_official_report_pdf(input: &PdfReportInput) -> Result<GeneratedP
             COLOR_MUTED,
         );
     }
-
-    let pdf_bytes = build_pdf_1_4(&pages, &template.footer_name)?;
-    Ok(GeneratedPdf {
-        bytes: pdf_bytes,
-        page_count: total_pages,
-    })
 }
 
 fn build_footer_label(template: &ReportTemplateSettings) -> String {
@@ -333,6 +364,54 @@ fn draw_official_page_frame(page: &mut RgbCanvas) {
     );
 }
 
+fn draw_receipt_stamp(
+    page: &mut RgbCanvas,
+    glyphs: &mut GlyphCache<'_>,
+    template: &ReportTemplateSettings,
+) {
+    let stamp_cx = MARGIN_X + CONTENT_WIDTH - 64;
+    let stamp_cy = MARGIN_TOP + 62;
+    page.draw_circle_outline(stamp_cx, stamp_cy, 54, 4, COLOR_STAMP_RED);
+    page.fill_rect(stamp_cx - 48, stamp_cy - 1, 96, 2, COLOR_STAMP_RED);
+
+    if !template.stamp_top.is_empty() {
+        let font_size = stamp_label_font_size(&template.stamp_top);
+        let top_label = glyphs.truncate_to_width(&template.stamp_top, font_size, 88);
+        let tw = glyphs.measure_text(&top_label, font_size).ceil() as i32;
+        let top_y = if font_size <= 15.0 {
+            stamp_cy - 28
+        } else {
+            stamp_cy - 34
+        };
+        glyphs.draw_text(
+            page,
+            &top_label,
+            stamp_cx - tw / 2,
+            top_y,
+            font_size,
+            COLOR_STAMP_RED,
+        );
+    }
+    if !template.stamp_bottom.is_empty() {
+        let font_size = stamp_label_font_size(&template.stamp_bottom);
+        let bottom_label = glyphs.truncate_to_width(&template.stamp_bottom, font_size, 88);
+        let bw = glyphs.measure_text(&bottom_label, font_size).ceil() as i32;
+        let bottom_y = if font_size <= 15.0 {
+            stamp_cy + 10
+        } else {
+            stamp_cy + 8
+        };
+        glyphs.draw_text(
+            page,
+            &bottom_label,
+            stamp_cx - bw / 2,
+            bottom_y,
+            font_size,
+            COLOR_STAMP_RED,
+        );
+    }
+}
+
 fn draw_header_block(
     page: &mut RgbCanvas,
     glyphs: &mut GlyphCache<'_>,
@@ -377,47 +456,7 @@ fn draw_header_block(
     );
 
     if show_stamp {
-        let stamp_cx = MARGIN_X + CONTENT_WIDTH - 64;
-        let stamp_cy = MARGIN_TOP + 62;
-        page.draw_circle_outline(stamp_cx, stamp_cy, 54, 4, COLOR_STAMP_RED);
-        page.fill_rect(stamp_cx - 48, stamp_cy - 1, 96, 2, COLOR_STAMP_RED);
-
-        if !template.stamp_top.is_empty() {
-            let font_size = stamp_label_font_size(&template.stamp_top);
-            let top_label = glyphs.truncate_to_width(&template.stamp_top, font_size, 88);
-            let tw = glyphs.measure_text(&top_label, font_size).ceil() as i32;
-            let top_y = if font_size <= 15.0 {
-                stamp_cy - 28
-            } else {
-                stamp_cy - 34
-            };
-            glyphs.draw_text(
-                page,
-                &top_label,
-                stamp_cx - tw / 2,
-                top_y,
-                font_size,
-                COLOR_STAMP_RED,
-            );
-        }
-        if !template.stamp_bottom.is_empty() {
-            let font_size = stamp_label_font_size(&template.stamp_bottom);
-            let bottom_label = glyphs.truncate_to_width(&template.stamp_bottom, font_size, 88);
-            let bw = glyphs.measure_text(&bottom_label, font_size).ceil() as i32;
-            let bottom_y = if font_size <= 15.0 {
-                stamp_cy + 10
-            } else {
-                stamp_cy + 8
-            };
-            glyphs.draw_text(
-                page,
-                &bottom_label,
-                stamp_cx - bw / 2,
-                bottom_y,
-                font_size,
-                COLOR_STAMP_RED,
-            );
-        }
+        draw_receipt_stamp(page, glyphs, template);
     }
 
     let left_max_w = (right_edge - MARGIN_X - 16).max(200);
@@ -474,10 +513,14 @@ fn draw_header_block(
         COLOR_INK,
     );
 
+    draw_header_banner(page, glyphs, &template.document_title);
+}
+
+fn draw_header_banner(page: &mut RgbCanvas, glyphs: &mut GlyphCache<'_>, document_title: &str) {
     let banner_y = MARGIN_TOP + 252;
     let banner_h = 84;
     page.fill_rect(MARGIN_X, banner_y, CONTENT_WIDTH, banner_h, COLOR_HEADER_BG);
-    let heading_raw = format_banner_heading(&template.document_title);
+    let heading_raw = format_banner_heading(document_title);
     let heading = glyphs.truncate_to_width(&heading_raw, 40.0, CONTENT_WIDTH - 48);
     let hw = glyphs.measure_text(&heading, 40.0).ceil() as i32;
     glyphs.draw_text(
@@ -519,8 +562,7 @@ fn draw_metadata_table(
     let photo_name = input
         .source_photo_name
         .as_deref()
-        .map(display_or_dash)
-        .unwrap_or("（選択写真なし）");
+        .map_or("（選択写真なし）", display_or_dash);
 
     let rows = [
         ("1. 調査件名", display_or_dash(&input.title)),

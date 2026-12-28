@@ -10,6 +10,7 @@ const BARE_SEMVER_PATTERN = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/i;
 /**
  * ビルド時注入の変更履歴（`releases` 形式）から内部開発コミット（`Dev:` 等）および
  * バージョン表記のみのコミットを除外し、`SettingsAboutPanel` 向けのリリース配列へ変換する
+ *
  * @param rawReleases ビルド時注入のリリース別変更履歴
  */
 export function buildAboutReleases(

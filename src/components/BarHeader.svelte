@@ -1,6 +1,5 @@
 <!-- アプリ上部の 3 タブ切替・設定ダイアログ起動ボタン・調査中モード・OSC 状態表示ヘッダーバー -->
 <script lang="ts">
-  import BrandWordmark from "./BrandWordmark.svelte";
   import { KEYSHORTCUT_SETTINGS } from "../core/keyboard.ts";
   import { IS_TAURI } from "../core/platform.ts";
   import type {
@@ -8,6 +7,7 @@
     OscRelayRole,
     SettingsCategoryId,
   } from "../core/types.ts";
+  import BrandWordmark from "./BrandWordmark.svelte";
 
   const TABS: { id: AppMode; label: string; icon: string; title: string }[] = [
     {
@@ -152,52 +152,52 @@
 
 <style>
   .app-header {
-    align-items: center;
-    block-size: auto;
+    position: sticky;
+    inset-block-start: 0;
+    z-index: 100;
     display: flex;
     flex-direction: column;
-    inset-block-start: 0;
+    align-items: center;
     max-width: 100%;
+    block-size: auto;
     padding: 0.45rem 0.65rem 0.25rem;
-    position: sticky;
-    z-index: 100;
   }
 
   .app-toolbar {
-    align-self: center;
-    block-size: auto;
     flex-wrap: wrap;
+    align-self: center;
     gap: 0.45rem;
     max-inline-size: 72rem;
-    min-block-size: 3.25rem;
-    min-width: 0;
-    padding: 0.45rem 0.6rem;
     width: 100%;
+    min-width: 0;
+    block-size: auto;
+    min-block-size: 3.25rem;
+    padding: 0.45rem 0.6rem;
   }
 
   .brand-slot {
-    align-items: center;
-    block-size: auto;
     display: inline-flex;
     flex-shrink: 0;
-    margin: 0;
+    align-items: center;
     min-inline-size: 0;
+    block-size: auto;
+    margin: 0;
     padding: 0.2rem 0.35rem 0.2rem 0.15rem;
   }
 
   .header-actions {
-    align-items: center;
     display: inline-flex;
     flex-wrap: wrap;
-    gap: 0.35rem;
     justify-content: flex-end;
+    align-items: center;
+    gap: 0.35rem;
     min-width: 0;
   }
 
   .mode-switch {
-    align-items: center;
     display: inline-flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.3rem;
     min-width: 0;
   }
@@ -244,19 +244,19 @@
 
     .mode-switch {
       display: grid;
-      gap: 0.25rem;
       grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 0.25rem;
       width: 100%;
     }
 
     .tab-btn {
       flex-direction: column;
-      font-size: 0.7rem;
       gap: 0.1rem;
-      height: auto;
-      line-height: 1.1;
       min-inline-size: 0;
+      height: auto;
       padding: 0.35rem 0.2rem;
+      font-size: 0.7rem;
+      line-height: 1.1;
     }
 
     .tab-btn i {

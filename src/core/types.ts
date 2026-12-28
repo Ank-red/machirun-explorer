@@ -1,6 +1,4 @@
-/**
- * Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。
- */
+/** Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。 */
 
 import type { OscBindMode } from "@ankred/toolkit-machirun";
 

@@ -1,12 +1,12 @@
 <!-- ボーダーレスウィンドウ用のタイトルバー・メニュー・更新通知ラッパー -->
 <script lang="ts">
   import { BarTitle as ToolkitBarTitle } from "@ankred/toolkit-ui/svelte";
-  import { IS_TAURI } from "../core/platform.ts";
   import type {
     TitlebarAction,
     TitlebarMenu,
     TitlebarWindowAdapter,
   } from "@ankred/toolkit-ui/types";
+  import { IS_TAURI } from "../core/platform.ts";
   import type { AppMode, SettingsCategoryId } from "../core/types.ts";
 
   let {

@@ -1,6 +1,4 @@
-/**
- * OSC ステータス反映時の設定保持・モード正規化・リレー役割表示ラベルの単体テスト。
- */
+/** OSC ステータス反映時の設定保持・モード正規化・リレー役割表示ラベルの単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import {
   DEFAULT_OSC_CONFIG,

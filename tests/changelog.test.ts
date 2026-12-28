@@ -1,6 +1,4 @@
-/**
- * 変更履歴整形ヘルパー（`SettingsAboutPanel` 連携形式含む）の単体テスト。
- */
+/** 変更履歴整形ヘルパー（`SettingsAboutPanel` 連携形式含む）の単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import { groupChangelogCommits } from "@ankred/toolkit-ui/changelog";
 import { buildAboutReleases } from "../src/core/changelog.ts";

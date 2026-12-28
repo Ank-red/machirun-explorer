@@ -36,8 +36,7 @@ VRChat 向けの汎用現地調査報告書 PDF 作成・Discord テキスト出
 
 ## 開発者向けドキュメント
 
-- 開発・ビルド・検証手順: [README/DEVELOPMENT.md](./README/DEVELOPMENT.md)
-- コーディング規約: [README/CODING_STANDARDS.md](./README/CODING_STANDARDS.md)
+- 開発規約・検証ゲート: [AGENTS.md](./AGENTS.md)
 - 変更履歴: [README/CHANGELOG.md](./README/CHANGELOG.md)
 
 ## ライセンス

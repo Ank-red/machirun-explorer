@@ -23,14 +23,14 @@
 <style>
   .brand-wordmark {
     --wordmark-color: #80801f;
-    aspect-ratio: 1396 / 192;
-    block-size: var(--wordmark-height, 1.35rem);
+    position: relative;
     display: inline-block;
     flex-shrink: 0;
+    aspect-ratio: 1396 / 192;
     inline-size: auto;
     max-inline-size: 100%;
+    block-size: var(--wordmark-height, 1.35rem);
     overflow: hidden;
-    position: relative;
     vertical-align: middle;
   }
 
@@ -39,20 +39,20 @@
   }
 
   .wordmark-glyph {
-    background-color: var(--wordmark-color);
-    block-size: 260.4167%;
-    display: block;
-    inline-size: 107.4499%;
+    position: absolute;
     inset-block-start: -80.2083%;
     inset-inline-start: -3.7249%;
+    display: block;
+    inline-size: 107.4499%;
+    block-size: 260.4167%;
+    background-color: var(--wordmark-color);
     -webkit-mask-image: var(--wordmark-mask-url);
     mask-image: var(--wordmark-mask-url);
-    -webkit-mask-position: center;
-    mask-position: center;
     -webkit-mask-repeat: no-repeat;
     mask-repeat: no-repeat;
+    -webkit-mask-position: center;
+    mask-position: center;
     -webkit-mask-size: 100% 100%;
     mask-size: 100% 100%;
-    position: absolute;
   }
 </style>

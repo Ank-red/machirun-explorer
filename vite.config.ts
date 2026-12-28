@@ -12,8 +12,8 @@ import { defineConfig } from "vite";
 import packageJson from "./package.json" with { type: "json" };
 
 /**
- * README 変換済み HTML 内の見出しレベルを、設定ダイアログ見出し配下に収まるよう調整する
- * `<h1>` / `<h2>` を `<h3>` へ揃え、`<h3>`〜`<h5>` を 1 段繰り下げて飛び越しを防止する
+ * README 変換済み HTML 内の見出しレベルを、設定ダイアログ見出し配下に収まるよう調整する `<h1>` / `<h2>` を `<h3>`
+ * へ揃え、`<h3>`〜`<h5>` を 1 段繰り下げて飛び越しを防止する
  */
 function shiftReadmeHeadings(html: string): string {
   return html.replace(
@@ -53,6 +53,9 @@ export default defineConfig(() => {
 
   return {
     root: import.meta.dirname,
+    css: {
+      transformer: "lightningcss" as const,
+    },
     publicDir: resolve(import.meta.dirname, "public"),
     define: applyReadmeHeadingShift(
       createAppDefines({

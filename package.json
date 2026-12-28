@@ -1,17 +1,13 @@
 {
   "name": "machirun-explorer",
-  "appTitle": "Machirun Explorer",
-  "private": true,
   "version": "1.0.4-pre.7",
+  "private": true,
   "description": "VRChat 向け汎用現地調査報告書 PDF 作成・Discord テキスト出力・地図閲覧・簡略 VR オーバーレイアプリ",
   "homepage": "https://machirun.ank.red/download/explorer/",
-  "repository": {
-    "type": "git",
-    "url": "git+https://github.com/Ank-red/machirun-explorer.git"
-  },
   "bugs": {
     "url": "https://github.com/Ank-red/machirun-explorer/issues"
   },
+  "license": "GPL-3.0-only",
   "author": {
     "name": "ANKRED",
     "url": "https://ank.red",
@@ -20,8 +16,11 @@
       "misskey": "https://misskey.io/@Ankred"
     }
   },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Ank-red/machirun-explorer.git"
+  },
   "type": "module",
-  "license": "GPL-3.0-only",
   "scripts": {
     "dev": "bun --bun vite",
     "build": "bun --bun vite build",
@@ -33,16 +32,8 @@
     "changelog": "ank-changelog",
     "release": "ank-release"
   },
-  "toolkitDev": {
-    "release": {
-      "changelogFile": "README/CHANGELOG.md"
-    },
-    "releaseNotes": {
-      "intro": "Windows 向けおよび Linux 向けの Machirun Explorer リリースファイルです。"
-    }
-  },
   "dependencies": {
-    "@ankred/toolkit-machirun": "github:Ank-red/toolkit-machirun#develop",
+    "@ankred/toolkit-machirun": "github:Ank-red/toolkit-machirun#prime",
     "@ankred/toolkit-ui": "^1.3.0",
     "@fontsource-variable/noto-sans-jp": "^5.3.2",
     "@fontsource/monaspace-neon": "^5.3.1",
@@ -64,5 +55,14 @@
     "svelte-check": "^4.8.2",
     "typescript": "^6.0.3",
     "vite": "^8.4.6"
+  },
+  "appTitle": "Machirun Explorer",
+  "toolkitDev": {
+    "release": {
+      "changelogFile": "README/CHANGELOG.md"
+    },
+    "releaseNotes": {
+      "intro": "Windows 向けおよび Linux 向けの Machirun Explorer リリースファイルです。"
+    }
   }
 }

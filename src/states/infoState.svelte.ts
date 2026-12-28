@@ -1,26 +1,26 @@
 /** ソフトウェア情報画面の状態管理・アップデート確認・変更履歴整形 */
 import { sanitizeExternalUrl } from "@ankred/toolkit-ui";
-import { formatByteSize } from "@ankred/toolkit-ui/updater";
-import { openUrl } from "@tauri-apps/plugin-opener";
-import { buildAboutReleases } from "../core/changelog.ts";
-import { IS_TAURI } from "../core/platform.ts";
-import {
-  checkAllUpdates,
-  getLastUpdateCheckNotice,
-  getUpdateChannel,
-  setUpdateChannel,
-} from "../core/updater.ts";
 import type {
   SettingsChangelogRelease,
   SettingsLicenseItem,
 } from "@ankred/toolkit-ui/types";
+import { formatByteSize } from "@ankred/toolkit-ui/updater";
+import { openUrl } from "@tauri-apps/plugin-opener";
+import { buildAboutReleases } from "../core/changelog.ts";
 import type { RawChangelogRelease } from "../core/changelog.ts";
+import { IS_TAURI } from "../core/platform.ts";
 import type {
   LicenseAttribution,
   UpdateChannel,
   UpdateCheckSummary,
   UpdateProgressEvent,
 } from "../core/types.ts";
+import {
+  checkAllUpdates,
+  getLastUpdateCheckNotice,
+  getUpdateChannel,
+  setUpdateChannel,
+} from "../core/updater.ts";
 
 /** ソフトウェア情報画面で表示するライセンス・OSS 帰属一覧 */
 const LICENSE_ATTRIBUTIONS: LicenseAttribution[] = [
@@ -75,9 +75,7 @@ const LICENSE_ATTRIBUTIONS: LicenseAttribution[] = [
   },
 ];
 
-/**
- * ソフトウェア情報画面の状態管理・アップデート確認・外部リンク処理を担うクラス
- */
+/** ソフトウェア情報画面の状態管理・アップデート確認・外部リンク処理を担うクラス */
 export class InfoState {
   /** アプリケーションタイトル */
   readonly title = __APP_TITLE__;

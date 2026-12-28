@@ -1,6 +1,4 @@
-/**
- * 汎用公文書 PDF テンプレート設定の正規化・既定値補完テスト。
- */
+/** 汎用公文書 PDF テンプレート設定の正規化・既定値補完テスト。 */
 import { describe, expect, test } from "bun:test";
 import { normalizeTemplateSettings } from "../src/core/report.ts";
 import { DEFAULT_REPORT_TEMPLATE } from "../src/core/types.ts";

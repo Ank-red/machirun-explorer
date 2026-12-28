@@ -1,9 +1,7 @@
-/**
- * VR オーバーレイ設定正規化および既定値補完の単体テスト。
- */
+/** VR オーバーレイ設定正規化および既定値補完の単体テスト。 */
 import { describe, expect, test } from "bun:test";
-import { VrOverlayService } from "../src/core/vrOverlay.ts";
 import type { VrOverlayConfig } from "../src/core/types.ts";
+import { VrOverlayService } from "../src/core/vrOverlay.ts";
 
 describe("VrOverlayService.normalizeConfig", () => {
   test("置き場所未指定の旧設定は手首・既定視界固定設定で補完する", () => {

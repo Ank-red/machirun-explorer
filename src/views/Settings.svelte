@@ -1,16 +1,13 @@
 <!-- 共通設定ダイアログ（テンプレート・フォルダ・OSC 受信・VR オーバーレイ・ソフトウェア情報） -->
 <script lang="ts">
+  import type { PositionSnapshot } from "@ankred/toolkit-machirun";
   import {
     SettingsAboutPanel,
     SettingsDialog,
   } from "@ankred/toolkit-ui/svelte";
+  import type { SettingsCategoryItem } from "@ankred/toolkit-ui/types";
   import UpdatePanel from "../components/UpdatePanel.svelte";
   import { IS_TAURI } from "../core/platform.ts";
-  import SettingsOscCard from "./SettingsOscCard.svelte";
-  import SettingsVrOverlayCard from "./SettingsVrOverlayCard.svelte";
-  import type { PositionSnapshot } from "@ankred/toolkit-machirun";
-  import type { SettingsCategoryItem } from "@ankred/toolkit-ui/types";
-  import type { InfoState } from "../states/infoState.svelte.ts";
   import type {
     AvailableUpdateInfo,
     CoexistenceMode,
@@ -24,6 +21,9 @@
     VrOverlayConfig,
     VrOverlayStatus,
   } from "../core/types.ts";
+  import type { InfoState } from "../states/infoState.svelte.ts";
+  import SettingsOscCard from "./SettingsOscCard.svelte";
+  import SettingsVrOverlayCard from "./SettingsVrOverlayCard.svelte";
 
   const APP_ICON_URL = `${import.meta.env.BASE_URL}icon.svg`;
 
@@ -504,67 +504,67 @@
   }
 
   .readme-summary {
-    align-items: center;
-    cursor: pointer;
     display: inline-flex;
+    align-items: center;
     gap: 0.5rem;
     padding: 0.75rem 1rem;
+    cursor: pointer;
     user-select: none;
   }
 
   .readme-content {
+    padding: 0.25rem 1rem 1rem;
+    overflow-x: auto;
     line-height: 1.65;
     overflow-wrap: anywhere;
-    overflow-x: auto;
-    padding: 0.25rem 1rem 1rem;
   }
 
   .readme-content :global(h1),
   .readme-content :global(h2),
   .readme-content :global(h3),
   .readme-content :global(h4) {
+    margin: 1rem 0 0.45rem;
     font-weight: 700;
     line-height: 1.35;
-    margin: 1rem 0 0.45rem;
   }
 
   .readme-content :global(h1) {
-    font-size: 1.15rem;
     margin-top: 0;
+    font-size: 1.15rem;
   }
 
   .readme-content :global(h2) {
-    border-bottom: 1px solid var(--outline-variant);
-    font-size: 1rem;
     padding-bottom: 0.2rem;
+    font-size: 1rem;
+    border-bottom: 1px solid var(--outline-variant);
   }
 
   .readme-content :global(img) {
-    border-radius: 0.5rem;
     display: block;
+    max-width: 100%;
     height: auto;
     margin: 0.65rem 0;
-    max-width: 100%;
+    border-radius: 0.5rem;
   }
 
   .readme-content :global(pre) {
-    overflow-x: auto;
     padding: 0.75rem 0.9rem;
+    overflow-x: auto;
   }
 
   .readme-content :global(table) {
-    border-collapse: collapse;
     display: block;
-    margin: 0.65rem 0;
     max-width: 100%;
+    margin: 0.65rem 0;
     overflow-x: auto;
+    border-collapse: collapse;
   }
 
   .readme-content :global(th),
   .readme-content :global(td) {
-    border: 1px solid var(--outline-variant);
     padding: 0.35rem 0.6rem;
     text-align: left;
+    border: 1px solid var(--outline-variant);
   }
 
   .error-banner {
@@ -574,8 +574,8 @@
   }
 
   .folder-section {
-    border-block-start: 1px solid var(--outline-variant);
     padding-block-start: 1rem;
+    border-block-start: 1px solid var(--outline-variant);
   }
 
   .muted {
@@ -600,13 +600,13 @@
   }
 
   .subsection-heading {
-    align-items: center;
     display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    margin: 0;
     font-size: 0.95rem;
     font-weight: 600;
-    gap: 0.4rem;
     line-height: 1.3;
-    margin: 0;
   }
 
   .template-form {
@@ -617,8 +617,8 @@
 
   .template-grid {
     display: grid;
-    gap: 0.65rem;
     grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
   }
 
   @media (max-width: 640px) {

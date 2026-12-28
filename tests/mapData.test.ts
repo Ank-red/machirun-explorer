@@ -1,14 +1,12 @@
-/**
- * `@ankred/toolkit-machirun` 連携マップデータ・OSC 座標変換ヘルパーの単体テスト。
- */
+/** `@ankred/toolkit-machirun` 連携マップデータ・OSC 座標変換ヘルパーの単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import {
   PositionTracker,
   searchMapFeatures,
   worldToGeo,
 } from "@ankred/toolkit-machirun";
-import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
 import type { MapFeatureHit, MapLayerSource } from "@ankred/toolkit-machirun";
+import { fetchCloudMapBundle } from "@ankred/toolkit-machirun/cloud";
 import {
   buildLocalRoadNetwork,
   buildTransformKey,

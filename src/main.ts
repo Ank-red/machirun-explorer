@@ -1,6 +1,4 @@
-/**
- * Machirun Explorer フロントエンド起動エントリポイント（`document.body` 直下へマウント）。
- */
+/** Machirun Explorer フロントエンド起動エントリポイント（`document.body` 直下へマウント）。 */
 import "@fontsource-variable/noto-sans-jp";
 import "@fontsource/monaspace-neon/400.css";
 import "@fontsource/monaspace-neon/500.css";

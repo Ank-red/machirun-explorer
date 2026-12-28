@@ -131,23 +131,23 @@
   }
 
   .dropdown-button {
-    align-items: center;
     display: inline-flex;
-    gap: 0.45rem;
     justify-content: space-between;
-    margin: 0;
-    max-width: 100%;
-    min-width: 0;
-    padding-inline: 0.85rem 0.55rem;
+    align-items: center;
+    gap: 0.45rem;
     width: 100%;
+    min-width: 0;
+    max-width: 100%;
+    margin: 0;
+    padding-inline: 0.85rem 0.55rem;
   }
 
   .dropdown-container {
+    position: relative;
     display: inline-flex;
     flex-direction: column;
-    max-width: 100%;
     min-width: 0;
-    position: relative;
+    max-width: 100%;
   }
 
   .dropdown-container.full-width {
@@ -157,43 +157,43 @@
   }
 
   .dropdown-ghost {
+    visibility: hidden;
     height: 0;
     pointer-events: none;
     user-select: none;
-    visibility: hidden;
   }
 
   .dropdown-label {
-    font-size: 0.75rem;
     margin-bottom: 0.25rem;
-    opacity: 0.82;
-    overflow: hidden;
     padding-left: 0.25rem;
+    overflow: hidden;
+    font-size: 0.75rem;
     text-overflow: ellipsis;
     white-space: nowrap;
+    opacity: 0.82;
   }
 
   .dropdown-option {
+    display: flex;
+    justify-content: space-between;
     align-items: center;
-    background: transparent;
+    gap: 0.5rem;
+    inline-size: 100%;
     block-size: auto;
+    min-block-size: 2.2rem;
+    margin: 0;
+    padding: 0.45rem 0.75rem;
+    overflow: hidden;
+    font-size: 0.85rem;
+    line-height: 1.3;
+    text-align: left;
+    text-transform: none;
+    color: inherit;
+    background: transparent;
     border: none;
     border-radius: 0.4rem;
     box-shadow: none;
-    color: inherit;
     cursor: pointer;
-    display: flex;
-    font-size: 0.85rem;
-    gap: 0.5rem;
-    inline-size: 100%;
-    justify-content: space-between;
-    line-height: 1.3;
-    margin: 0;
-    min-block-size: 2.2rem;
-    overflow: hidden;
-    padding: 0.45rem 0.75rem;
-    text-align: left;
-    text-transform: none;
   }
 
   .dropdown-option::after,
@@ -207,30 +207,30 @@
   }
 
   .dropdown-option.selected {
-    background-color: rgba(0, 100, 148, 0.18);
     font-weight: 600;
+    background-color: rgba(0, 100, 148, 0.18);
   }
 
   .dropdown-panel {
-    border: 1px solid rgba(128, 128, 128, 0.26);
-    border-radius: 0.55rem;
+    position: absolute;
+    inset-block-start: calc(100% + 0.3rem);
+    inset-inline-start: 0;
+    z-index: 150;
     display: flex;
     flex-direction: column;
     gap: 0.15rem;
-    inset-block-start: calc(100% + 0.3rem);
-    inset-inline-start: 0;
-    max-block-size: 16rem;
-    max-inline-size: 100%;
     min-inline-size: 100%;
-    overflow-y: auto;
+    max-inline-size: 100%;
+    max-block-size: 16rem;
     padding: 0.35rem;
-    position: absolute;
-    z-index: 150;
+    overflow-y: auto;
+    border: 1px solid rgba(128, 128, 128, 0.26);
+    border-radius: 0.55rem;
   }
 
   .dropdown-panel.open-up {
-    inset-block-end: calc(100% + 0.3rem);
     inset-block-start: auto;
+    inset-block-end: calc(100% + 0.3rem);
   }
 
   .dropdown-sizer {

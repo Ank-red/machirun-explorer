@@ -1,6 +1,4 @@
-/**
- * ローカルループバック OSC Read-Only 受信（`OSCQuery` 自動割当／共有リレー）・座標フォーマットの Tauri IPC ラッパー。
- */
+/** ローカルループバック OSC Read-Only 受信（`OSCQuery` 自動割当／共有リレー）・座標フォーマットの Tauri IPC ラッパー。 */
 import { invoke } from "@tauri-apps/api/core";
 import { listen } from "@tauri-apps/api/event";
 import type { UnlistenFn } from "@tauri-apps/api/event";
@@ -41,6 +39,7 @@ function normalizeOscMode(rawMode: unknown): OscBindMode {
 
 /**
  * 調査ステータス反映後の OSC 接続設定を解決する（停止時は既存設定を上書きしない）
+ *
  * @param current 現在 UI が保持している接続設定（`localStorage` 復元値含む）
  * @param osc バックエンドから返された OSC 稼働ステータス
  */
@@ -66,12 +65,11 @@ function normalizeOscPort(value: unknown, fallback: number): number {
   return num;
 }
 
-/**
- * VRChat OSC Read-Only 受信の Tauri 連携・ループバック検証・設定永続化を担うサービス
- */
+/** VRChat OSC Read-Only 受信の Tauri 連携・ループバック検証・設定永続化を担うサービス */
 export const OscService = {
   /**
    * OSC ホスト文字列をループバック限定で検証・正規化する
+   *
    * @param rawHost 検証対象のホスト文字列
    * @returns 正規化済みホスト（許可外時は `null`）
    */
@@ -88,6 +86,7 @@ export const OscService = {
 
   /**
    * OSC 接続設定を検証・正規化する
+   *
    * @param config 検証する OSC 接続設定
    */
   validateConfig(config: OscConfig): OscConfig {

@@ -1,11 +1,6 @@
 {
   "extends": "@tsconfig/svelte/tsconfig.json",
   "compilerOptions": {
-    "target": "ES2023",
-    "lib": ["ES2023", "DOM", "DOM.Iterable"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
-    "types": ["svelte", "vite/client", "bun"],
     "allowArbitraryExtensions": true,
     "allowImportingTsExtensions": true,
     "allowJs": true,
@@ -13,24 +8,31 @@
     "erasableSyntaxOnly": true,
     "esModuleInterop": true,
     "forceConsistentCasingInFileNames": true,
+    "lib": ["ES2023", "DOM", "DOM.Iterable"],
+    "module": "ESNext",
     "moduleDetection": "force",
+    "moduleResolution": "bundler",
     "noEmit": true,
     "noFallthroughCasesInSwitch": true,
+    "noImplicitOverride": true,
+    "noUncheckedSideEffectImports": true,
     "noUnusedLocals": true,
     "noUnusedParameters": true,
     "resolveJsonModule": true,
     "skipLibCheck": true,
     "sourceMap": true,
     "strict": true,
+    "target": "ES2023",
+    "types": ["bun", "svelte", "vite/client"],
     "verbatimModuleSyntax": true
   },
   "include": [
-    "src/**/*.ts",
+    "scripts/**/*.ts",
     "src/**/*.js",
     "src/**/*.svelte",
-    "scripts/**/*.ts",
+    "src/**/*.ts",
     "tests/**/*.ts",
     "vite.config.ts"
   ],
-  "exclude": ["node_modules", "dist", "src-tauri/target", ".worktrees"]
+  "exclude": [".worktrees", "dist", "node_modules", "src-tauri/target"]
 }

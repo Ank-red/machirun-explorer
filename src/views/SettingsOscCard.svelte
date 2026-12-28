@@ -221,10 +221,10 @@
   }
 
   .config-grid {
-    align-items: center;
     display: grid;
-    gap: 0.65rem;
     grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
+    align-items: center;
+    gap: 0.65rem;
   }
 
   .meta-row {
@@ -252,16 +252,16 @@
   }
 
   .osc-embedded {
-    background: transparent;
-    box-shadow: none;
     margin: 0;
     padding: 0;
+    background: transparent;
+    box-shadow: none;
   }
 
   .pose-cell {
-    align-items: center;
     display: flex;
     flex-direction: column;
+    align-items: center;
     gap: 0.15rem;
     min-width: 0;
     padding: 0.45rem 0.55rem;
@@ -269,31 +269,31 @@
 
   .pose-grid {
     display: grid;
-    gap: 0.45rem;
     grid-template-columns: repeat(6, minmax(0, 1fr));
+    gap: 0.45rem;
   }
 
   .pose-value {
+    max-inline-size: 100%;
+    overflow: hidden;
     font-family: var(--font-mono);
+    font-size: 0.92rem;
+    font-variant-numeric: tabular-nums;
     font-feature-settings:
       "calt" 1,
       "tnum" 1;
-    font-size: 0.92rem;
-    font-variant-numeric: tabular-nums;
-    max-inline-size: 100%;
-    overflow: hidden;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
   .section-heading {
-    align-items: center;
     display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
     font-size: 0.98rem;
     font-weight: 600;
-    gap: 0.4rem;
     line-height: 1.35;
-    min-width: 0;
   }
 
   .settings-summary {

@@ -211,8 +211,8 @@
     display: flex;
     flex-direction: column;
     gap: 1rem;
-    margin: 0 auto;
     max-inline-size: 72rem;
+    margin: 0 auto;
     padding-bottom: 2rem;
   }
 
@@ -237,15 +237,15 @@
     display: flex;
     flex-direction: column;
     gap: 0.55rem;
-    list-style: none;
     margin: 0;
     padding: 0;
+    list-style: none;
   }
 
   .report-row {
-    align-items: center;
     display: flex;
     flex-wrap: wrap;
+    align-items: center;
     gap: 0.75rem;
     padding: 0.7rem 0.9rem;
   }
@@ -255,13 +255,13 @@
   }
 
   .section-heading {
-    align-items: center;
     display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    min-width: 0;
     font-size: 1.05rem;
     font-weight: 600;
-    gap: 0.4rem;
     line-height: 1.35;
-    min-width: 0;
   }
 
   .title-line {

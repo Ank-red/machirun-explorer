@@ -1,7 +1,3 @@
-/** アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`@ankred/toolkit-ui/updater` 利用） */
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { relaunch } from "@tauri-apps/plugin-process";
 import {
   classifyVersionUpgrade,
   compareReleaseSemver,
@@ -15,6 +11,10 @@ import type {
   UpdateCheckOutcome,
   UpdateController,
 } from "@ankred/toolkit-ui/updater";
+/** アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`@ankred/toolkit-ui/updater` 利用） */
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { relaunch } from "@tauri-apps/plugin-process";
 import { IS_TAURI } from "./platform.ts";
 import type {
   UpdateChannel,

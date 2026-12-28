@@ -1,8 +1,8 @@
 /**
  * Discord 貼り付け用 Markdown テキスト整形・コピーモジュール。
  *
- * **座標非記載原則**: 入力型 [`DiscordReportInput`] は空間座標および `world_id` を持たず、
- * 出力 Markdown テキストは常に Discord の 2,000 文字上限以内に安全に収める。
+ * **座標非記載原則**: 入力型 [`DiscordReportInput`] は空間座標および `world_id` を持たず、 出力 Markdown
+ * テキストは常に Discord の 2,000 文字上限以内に安全に収める。
  */
 
 import type { DiscordReportInput } from "./types.ts";
@@ -84,6 +84,7 @@ export function formatDiscordReport(input: DiscordReportInput): string {
 
 /**
  * 整形済み Markdown テキストをクリップボードへコピーする
+ *
  * @param text コピー対象テキスト
  * @returns コピー成功時は `true`、利用不可・失敗時は `false`
  */
@@ -105,6 +106,7 @@ export async function copyDiscordReport(text: string): Promise<boolean> {
 
 /**
  * Discord テキストの文字数をコードポイント基準で数える
+ *
  * @param text 対象文字列
  */
 export function countDiscordChars(text: string): number {

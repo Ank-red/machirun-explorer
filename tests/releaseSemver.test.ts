@@ -1,6 +1,4 @@
-/**
- * リリースダウンロード URL 検証・SemVer 2.0 比較および `createUpdateController` 連携の単体テスト。
- */
+/** リリースダウンロード URL 検証・SemVer 2.0 比較および `createUpdateController` 連携の単体テスト。 */
 import { describe, expect, test } from "bun:test";
 import { createUpdateController } from "@ankred/toolkit-ui/updater";
 import {

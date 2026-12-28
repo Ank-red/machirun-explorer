@@ -1,6 +1,4 @@
-/**
- * セッション非依存の報告書作成・テンプレート設定・調査中モード・OSC 状態管理クラス。
- */
+/** セッション非依存の報告書作成・テンプレート設定・調査中モード・OSC 状態管理クラス。 */
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import {
   copyDiscordReport,
@@ -58,9 +56,7 @@ function formatOscToggleNotice(status: {
   return `OSC 受信を開始しました (${status.host}:${status.recvPort})`;
 }
 
-/**
- * 報告書作成画面および調査中モード・OSC 受信の状態管理クラス
- */
+/** 報告書作成画面および調査中モード・OSC 受信の状態管理クラス */
 export class ReportState {
   // --- Navigation & Form State ---
 
@@ -263,9 +259,7 @@ export class ReportState {
     this.poseRzLabel = $derived(OscService.formatAngle(this.latestPose?.rz));
   }
 
-  /**
-   * 初期状態読込およびバックエンドイベント購読を開始する
-   */
+  /** 初期状態読込およびバックエンドイベント購読を開始する */
   mount(): () => void {
     void this.initialize();
 

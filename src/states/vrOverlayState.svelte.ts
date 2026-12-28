@@ -1,11 +1,8 @@
-/**
- * 簡略 VR オーバーレイ状態・設定同期・ライブプレビュー管理クラス。
- */
+/** 簡略 VR オーバーレイ状態・設定同期・ライブプレビュー管理クラス。 */
 import type { PositionSnapshot } from "@ankred/toolkit-machirun";
 import type { UnlistenFn } from "@tauri-apps/api/event";
 import { IS_TAURI } from "../core/platform.ts";
 import { ReportService } from "../core/report.ts";
-import { VrOverlayService } from "../core/vrOverlay.ts";
 import type {
   CoexistenceMode,
   MountPreset,
@@ -13,6 +10,7 @@ import type {
   VrOverlayConfig,
   VrOverlayStatus,
 } from "../core/types.ts";
+import { VrOverlayService } from "../core/vrOverlay.ts";
 
 /** VrOverlayState が外部状態と連携するためのコールバック群 */
 export interface VrOverlayStateDeps {
@@ -24,9 +22,7 @@ export interface VrOverlayStateDeps {
   onSurveyRefresh: () => void;
 }
 
-/**
- * SteamVR / OpenVR 簡略オーバーレイの状態管理・イベント購読・プレビューを担うクラス
- */
+/** SteamVR / OpenVR 簡略オーバーレイの状態管理・イベント購読・プレビューを担うクラス */
 export class VrOverlayState {
   /** オーバーレイ動作設定 */
   config = $state<VrOverlayConfig>(VrOverlayService.loadConfig());

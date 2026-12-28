@@ -1,6 +1,4 @@
-/**
- * アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。
- */
+/** アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。 */
 
 import { isEditableTarget as isEditableTargetBase } from "@ankred/toolkit-ui";
 
@@ -94,6 +92,7 @@ export type EscapeDismissTarget = "settings" | "map-feature" | null;
 
 /**
  * フォーカス対象がテキスト入力欄などの編集可能要素かどうかを判定する
+ *
  * @param target キーイベントの発生元要素
  * @returns 文字入力中の誤爆を避けるべき要素であれば `true`
  */
@@ -119,6 +118,7 @@ export function isEditableTarget(
 
 /**
  * キーボードイベントからアプリ共通のショートカット操作を解決する
+ *
  * @param event `KeyboardEvent` 互換オブジェクト
  * @returns 実行すべき操作（対象外・IME 変換中・処理済み時は `null`）
  */
@@ -163,6 +163,7 @@ export function resolveGlobalShortcut(
 
 /**
  * `Escape` キー押下時に閉じるべき最前面要素を優先順位付きで解決する
+ *
  * @param state 現在のダイアログ・詳細パネル開閉状態
  * @returns 閉じる対象（`"settings"` → `"map-feature"` の順、対象なし時は `null`）
  */

@@ -8,6 +8,7 @@
     resolveGlobalShortcut,
   } from "./core/keyboard.ts";
   import { IS_TAURI } from "./core/platform.ts";
+  import type { AppMode, SettingsCategoryId } from "./core/types.ts";
   import { HistoryState } from "./states/historyState.svelte.ts";
   import { InfoState } from "./states/infoState.svelte.ts";
   import { MapState } from "./states/mapState.svelte.ts";
@@ -19,7 +20,6 @@
   import MapView from "./views/Map.svelte";
   import Report from "./views/Report.svelte";
   import Settings from "./views/Settings.svelte";
-  import type { AppMode, SettingsCategoryId } from "./core/types.ts";
 
   const win = new WindowState();
   const report = new ReportState();

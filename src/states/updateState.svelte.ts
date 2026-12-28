@@ -1,11 +1,11 @@
 /** 自動アップデート確認・ダウンロード進捗・適用状態スライス */
 import { IS_TAURI } from "../core/platform.ts";
-import { checkAllUpdates, downloadAndInstallUpdate } from "../core/updater.ts";
 import type {
   AvailableUpdateInfo,
   UpdateProgressEvent,
   UpdateScope,
 } from "../core/types.ts";
+import { checkAllUpdates, downloadAndInstallUpdate } from "../core/updater.ts";
 
 /** UpdateState が親状態と連携するためのコールバック群 */
 export interface UpdateStateDeps {
@@ -13,9 +13,7 @@ export interface UpdateStateDeps {
   onNotice: (message: string) => void;
 }
 
-/**
- * 同一メジャー優先更新・大型アップデートの状態と適用処理を一元管理するクラス
- */
+/** 同一メジャー優先更新・大型アップデートの状態と適用処理を一元管理するクラス */
 export class UpdateState {
   private readonly deps: UpdateStateDeps;
 

@@ -482,10 +482,10 @@ export function getSearchResultName(result: MapSearchResult): string {
   const props = result.feature.properties;
   const candidates = [
     props.name,
-    props.RouteName,
-    props.routeName,
-    props.BusStopName,
-    props.busStopName,
+    props["RouteName"],
+    props["routeName"],
+    props["BusStopName"],
+    props["busStopName"],
   ];
   for (const candidate of candidates) {
     if (typeof candidate === "string" && candidate.trim().length > 0) {

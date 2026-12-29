@@ -30,7 +30,7 @@ function shiftReadmeHeadings(html: string): string {
 function applyReadmeHeadingShift(
   defines: Record<string, string>,
 ): Record<string, string> {
-  const rawJson = defines.__APP_README_HTML__;
+  const rawJson = defines["__APP_README_HTML__"];
   if (typeof rawJson !== "string") return defines;
   try {
     const parsed: unknown = JSON.parse(rawJson);

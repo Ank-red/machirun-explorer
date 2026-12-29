@@ -299,6 +299,26 @@ export class ReportState {
           this.lastPoseReceivedAt = payload.receivedAt;
         }),
       );
+      register(
+        OscService.listenStatus((status) => {
+          if (disposed) return;
+          this.isOscListening = status.isListening;
+          this.oscBoundPort = status.isListening
+            ? (status.boundPort ?? null)
+            : null;
+          this.oscRelayRole = status.relayRole;
+          this.oscConfig = resolveSurveyStatusOscConfig(
+            $state.snapshot(this.oscConfig),
+            status,
+          );
+          if (status.latestPose) {
+            this.latestPose = status.latestPose;
+          }
+          if (status.lastReceivedAt) {
+            this.lastPoseReceivedAt = status.lastReceivedAt;
+          }
+        }),
+      );
     }
 
     return () => {

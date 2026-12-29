@@ -199,7 +199,7 @@ pub(crate) async fn apply_survey_mode_internal(
     } else {
         state.survey_mode.store(false, Ordering::SeqCst);
         let _ = apply_monitoring_internal(app, state, false, None);
-        let _ = stop_osc_internal(state).await;
+        let _ = stop_osc_internal(Some(app), state).await;
     }
 
     sync_overlay_panel(state);

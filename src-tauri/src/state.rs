@@ -9,7 +9,7 @@ use chrono::{DateTime, Utc};
 use serde::{Deserialize, Serialize};
 use std::collections::{HashMap, VecDeque};
 use std::path::{Path, PathBuf};
-use std::sync::atomic::AtomicBool;
+use std::sync::atomic::{AtomicBool, AtomicU64};
 use std::sync::{Arc, Mutex, MutexGuard};
 
 const MAX_PHOTO_POSE_CACHE: usize = 512;
@@ -104,6 +104,8 @@ pub struct AppState {
     pub photo_pose_cache: Arc<Mutex<PhotoPoseCache>>,
     /// `VRChat` OSC Read-Only 受信サービス
     pub osc: Arc<Mutex<OscService>>,
+    /// OSC 起動・再起動・停止の世代番号（非同期競合防止用）
+    pub osc_session_id: Arc<AtomicU64>,
     /// `SteamVR` / `OpenVR` 簡略オーバーレイ管理サービス
     pub vr_overlay: Mutex<VrOverlayService>,
 }
@@ -121,6 +123,7 @@ impl AppState {
             calibrated_heading: Mutex::new(None),
             photo_pose_cache: Arc::new(Mutex::new(PhotoPoseCache::default())),
             osc: Arc::new(Mutex::new(OscService::new())),
+            osc_session_id: Arc::new(AtomicU64::new(0)),
             vr_overlay: Mutex::new(VrOverlayService::new()),
         }
     }

@@ -17,6 +17,9 @@ const OSC_SETTINGS_STORAGE_KEY = "explorer_osc_settings";
 /** OSC 座標受信イベント名（Rust 側定数と一致） */
 const EVENT_OSC_POSE = "explorer://osc-pose";
 
+/** OSC リレーロール・ステータス変更イベント名（Rust 側定数と一致） */
+const EVENT_OSC_STATUS = "explorer://osc-status";
+
 /** 既定の VRChat OSC 受信設定 */
 export const DEFAULT_OSC_CONFIG: OscConfig = {
   mode: "auto",
@@ -216,6 +219,16 @@ export const OscService = {
   ): Promise<UnlistenFn> {
     if (!IS_TAURI) return () => {};
     return listen<OscPoseEvent>(EVENT_OSC_POSE, (event) => {
+      handler(event.payload);
+    });
+  },
+
+  /** Rust 側からの OSC 稼働ステータス・リレー役割変化イベントを購読する */
+  async listenStatus(
+    handler: (status: OscStatus) => void,
+  ): Promise<UnlistenFn> {
+    if (!IS_TAURI) return () => {};
+    return listen<OscStatus>(EVENT_OSC_STATUS, (event) => {
       handler(event.payload);
     });
   },

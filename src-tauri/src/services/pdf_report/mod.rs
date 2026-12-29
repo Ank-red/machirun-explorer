@@ -6,7 +6,6 @@
 //! - 特定の都市名・組織名を直書きせず、[`ReportTemplateSettings`] からすべて動的に描画する。
 //! - 内部座標 (`x, y, z, rx, ry, rz`) および `world_id` は一切扱わない。
 
-#[path = "pdf_report_canvas.rs"]
 mod canvas;
 
 use self::canvas::{GlyphCache, RgbCanvas};
@@ -20,7 +19,7 @@ use std::io::Write;
 use std::sync::OnceLock;
 
 /// 同梱日本語フォント (Noto Sans JP Medium WOFF2)
-const BUNDLED_FONT_WOFF2: &[u8] = include_bytes!("../../assets/fonts/NotoSansJP-Medium.woff2");
+const BUNDLED_FONT_WOFF2: &[u8] = include_bytes!("../../../assets/fonts/NotoSansJP-Medium.woff2");
 
 /// A4 200DPI キャンバスサイズ (210mm x 297mm)
 const PAGE_WIDTH: u32 = 1654;
@@ -748,5 +747,4 @@ fn build_pdf_1_4(pages: &[RgbCanvas], footer_name: &str) -> Result<Vec<u8>, Expl
 }
 
 #[cfg(test)]
-#[path = "pdf_report_tests.rs"]
 mod tests;

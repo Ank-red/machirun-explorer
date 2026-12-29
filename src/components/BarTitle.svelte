@@ -1,13 +1,18 @@
-<!-- ボーダーレスウィンドウ用のタイトルバー・メニュー・更新通知ラッパー -->
+<!-- ボーダーレスウィンドウ用のタイトルバー・メニュー・状態バッジ・更新通知ラッパー -->
 <script lang="ts">
   import { BarTitle as ToolkitBarTitle } from "@ankred/toolkit-ui/svelte";
   import type {
     TitlebarAction,
+    TitlebarBadge,
     TitlebarMenu,
     TitlebarWindowAdapter,
   } from "@ankred/toolkit-ui/types";
   import { IS_TAURI } from "../core/platform.ts";
-  import type { AppMode, SettingsCategoryId } from "../core/types.ts";
+  import type {
+    AppMode,
+    OscRelayRole,
+    SettingsCategoryId,
+  } from "../core/types.ts";
 
   let {
     title = "Machirun Explorer",
@@ -15,6 +20,11 @@
     currentMode = "report",
     settingsOpen = false,
     surveyMode = false,
+    surveyModeLabel = "待機中 (OFF)",
+    isOscListening = false,
+    oscRelayRole = "stopped",
+    hasPose = false,
+    oscStatusLabel = "OSC 停止中",
     isVrOverlayRunning = false,
     isMaximized = false,
     colorMode = "dark",
@@ -27,6 +37,7 @@
     ontogglecolormode,
     onreload,
     ontogglesurveymode,
+    ontoggleosc,
     ontogglevroverlay,
     oncheckupdates,
     onopenrepository,
@@ -37,6 +48,11 @@
     currentMode: AppMode;
     settingsOpen: boolean;
     surveyMode: boolean;
+    surveyModeLabel?: string;
+    isOscListening?: boolean;
+    oscRelayRole?: OscRelayRole;
+    hasPose?: boolean;
+    oscStatusLabel?: string;
     isVrOverlayRunning: boolean;
     isMaximized: boolean;
     colorMode: "dark" | "light";
@@ -49,14 +65,53 @@
     ontogglecolormode: () => void;
     onreload: () => void;
     ontogglesurveymode: () => void;
+    ontoggleosc: () => void;
     ontogglevroverlay: () => void;
     oncheckupdates: () => void;
     onopenrepository: () => void;
     onopenissues: () => void;
   } = $props();
 
-  const menus = $derived.by<readonly TitlebarMenu[]>(() => {
-    const viewMenu: TitlebarMenu = {
+  function resolveOscBadgeTone(
+    role: OscRelayRole,
+    listening: boolean,
+    receivingPose: boolean,
+  ): TitlebarBadge["tone"] {
+    if (role === "conflict") return "error";
+    if (!listening) return "neutral";
+    return receivingPose ? "primary" : "secondary";
+  }
+
+  function resolveOscBadgeIcon(role: OscRelayRole, listening: boolean): string {
+    if (role === "conflict") return "warning";
+    return listening ? "wifi_tethering" : "wifi_tethering_off";
+  }
+
+  const badges = $derived<readonly TitlebarBadge[]>(
+    IS_TAURI
+      ? [
+          {
+            id: "osc-status",
+            label: oscStatusLabel,
+            icon: resolveOscBadgeIcon(oscRelayRole, isOscListening),
+            tone: resolveOscBadgeTone(oscRelayRole, isOscListening, hasPose),
+            title: "OSC 受信の設定を開く",
+            onClick: () => onopensettings("osc"),
+          },
+          {
+            id: "survey-mode",
+            label: surveyModeLabel,
+            icon: surveyMode ? "sensors" : "sensors_off",
+            tone: surveyMode ? "primary" : "neutral",
+            title: "クリックで調査中モードを切り替え",
+            onClick: ontogglesurveymode,
+          },
+        ]
+      : [],
+  );
+
+  function buildViewMenu(): TitlebarMenu {
+    return {
       id: "view",
       label: "表示",
       items: [
@@ -115,8 +170,45 @@
         },
       ],
     };
+  }
 
-    const helpMenu: TitlebarMenu = {
+  function buildToolsMenu(): TitlebarMenu {
+    return {
+      id: "tools",
+      label: "ツール",
+      dot: surveyMode || isOscListening || isVrOverlayRunning,
+      items: [
+        {
+          id: "toggle-survey-mode",
+          label: surveyMode
+            ? "調査中モードを OFF にする"
+            : "調査中モードを ON にする",
+          icon: surveyMode ? "sensors_off" : "sensors",
+          dot: surveyMode,
+          onSelect: ontogglesurveymode,
+        },
+        {
+          id: "toggle-osc",
+          label: isOscListening ? "OSC 受信を停止" : "OSC 受信を開始",
+          icon: isOscListening ? "wifi_tethering_off" : "wifi_tethering",
+          dot: isOscListening,
+          onSelect: ontoggleosc,
+        },
+        {
+          id: "toggle-vr-overlay",
+          label: isVrOverlayRunning
+            ? "VR オーバーレイを停止"
+            : "VR オーバーレイを開始",
+          icon: "vrpano",
+          dot: isVrOverlayRunning,
+          onSelect: ontogglevroverlay,
+        },
+      ],
+    };
+  }
+
+  function buildHelpMenu(): TitlebarMenu {
+    return {
       id: "help",
       label: "ヘルプ",
       dot: IS_TAURI && hasAvailableUpdate,
@@ -156,36 +248,13 @@
         },
       ],
     };
+  }
 
-    if (!IS_TAURI) {
-      return [viewMenu, helpMenu];
-    }
-
-    const toolsMenu: TitlebarMenu = {
-      id: "tools",
-      label: "ツール",
-      items: [
-        {
-          id: "toggle-survey-mode",
-          label: surveyMode
-            ? "調査中モードを OFF にする"
-            : "調査中モードを ON にする",
-          icon: surveyMode ? "sensors_off" : "sensors",
-          onSelect: ontogglesurveymode,
-        },
-        {
-          id: "toggle-vr-overlay",
-          label: isVrOverlayRunning
-            ? "VR オーバーレイを停止"
-            : "VR オーバーレイを開始",
-          icon: "vrpano",
-          onSelect: ontogglevroverlay,
-        },
-      ],
-    };
-
-    return [viewMenu, toolsMenu, helpMenu];
-  });
+  const menus = $derived<readonly TitlebarMenu[]>(
+    IS_TAURI
+      ? [buildViewMenu(), buildToolsMenu(), buildHelpMenu()]
+      : [buildViewMenu(), buildHelpMenu()],
+  );
 
   const actions = $derived<readonly TitlebarAction[]>(
     IS_TAURI && hasAvailableUpdate && availableVersion
@@ -211,6 +280,7 @@
   position="flow"
   visibility="always"
   {menus}
+  {badges}
   {actions}
   {windowAdapter}
   legacyHeightCssVar="--explorer-titlebar-height"

@@ -10,6 +10,9 @@ use toolkit_machirun::{OscPosePacket, OscRelayError, OscRelayHandle, SharedPoseS
 /// OSC 座標受信時にフロントエンドへ送出するイベント名
 pub const EVENT_OSC_POSE: &str = "explorer://osc-pose";
 
+/// OSC リレーロール・稼働ステータス変化時にフロントエンドへ送出するイベント名
+pub const EVENT_OSC_STATUS: &str = "explorer://osc-status";
+
 /// 本アプリが購読・解除時に通知するアプリ識別子
 pub const DEFAULT_APP_ID: &str = "machirun-explorer";
 
@@ -91,12 +94,14 @@ impl OscService {
     }
 
     /// 検証済み OSC 設定を共有ファイルへ保存し、停止中であれば内部設定にも反映する
-    pub fn save_shared_config(&mut self, config: &OscConfig) {
-        let _ = toolkit_machirun::save_shared_osc_config(config, None);
+    pub fn save_shared_config(&mut self, config: &OscConfig) -> Result<OscConfig, ExplorerError> {
+        let saved =
+            toolkit_machirun::save_shared_osc_config(config, None).map_err(map_relay_error)?;
         if !self.is_listening() {
-            self.effective_mode = config.mode;
-            self.config = config.clone();
+            self.effective_mode = saved.mode;
+            self.config = saved.clone();
         }
+        Ok(saved)
     }
 
     /// 稼働中の受信ハンドルを取り出して停止状態へ遷移させる

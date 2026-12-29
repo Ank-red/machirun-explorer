@@ -1,7 +1,6 @@
 <!-- Machirun Explorer アプリケーションシェル（タイトルバー・独立スクロール領域・3タブ＋設定ダイアログ） -->
 <script lang="ts">
   import { onMount } from "svelte";
-  import BarHeader from "./components/BarHeader.svelte";
   import BarTitle from "./components/BarTitle.svelte";
   import {
     resolveEscapeTarget,
@@ -208,6 +207,11 @@
     currentMode={report.currentMode}
     {settingsOpen}
     surveyMode={report.surveyMode}
+    surveyModeLabel={report.surveyModeLabel}
+    isOscListening={report.isOscListening}
+    oscRelayRole={report.oscRelayRole}
+    hasPose={report.hasPose}
+    oscStatusLabel={report.oscStatusLabel}
     isVrOverlayRunning={vrOverlay.isRunning}
     isMaximized={win.isMaximized}
     colorMode={win.colorMode}
@@ -220,6 +224,7 @@
     ontogglecolormode={() => win.toggleColorMode()}
     onreload={() => win.reloadPage()}
     ontogglesurveymode={() => report.handleToggleSurveyMode()}
+    ontoggleosc={() => report.handleToggleOsc(!report.isOscListening)}
     ontogglevroverlay={() => vrOverlay.handleToggleRunning()}
     oncheckupdates={handleCheckUpdates}
     onopenrepository={() => info.openExternalUrl(info.repositoryUrl)}
@@ -227,21 +232,6 @@
   />
 
   <div class="ank-app-scroll">
-    <BarHeader
-      currentMode={report.currentMode}
-      {settingsOpen}
-      surveyMode={report.surveyMode}
-      surveyModeLabel={report.surveyModeLabel}
-      isOscListening={report.isOscListening}
-      oscRelayRole={report.oscRelayRole}
-      hasPose={report.hasPose}
-      oscStatusLabel={report.oscStatusLabel}
-      hasAvailableUpdate={updater.availableUpdate !== null}
-      availableVersion={updater.availableUpdate?.version ?? null}
-      onchangemode={handleModeChange}
-      onopensettings={handleOpenSettings}
-    />
-
     <main class="responsive page-main">
       {#if report.currentMode === "map"}
         <MapView

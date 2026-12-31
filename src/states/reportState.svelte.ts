@@ -355,11 +355,13 @@ export class ReportState {
   }
 
   /** 公文書 PDF テンプレート設定を正規化・保存する */
-  handleSaveTemplate(): void {
+  handleSaveTemplate(options?: { silent?: boolean }): void {
     this.template = ReportService.saveTemplateSettings(
       $state.snapshot(this.template),
     );
-    this.showNotice("公文書テンプレート設定を保存しました");
+    if (!options?.silent) {
+      this.showNotice("公文書テンプレート設定を保存しました");
+    }
   }
 
   /** 公文書 PDF テンプレート設定を既定値へ戻す */
@@ -429,8 +431,12 @@ export class ReportState {
 
     try {
       this.handleSaveSettings();
-      const oscSnapshot = $state.snapshot(this.oscConfig);
-      OscService.saveConfig(oscSnapshot);
+      let oscSnapshot = $state.snapshot(this.oscConfig);
+      if (target) {
+        oscSnapshot = OscService.validateConfig(oscSnapshot);
+        this.oscConfig = oscSnapshot;
+        OscService.saveConfig(oscSnapshot);
+      }
       const result = await ReportService.setSurveyMode(
         target,
         this.watchDir.trim(),
@@ -439,7 +445,7 @@ export class ReportState {
       this.applySurveyStatus(result.status);
       if (result.warning) {
         this.errorMessage = result.warning;
-        this.showNotice(result.warning);
+        this.showNotice(result.warning, "warning");
       } else {
         this.showNotice(
           result.status.surveyMode
@@ -450,7 +456,7 @@ export class ReportState {
     } catch (err) {
       const msg = ReportService.extractErrorMessage(err);
       this.errorMessage = msg;
-      this.showNotice(msg);
+      this.showNotice(msg, "error");
     } finally {
       this.isBusy = false;
     }
@@ -464,8 +470,14 @@ export class ReportState {
     this.errorMessage = "";
 
     try {
-      const snapshot = $state.snapshot(this.oscConfig);
-      OscService.saveConfig(snapshot);
+      const rawSnapshot = $state.snapshot(this.oscConfig);
+      const snapshot = target
+        ? OscService.validateConfig(rawSnapshot)
+        : rawSnapshot;
+      if (target) {
+        this.oscConfig = snapshot;
+        OscService.saveConfig(snapshot);
+      }
       const status = target
         ? await OscService.start(snapshot)
         : await OscService.stop();
@@ -493,7 +505,7 @@ export class ReportState {
       }
       const msg = ReportService.extractErrorMessage(err);
       this.errorMessage = msg;
-      this.showNotice(msg);
+      this.showNotice(msg, "error");
     } finally {
       this.isTogglingOsc = false;
     }
@@ -509,7 +521,7 @@ export class ReportState {
     } catch (err) {
       const msg = ReportService.extractErrorMessage(err);
       this.errorMessage = msg;
-      this.showNotice(msg);
+      this.showNotice(msg, "error");
       return;
     }
     if (this.isOscListening) {

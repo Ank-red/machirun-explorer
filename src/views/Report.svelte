@@ -172,8 +172,18 @@
       {/snippet}
 
       <div class="aq-stack aq-gap-4">
+        <!-- svelte-ignore a11y_no_noninteractive_element_interactions -->
         <form
           class="aq-stack aq-gap-3"
+          onkeydown={(e) => {
+            if (
+              e.key === "Enter" &&
+              e.target instanceof Element &&
+              e.target.closest("[popover]")
+            ) {
+              e.preventDefault();
+            }
+          }}
           onsubmit={(e) => {
             e.preventDefault();
             if (canCreateReport) {

@@ -177,7 +177,7 @@
     poseRyLabel: string;
     poseRzLabel: string;
     errorMessage: string;
-    onsavetemplate: () => void;
+    onsavetemplate: (silent?: boolean) => void;
     onresettemplate: () => void;
     onsavesettings: () => void;
     onopendir: (path: string) => void;
@@ -264,7 +264,7 @@
             class="aq-stack aq-gap-3"
             onsubmit={(e) => {
               e.preventDefault();
-              onsavetemplate();
+              onsavetemplate(false);
             }}
           >
             <div class="template-grid">
@@ -272,42 +272,42 @@
                 bind:value={template.organizationName}
                 maxlength={64}
                 label="組織名（任意）"
-                onchange={onsavetemplate}
+                onchange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.recipientTitle}
                 maxlength={64}
                 label="宛先名・役職（任意）"
-                onchange={onsavetemplate}
+                onchange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.documentTitle}
                 maxlength={40}
                 label="文書表題（既定: 現地調査報告書）"
-                onchange={onsavetemplate}
+                onchange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.footerName}
                 maxlength={48}
                 label="フッター表記（既定: Machirun Explorer）"
-                onchange={onsavetemplate}
+                onchange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.stampTop}
                 maxlength={6}
                 label="受付印ラベル・上段（空欄可）"
-                onchange={onsavetemplate}
+                onchange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.stampBottom}
                 maxlength={6}
                 label="受付印ラベル・下段（上下空欄で非表示）"
-                onchange={onsavetemplate}
+                onchange={() => onsavetemplate(true)}
               />
             </div>
 

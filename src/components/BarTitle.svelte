@@ -38,6 +38,7 @@
     onchangemode,
     onopensettings,
     ontogglecolormode,
+    onflipcolormode,
     onreload,
     ontogglesurveymode,
     ontoggleosc,
@@ -67,6 +68,7 @@
     onchangemode: (mode: AppMode) => void;
     onopensettings: (categoryId?: SettingsCategoryId) => void;
     ontogglecolormode: () => void;
+    onflipcolormode?: () => void;
     onreload: () => void;
     ontogglesurveymode: () => void;
     ontoggleosc: () => void;
@@ -150,14 +152,14 @@
           icon: "tune",
           shortcut: "Ctrl+,",
           checked: settingsOpen,
-          onSelect: () => onopensettings("template"),
+          onSelect: () => onopensettings(),
         },
         {
           id: "toggle-theme",
           label:
             colorMode === "dark" ? "ライトテーマへ切替" : "ダークテーマへ切替",
           icon: colorMode === "dark" ? "light_mode" : "dark_mode",
-          onSelect: ontogglecolormode,
+          onSelect: onflipcolormode ?? ontogglecolormode,
         },
         ...(IS_TAURI
           ? [
@@ -283,7 +285,7 @@
       ariaLabel: "設定を開く",
       title: "設定 (Ctrl+,)",
       active: settingsOpen,
-      onClick: () => onopensettings("template"),
+      onClick: () => onopensettings(),
     },
   ]);
 </script>
@@ -294,6 +296,7 @@
   icon="explore"
   position="flow"
   visibility="always"
+  enableShortcuts={false}
   showThemeToggle={true}
   {themeMode}
   onToggleTheme={ontogglecolormode}

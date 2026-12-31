@@ -1,4 +1,5 @@
 /** 自動アップデート確認・ダウンロード進捗・適用状態スライス */
+import type { ToneRole } from "aquarim";
 import { IS_TAURI } from "../core/platform.ts";
 import type {
   AvailableUpdateInfo,
@@ -10,7 +11,7 @@ import { checkAllUpdates, downloadAndInstallUpdate } from "../core/updater.ts";
 /** UpdateState が親状態と連携するためのコールバック群 */
 export interface UpdateStateDeps {
   /** 通知スナックバー表示コールバック */
-  onNotice: (message: string) => void;
+  onNotice: (message: string, tone?: ToneRole) => void;
 }
 
 /** 同一メジャー優先更新・大型アップデートの状態と適用処理を一元管理するクラス */
@@ -58,6 +59,7 @@ export class UpdateState {
     if (this.availableUpdate) {
       this.deps.onNotice(
         `先に同一メジャー更新 (v${this.availableUpdate.version}) を適用してください`,
+        "warning",
       );
       return;
     }
@@ -80,7 +82,9 @@ export class UpdateState {
     } catch (err) {
       this.deps.onNotice(
         `${label}の適用に失敗しました: ${err instanceof Error ? err.message : String(err)}`,
+        "error",
       );
+    } finally {
       this.isUpdating = false;
     }
   }

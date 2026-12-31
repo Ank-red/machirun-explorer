@@ -97,11 +97,20 @@ export class WindowState {
       });
   }
 
-  /** テーマモードを切り替えて永続化する */
+  /** テーマモードを 3 段階（ダーク / システム連動 / ライト）で巡回切り替えて永続化する */
   toggleColorMode(): void {
     const next = this.themeController.cycle();
     this.themeMode = next.mode;
     this.colorMode = next.resolved;
+    this.syncDocumentThemeAttr();
+  }
+
+  /** 実効カラーモード（ライト / ダーク）を明示的に反転させて永続化する */
+  flipColorMode(): void {
+    const target: ResolvedColorMode =
+      this.colorMode === "dark" ? "light" : "dark";
+    this.colorMode = this.themeController.setMode(target);
+    this.themeMode = this.themeController.mode;
     this.syncDocumentThemeAttr();
   }
 

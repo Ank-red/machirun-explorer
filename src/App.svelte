@@ -39,7 +39,7 @@
   const mapState = new MapState();
   const info = new InfoState();
   const updater = new UpdateState({
-    onNotice: (msg) => report.showNotice(msg),
+    onNotice: (msg, tone) => report.showNotice(msg, tone),
   });
   const history = new HistoryState({
     getReportsBaseDir: () => report.reportsBaseDir,
@@ -126,6 +126,7 @@
   });
 
   function handleModeChange(mode: AppMode): void {
+    if (settingsOpen && updater.isUpdating) return;
     settingsOpen = false;
     const nextMode = normalizeAppMode(mode);
     if (report.currentMode === nextMode) return;
@@ -176,6 +177,7 @@
       altKey: event.altKey,
       shiftKey: event.shiftKey,
       isComposing: event.isComposing,
+      keyCode: event.keyCode,
       defaultPrevented: event.defaultPrevented,
       target: event.target instanceof Element ? event.target : null,
     });
@@ -184,7 +186,9 @@
     if (action.kind === "toggle-settings") {
       event.preventDefault();
       if (settingsOpen) {
-        settingsOpen = false;
+        if (!updater.isUpdating) {
+          settingsOpen = false;
+        }
       } else {
         handleOpenSettings();
       }
@@ -201,6 +205,7 @@
 
     const dismissTarget = resolveEscapeTarget({
       settingsOpen,
+      settingsDismissible: !updater.isUpdating,
       hasSelectedMapFeature:
         report.currentMode === "map" && mapState.selectedHit !== null,
     });
@@ -240,6 +245,7 @@
       onchangemode={handleModeChange}
       onopensettings={handleOpenSettings}
       ontogglecolormode={() => win.toggleColorMode()}
+      onflipcolormode={() => win.flipColorMode()}
       onreload={() => win.reloadPage()}
       ontogglesurveymode={() => void report.handleToggleSurveyMode()}
       ontoggleosc={() => void report.handleToggleOsc(!report.isOscListening)}
@@ -375,7 +381,7 @@
   poseRyLabel={report.poseRyLabel}
   poseRzLabel={report.poseRzLabel}
   errorMessage={report.errorMessage}
-  onsavetemplate={() => report.handleSaveTemplate()}
+  onsavetemplate={(silent) => report.handleSaveTemplate({ silent })}
   onresettemplate={() => report.handleResetTemplate()}
   onsavesettings={handleSaveFolderSettings}
   onopendir={(path) => void report.handleOpenDirectory(path)}

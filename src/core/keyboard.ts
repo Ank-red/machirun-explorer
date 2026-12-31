@@ -56,6 +56,8 @@ export interface KeyboardShortcutEventLike {
   readonly shiftKey: boolean;
   /** IME 変換中フラグ（省略時は `false`） */
   readonly isComposing?: boolean;
+  /** レガシー IME 変換中キーコード（`229` 検出用、省略可） */
+  readonly keyCode?: number;
   /** 既に下位要素で処理済みかどうか（省略時は `false`） */
   readonly defaultPrevented?: boolean;
   /** イベント発生元要素 */
@@ -81,6 +83,8 @@ export type KeyboardShortcutAction =
 export interface EscapeDismissState {
   /** 設定ダイアログが開いているかどうか */
   readonly settingsOpen: boolean;
+  /** 設定ダイアログを閉鎖可能かどうか（アップデート適用中など閉鎖禁止時は `false`、省略時は `true`） */
+  readonly settingsDismissible?: boolean;
   /** 地図タブで地物詳細シートが表示されているかどうか */
   readonly hasSelectedMapFeature: boolean;
 }
@@ -137,7 +141,7 @@ export function isEditableTarget(
 export function resolveGlobalShortcut(
   event: KeyboardShortcutEventLike,
 ): KeyboardShortcutAction | null {
-  if (event.defaultPrevented || event.isComposing) {
+  if (event.defaultPrevented || event.isComposing || event.keyCode === 229) {
     return null;
   }
 
@@ -182,7 +186,9 @@ export function resolveGlobalShortcut(
 export function resolveEscapeTarget(
   state: EscapeDismissState,
 ): EscapeDismissTarget {
-  if (state.settingsOpen) return "settings";
+  if (state.settingsOpen) {
+    return state.settingsDismissible === false ? null : "settings";
+  }
   if (state.hasSelectedMapFeature) return "map-feature";
   return null;
 }

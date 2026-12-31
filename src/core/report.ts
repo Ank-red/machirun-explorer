@@ -50,7 +50,10 @@ export function normalizeTemplateSettings(
   const clean = (value: unknown, maxChars: number, fallback = ""): string => {
     if (typeof value !== "string") return fallback;
     const stripped = Array.from(value)
-      .filter((ch) => ch.charCodeAt(0) >= 0x20 && ch.charCodeAt(0) !== 0x7f)
+      .filter((ch) => {
+        const code = ch.codePointAt(0) ?? 0;
+        return code >= 0x20 && !(code >= 0x7f && code <= 0x9f);
+      })
       .join("")
       .trim();
     return Array.from(stripped).slice(0, maxChars).join("");

@@ -153,6 +153,12 @@ describe("resolveGlobalShortcut", () => {
       resolveGlobalShortcut(makeKeyEvent({ key: "Escape", isComposing: true })),
     ).toBeNull();
     expect(
+      resolveGlobalShortcut(makeKeyEvent({ key: "Escape", keyCode: 229 })),
+    ).toBeNull();
+    expect(
+      resolveGlobalShortcut(makeKeyEvent({ key: "/", keyCode: 229 })),
+    ).toBeNull();
+    expect(
       resolveGlobalShortcut(
         makeKeyEvent({ key: "Escape", defaultPrevented: true }),
       ),
@@ -194,5 +200,22 @@ describe("resolveEscapeTarget", () => {
         hasSelectedMapFeature: false,
       }),
     ).toBeNull();
+  });
+
+  test("設定ダイアログが閉鎖禁止（アップデート適用中など）の場合は閉じず背面要素へも貫通しない", () => {
+    expect(
+      resolveEscapeTarget({
+        settingsOpen: true,
+        settingsDismissible: false,
+        hasSelectedMapFeature: true,
+      }),
+    ).toBeNull();
+    expect(
+      resolveEscapeTarget({
+        settingsOpen: true,
+        settingsDismissible: true,
+        hasSelectedMapFeature: true,
+      }),
+    ).toBe("settings");
   });
 });

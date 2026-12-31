@@ -11,10 +11,10 @@ describe("normalizeTemplateSettings", () => {
     expect(normalizeTemplateSettings(null)).toEqual(DEFAULT_REPORT_TEMPLATE);
   });
 
-  test("制御文字除去・最大長丸め・空欄必須項目の補完を行う", () => {
+  test("制御文字除去（C0 および C1 制御文字含む）・最大長丸め・空欄必須項目の補完を行う", () => {
     const normalized = normalizeTemplateSettings({
-      organizationName: "  サンプル\n調査団  ",
-      recipientTitle: "運営\t各位",
+      organizationName: "  サンプル\n\u0085調査団\u009f  ",
+      recipientTitle: "運営\t\u007f各位",
       documentTitle: "   ",
       stampTop: "確認完了ラベル上限超",
       stampBottom: "",

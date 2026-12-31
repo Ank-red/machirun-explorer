@@ -430,6 +430,23 @@ export class MapState {
     this.assignRouteEndpointFromHit(hit, "goal");
   }
 
+  /** 出発地・目的地の選択変更に合わせて経路探索結果を再計算またはクリアする */
+  syncRouteEndpoints(): void {
+    const start = this.routeStartId.trim();
+    const goal = this.routeGoalId.trim();
+    if (!start || !goal) {
+      this.routePlan = null;
+      this.errorMessage = "";
+      return;
+    }
+    if (start === goal) {
+      this.routePlan = null;
+      this.errorMessage = "出発地と目的地には別の地点を指定してください";
+      return;
+    }
+    this.findRoute(start, goal);
+  }
+
   /** 移動手段を切り替え、両端点が指定済みであれば即座に再探索する */
   changeTravelMode(mode: TravelMode): void {
     this.travelMode = mode;

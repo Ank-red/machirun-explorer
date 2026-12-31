@@ -10,7 +10,7 @@
     TravelMode,
   } from "@ankred/toolkit-machirun";
   import { MapCanvas } from "@ankred/toolkit-machirun/svelte";
-  import type { SegmentedItem, SelectOption } from "aquarim";
+  import type { SegmentedItem, SelectOption, TectStageMode } from "aquarim";
   import {
     Accordion,
     Badge,
@@ -104,7 +104,9 @@
     onclearerror?: () => void;
   } = $props();
 
+  let workspaceEl = $state<HTMLDivElement | null>(null);
   let searchHostEl = $state<HTMLDivElement | null>(null);
+  let tectMode = $state<TectStageMode>("full-inline");
 
   const activePosition = $derived(mapState.positionSnapshot);
   const headingDeg = $derived(activePosition?.yawDeg ?? null);
@@ -231,12 +233,39 @@
     }
   }
 
+  function isEndDrawerOpen(): boolean {
+    return (
+      workspaceEl
+        ?.querySelector(".aq-tect-pane.is-end")
+        ?.matches(":popover-open") === true
+    );
+  }
+
+  function setEndDrawerOpen(wantOpen: boolean): void {
+    if (tectMode === "full-inline") return;
+    if (isEndDrawerOpen() === wantOpen) return;
+    workspaceEl
+      ?.querySelector<HTMLButtonElement>(".aq-tect-dock-bar button")
+      ?.click();
+  }
+
   /**
    * 地図タブ内の検索入力欄へフォーカスを移動する（`/` ショートカット連携用）
    *
    * @returns 検索欄が存在しフォーカスを移動できた場合は `true`
    */
   export function focusSearch(): boolean {
+    if (tectMode !== "full-inline" && !isEndDrawerOpen()) {
+      setEndDrawerOpen(true);
+      requestAnimationFrame(() => {
+        const input = searchHostEl?.querySelector("input");
+        if (input instanceof HTMLInputElement) {
+          input.focus();
+          input.select();
+        }
+      });
+      return true;
+    }
     const input = searchHostEl?.querySelector("input");
     if (!(input instanceof HTMLInputElement)) return false;
     input.focus();
@@ -245,7 +274,7 @@
   }
 </script>
 
-<div {id} class="map-workspace">
+<div bind:this={workspaceEl} {id} class="map-workspace">
   <TectLayout
     mainAs="main"
     mainMin={380}
@@ -253,6 +282,9 @@
     endWidth={340}
     endLabel="検索・経路・レイヤー"
     endIcon="search"
+    onModeChange={(mode) => {
+      tectMode = mode;
+    }}
   >
     <TectStage ariaLabel="インタラクティブ地図ステージ">
       {#snippet stage()}
@@ -440,6 +472,58 @@
             </div>
           {/if}
 
+          {#if tectMode !== "full-inline" && selectedHit}
+            <div
+              class="hud-pill aq-stack aq-gap-2 hud-selected-card"
+              role="region"
+              aria-label="選択中の地点"
+            >
+              <div class="hud-selected-head">
+                <div class="aq-cluster hud-selected-title-wrap">
+                  <Icon name={selectedFeatureSpec.icon} size="1.05rem" />
+                  <strong class="aq-truncate hud-selected-title">
+                    {selectedFeatureTitle}
+                  </strong>
+                  <Badge value={selectedFeatureSpec.label} tone="secondary" />
+                </div>
+                <IconButton
+                  icon="close"
+                  size="sm"
+                  ariaLabel="詳細を閉じる"
+                  onclick={() => {
+                    mapState.selectedHit = null;
+                  }}
+                />
+              </div>
+              <div class="aq-cluster">
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  icon="trip_origin"
+                  onclick={() => mapState.setRouteStartFromHit(selectedHit)}
+                >
+                  出発地
+                </Button>
+                <Button
+                  variant="filled"
+                  size="sm"
+                  icon="flag"
+                  onclick={() => mapState.setRouteGoalFromHit(selectedHit)}
+                >
+                  目的地
+                </Button>
+                <Button
+                  variant="tonal"
+                  size="sm"
+                  icon="info"
+                  onclick={() => setEndDrawerOpen(true)}
+                >
+                  詳細
+                </Button>
+              </div>
+            </div>
+          {/if}
+
           {#if mapState.isLoading && mapState.layers.length === 0}
             <div class="hud-pill hud-meta-text">地図を読み込み中...</div>
           {:else if !mapState.isLoading && mapState.layers.length === 0 && !activePosition}
@@ -510,7 +594,10 @@
                       <button
                         type="button"
                         class="result-btn"
-                        onclick={() => mapState.selectSearchResult(row.item)}
+                        onclick={() => {
+                          mapState.selectSearchResult(row.item);
+                          setEndDrawerOpen(false);
+                        }}
                       >
                         <Icon name="place" size="1.1rem" />
                         <span class="result-text">
@@ -618,6 +705,7 @@
               placeholder="出発地を選択"
               label="出発地"
               full
+              onchange={() => mapState.syncRouteEndpoints()}
             />
 
             <Select
@@ -628,6 +716,7 @@
               placeholder="目的地を選択"
               label="目的地"
               full
+              onchange={() => mapState.syncRouteEndpoints()}
             />
 
             <div class="aq-cluster">
@@ -692,7 +781,10 @@
                       <button
                         type="button"
                         class="step-btn"
-                        onclick={() => mapState.focusStep(step)}
+                        onclick={() => {
+                          mapState.focusStep(step);
+                          setEndDrawerOpen(false);
+                        }}
                       >
                         <Icon
                           name={MANEUVER_ICONS[step.maneuver]}
@@ -833,6 +925,29 @@
 
   .hud-status-stack {
     align-items: flex-start;
+  }
+
+  .hud-selected-card {
+    align-items: stretch;
+    max-inline-size: min(24rem, 100%);
+    padding: 0.5rem 0.65rem;
+  }
+
+  .hud-selected-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: var(--aq-space-2);
+    min-inline-size: 0;
+  }
+
+  .hud-selected-title {
+    font-size: 0.86rem;
+  }
+
+  .hud-selected-title-wrap {
+    flex: 1 1 auto;
+    min-inline-size: 0;
   }
 
   .layer-list {

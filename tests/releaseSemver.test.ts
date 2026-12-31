@@ -1,15 +1,15 @@
 /** リリースダウンロード URL 検証・SemVer 2.0 比較および `createUpdateController` 連携の単体テスト。 */
 import { describe, expect, test } from "bun:test";
-import { createUpdateController } from "@ankred/toolkit-ui/updater";
 import {
   classifyVersionUpgrade,
   compareReleaseSemver,
+  createUpdateController,
   parseSemverTag,
   selectUpdateEndpointsFromReleases,
   validateReleaseDownloadUrl,
-} from "../src/core/updater.ts";
+} from "aquarim";
 
-describe("updater & releaseSemver (@ankred/toolkit-ui/updater 統合)", () => {
+describe("updater & releaseSemver (aquarim 統合)", () => {
   test("許可ホストかつ HTTPS のみ受け入れ、不正スキームや別ホストを拒否する", () => {
     expect(
       validateReleaseDownloadUrl(

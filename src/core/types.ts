@@ -1,6 +1,7 @@
 /** Machirun Explorer 共通ドメイン型定義（Rust `models/mod.rs` と 1:1 対応）。 */
 
 import type { OscBindMode } from "@ankred/toolkit-machirun";
+import type { AvailableUpdateCandidate } from "aquarim";
 
 export type { OscBindMode };
 
@@ -447,14 +448,7 @@ export interface VrOverlayStatus {
 // --- Updater, Changelog & Attribution Types ---
 
 /** 利用可能なアップデート情報 */
-export interface AvailableUpdateInfo {
-  /** 新バージョン文字列 */
-  version: string;
-  /** リリースノート本文 */
-  body: string;
-  /** 公開日時文字列 */
-  date: string | null;
-}
+export type AvailableUpdateInfo = AvailableUpdateCandidate;
 
 /** 同一メジャー更新・大型アップデートの分離確認結果 */
 export interface UpdateCheckSummary {

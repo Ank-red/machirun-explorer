@@ -1,12 +1,18 @@
 <!-- 共通設定ダイアログ（テンプレート・フォルダ・OSC 受信・VR オーバーレイ・ソフトウェア情報） -->
 <script lang="ts">
   import type { PositionSnapshot } from "@ankred/toolkit-machirun";
+  import type { SettingsCategoryItem } from "aquarim";
   import {
-    SettingsAboutPanel,
+    AboutPanel,
+    Accordion,
+    Button,
+    Callout,
+    Card,
+    IconButton,
     SettingsDialog,
-  } from "@ankred/toolkit-ui/svelte";
-  import type { SettingsCategoryItem } from "@ankred/toolkit-ui/types";
-  import UpdatePanel from "../components/UpdatePanel.svelte";
+    TextInput,
+    UpdatePanel,
+  } from "aquarim/svelte";
   import { IS_TAURI } from "../core/platform.ts";
   import type {
     AvailableUpdateInfo,
@@ -17,6 +23,7 @@
     PanelPlacement,
     Pose,
     ReportTemplateSettings,
+    UpdateChannel,
     UpdateProgressEvent,
     VrOverlayConfig,
     VrOverlayStatus,
@@ -189,6 +196,10 @@
     onclearerror: () => void;
   } = $props();
 
+  const downloadBytesLabel = $derived(
+    info.formatDownloadBytes(updateProgressEvent),
+  );
+
   function delegateExternalLinks(node: HTMLElement): () => void {
     const handleClick = (event: MouseEvent): void => {
       const target = event.target;
@@ -213,184 +224,149 @@
   bind:activeCategoryId
   categories={SETTINGS_CATEGORIES}
   title="設定"
+  dismissible={!isUpdating}
 >
   {#snippet panel(category)}
     {#if errorMessage && category.id !== "about"}
-      <div class="error-container round row error-banner">
-        <i>error</i>
-        <span class="max small-text">{errorMessage}</span>
-        <button
-          type="button"
-          class="circle transparent small"
-          aria-label="エラーを閉じる"
-          onclick={onclearerror}
-        >
-          <i>close</i>
-        </button>
-      </div>
+      <Callout tone="error" title="エラー">
+        {#snippet actions()}
+          <IconButton
+            icon="close"
+            size="sm"
+            ariaLabel="エラーを閉じる"
+            onclick={onclearerror}
+          />
+        {/snippet}
+        {errorMessage}
+      </Callout>
     {/if}
 
     {#if category.id === "template"}
-      <section class="panel-stack" aria-label="公文書 PDF テンプレート設定">
-        <div class="row wrap section-toolbar">
-          <p class="small-text muted max no-margin">
-            任意の組織名・宛先名・文書表題・受付印ラベルを設定できます。設定は保存され、PDF
-            生成と Discord テキスト出力に反映されます。
-          </p>
-          <button type="button" class="border small" onclick={onresettemplate}>
-            <i>restart_alt</i>
-            <span>既定に戻す</span>
-          </button>
-        </div>
-
-        <form
-          class="template-form"
-          onsubmit={(e) => {
-            e.preventDefault();
-            onsavetemplate();
-          }}
+      <div class="aq-stack aq-gap-4">
+        <Card
+          headingLevel={3}
+          title="公文書 PDF テンプレート"
+          subtitle="組織名・宛先名・文書表題・受付印ラベルを設定し、PDF 生成と Discord テキスト出力に反映します"
+          icon="article"
         >
-          <div class="template-grid">
-            <div class="field label border small no-margin">
-              <input
-                id="tpl-org-name"
-                type="text"
-                maxlength="64"
+          {#snippet headerActions()}
+            <Button
+              variant="outlined"
+              size="sm"
+              icon="restart_alt"
+              onclick={onresettemplate}
+            >
+              既定に戻す
+            </Button>
+          {/snippet}
+
+          <form
+            class="aq-stack aq-gap-3"
+            onsubmit={(e) => {
+              e.preventDefault();
+              onsavetemplate();
+            }}
+          >
+            <div class="template-grid">
+              <TextInput
                 bind:value={template.organizationName}
+                maxlength={64}
+                label="組織名（任意）"
                 onchange={onsavetemplate}
               />
-              <label for="tpl-org-name">組織名（任意）</label>
-            </div>
 
-            <div class="field label border small no-margin">
-              <input
-                id="tpl-recipient"
-                type="text"
-                maxlength="64"
+              <TextInput
                 bind:value={template.recipientTitle}
+                maxlength={64}
+                label="宛先名・役職（任意）"
                 onchange={onsavetemplate}
               />
-              <label for="tpl-recipient">宛先名・役職（任意）</label>
-            </div>
 
-            <div class="field label border small no-margin">
-              <input
-                id="tpl-doc-title"
-                type="text"
-                maxlength="40"
+              <TextInput
                 bind:value={template.documentTitle}
+                maxlength={40}
+                label="文書表題（既定: 現地調査報告書）"
                 onchange={onsavetemplate}
               />
-              <label for="tpl-doc-title">文書表題（既定: 現地調査報告書）</label
-              >
-            </div>
 
-            <div class="field label border small no-margin">
-              <input
-                id="tpl-footer-name"
-                type="text"
-                maxlength="48"
+              <TextInput
                 bind:value={template.footerName}
+                maxlength={48}
+                label="フッター表記（既定: Machirun Explorer）"
                 onchange={onsavetemplate}
               />
-              <label for="tpl-footer-name"
-                >フッター表記（既定: Machirun Explorer）</label
-              >
-            </div>
 
-            <div class="field label border small no-margin">
-              <input
-                id="tpl-stamp-top"
-                type="text"
-                maxlength="6"
+              <TextInput
                 bind:value={template.stampTop}
+                maxlength={6}
+                label="受付印ラベル・上段（空欄可）"
                 onchange={onsavetemplate}
               />
-              <label for="tpl-stamp-top">受付印ラベル・上段（空欄可）</label>
-            </div>
 
-            <div class="field label border small no-margin">
-              <input
-                id="tpl-stamp-bottom"
-                type="text"
-                maxlength="6"
+              <TextInput
                 bind:value={template.stampBottom}
+                maxlength={6}
+                label="受付印ラベル・下段（上下空欄で非表示）"
                 onchange={onsavetemplate}
               />
-              <label for="tpl-stamp-bottom"
-                >受付印ラベル・下段（上下空欄で非表示）</label
-              >
             </div>
-          </div>
 
-          <div class="row wrap">
-            <button type="submit" class="primary small">
-              <i>save</i>
-              <span>テンプレートを保存</span>
-            </button>
-          </div>
-        </form>
-      </section>
-
-      {#if IS_TAURI}
-        <section class="panel-stack folder-section" aria-label="フォルダ設定">
-          <h4 class="subsection-heading">
-            <i aria-hidden="true">folder</i>
-            <span>フォルダ設定</span>
-          </h4>
-
-          <div class="row wrap path-row">
-            <div class="field label border small max no-margin">
-              <input
-                id="reports-base-dir-input"
-                type="text"
-                bind:value={reportsBaseDir}
-                disabled={isBusy}
-                onchange={onsavesettings}
-              />
-              <label for="reports-base-dir-input"
-                >報告書控え保存先フォルダ</label
-              >
+            <div class="aq-cluster">
+              <Button type="submit" variant="filled" size="sm" icon="save">
+                テンプレートを保存
+              </Button>
             </div>
-            <button
-              type="button"
-              class="border small"
-              disabled={!reportsBaseDir}
-              onclick={() => onopendir(reportsBaseDir)}
-            >
-              <i>folder_open</i>
-              <span>開く</span>
-            </button>
-          </div>
+          </form>
+        </Card>
 
-          <div class="row wrap path-row">
-            <div class="field label border small max no-margin">
-              <input
-                id="watch-dir-input"
-                type="text"
-                bind:value={watchDir}
-                disabled={isMonitoring || isBusy}
-                onchange={onsavesettings}
-              />
-              <label for="watch-dir-input"
-                >VRChat スクリーンショット監視フォルダ</label
-              >
+        {#if IS_TAURI}
+          <Card headingLevel={3} title="フォルダ設定" icon="folder">
+            <div class="aq-stack aq-gap-3">
+              <div class="path-row">
+                <div class="path-input-grow">
+                  <TextInput
+                    bind:value={reportsBaseDir}
+                    label="報告書控え保存先フォルダ"
+                    disabled={isBusy}
+                    onchange={onsavesettings}
+                  />
+                </div>
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  icon="folder_open"
+                  disabled={!reportsBaseDir}
+                  onclick={() => onopendir(reportsBaseDir)}
+                >
+                  開く
+                </Button>
+              </div>
+
+              <div class="path-row">
+                <div class="path-input-grow">
+                  <TextInput
+                    bind:value={watchDir}
+                    label="VRChat スクリーンショット監視フォルダ"
+                    disabled={isMonitoring || isBusy}
+                    onchange={onsavesettings}
+                  />
+                </div>
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  icon="folder_open"
+                  disabled={!watchDir}
+                  onclick={() => onopendir(watchDir)}
+                >
+                  開く
+                </Button>
+              </div>
             </div>
-            <button
-              type="button"
-              class="border small"
-              disabled={!watchDir}
-              onclick={() => onopendir(watchDir)}
-            >
-              <i>folder_open</i>
-              <span>開く</span>
-            </button>
-          </div>
-        </section>
-      {/if}
+          </Card>
+        {/if}
+      </div>
     {:else if category.id === "osc" && IS_TAURI}
       <SettingsOscCard
-        embedded={true}
         bind:oscConfig
         {isOscListening}
         {oscBoundPort}
@@ -411,7 +387,6 @@
       />
     {:else if category.id === "vr" && IS_TAURI}
       <SettingsVrOverlayCard
-        embedded={true}
         bind:config={vrOverlayConfig}
         status={vrOverlayStatus}
         previewDataUrl={vrPreviewDataUrl}
@@ -434,8 +409,8 @@
         onrefreshpreview={onrefreshvrpreview}
       />
     {:else if category.id === "about"}
-      <div class="about-wrapper" {@attach delegateExternalLinks}>
-        <SettingsAboutPanel
+      <div class="aq-stack aq-gap-4" {@attach delegateExternalLinks}>
+        <AboutPanel
           appName={info.title}
           version={info.version}
           description={info.description}
@@ -444,46 +419,86 @@
           author={info.authorName}
           authorUrl={info.authorUrl}
           repositoryUrl={info.repositoryUrl}
-          repositoryLabel="GitHub"
+          repositoryLabel="GitHub リポジトリ"
           iconSrc={APP_ICON_URL}
           iconAlt={info.title}
           licenses={info.aboutLicenses}
-          changelog={info.aboutReleases}
+          releases={info.aboutReleases}
         >
-          {#snippet updateSection()}
-            {#if IS_TAURI}
-              <h4 class="subsection-heading">
-                <i aria-hidden="true">system_update</i>
-                <span>ソフトウェア更新</span>
-              </h4>
-              <UpdatePanel
-                {info}
-                bind:availableUpdate
-                bind:availableMajorUpdate
-                {isUpdating}
-                {updateProgress}
-                {updateProgressEvent}
-                {onupdate}
-                {onmajorupdate}
-              />
-            {:else}
-              <p class="small-text muted no-margin">
-                自動アップデートはデスクトップアプリ版で利用できます。
-              </p>
-            {/if}
+          {#snippet extraSection()}
+            <div class="aq-cluster">
+              {#if info.issuesUrl}
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  icon="bug_report"
+                  onclick={() => void info.openExternalUrl(info.issuesUrl)}
+                >
+                  不具合報告・要望 (Issues)
+                </Button>
+              {/if}
+              {#if info.homepageUrl && info.homepageUrl !== info.repositoryUrl}
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  icon="public"
+                  onclick={() => void info.openExternalUrl(info.homepageUrl)}
+                >
+                  配布案内ページ
+                </Button>
+              {/if}
+            </div>
+
+            <UpdatePanel
+              currentVersion={info.version}
+              channel={info.updateChannel}
+              channels={info.channelOptions}
+              isSupported={IS_TAURI}
+              isChecking={info.isCheckingUpdate}
+              {isUpdating}
+              progressPercent={updateProgress}
+              progressDetail={downloadBytesLabel || undefined}
+              {availableUpdate}
+              {availableMajorUpdate}
+              errorMessage={info.updateErrorMessage || undefined}
+              statusMessage={info.updateStatusMessage || undefined}
+              unsupportedMessage="自動アップデートはデスクトップアプリ版で利用できます。"
+              onChannelChange={(next) => {
+                const ch: UpdateChannel =
+                  next === "pre-release" ? "pre-release" : "stable";
+                if (info.updateChannel !== ch) {
+                  void info.changeChannel(
+                    ch,
+                    (summary) => {
+                      availableUpdate = summary.sameMajor;
+                      availableMajorUpdate = summary.majorUpgrade;
+                    },
+                    isUpdating,
+                  );
+                }
+              }}
+              onCheck={() =>
+                void info.checkUpdate((summary) => {
+                  availableUpdate = summary.sameMajor;
+                  availableMajorUpdate = summary.majorUpgrade;
+                }, isUpdating)}
+              onInstall={(scope) => {
+                if (scope === "major") {
+                  onmajorupdate?.();
+                } else {
+                  onupdate?.();
+                }
+              }}
+            />
           {/snippet}
-        </SettingsAboutPanel>
+        </AboutPanel>
 
         {#if info.readmeHtml}
-          <details class="readme-details border round">
-            <summary class="readme-summary small-text bold">
-              <i>menu_book</i>
-              <span>使い方・概要ガイド</span>
-            </summary>
+          <Accordion title="使い方・概要ガイド" icon="menu_book">
             <div class="readme-content">
               {@html info.readmeHtml}
             </div>
-          </details>
+          </Accordion>
         {/if}
       </div>
     {/if}
@@ -491,30 +506,19 @@
 </SettingsDialog>
 
 <style>
-  .about-wrapper {
+  .path-input-grow {
+    flex: 1 1 14rem;
+    min-inline-size: 0;
+  }
+
+  .path-row {
     display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    min-width: 0;
-  }
-
-  .readme-details {
-    min-width: 0;
-    overflow-x: auto;
-  }
-
-  .readme-summary {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.75rem 1rem;
-    cursor: pointer;
-    user-select: none;
+    flex-wrap: wrap;
+    align-items: flex-end;
+    gap: var(--aq-space-2);
   }
 
   .readme-content {
-    padding: 0.25rem 1rem 1rem;
-    overflow-x: auto;
     line-height: 1.65;
     overflow-wrap: anywhere;
   }
@@ -529,33 +533,35 @@
   }
 
   .readme-content :global(h1) {
-    margin-top: 0;
+    margin-block-start: 0;
     font-size: 1.15rem;
   }
 
   .readme-content :global(h2) {
-    padding-bottom: 0.2rem;
+    padding-block-end: 0.2rem;
     font-size: 1rem;
-    border-bottom: 1px solid var(--outline-variant);
+    border-block-end: 1px solid var(--outline-variant);
   }
 
   .readme-content :global(img) {
     display: block;
-    max-width: 100%;
-    height: auto;
-    margin: 0.65rem 0;
-    border-radius: 0.5rem;
+    max-inline-size: 100%;
+    block-size: auto;
+    margin-block: 0.65rem;
+    border-radius: var(--aq-radius-sm);
   }
 
   .readme-content :global(pre) {
     padding: 0.75rem 0.9rem;
     overflow-x: auto;
+    background-color: var(--surface-container-high);
+    border-radius: var(--aq-radius-sm);
   }
 
   .readme-content :global(table) {
     display: block;
-    max-width: 100%;
-    margin: 0.65rem 0;
+    max-inline-size: 100%;
+    margin-block: 0.65rem;
     overflow-x: auto;
     border-collapse: collapse;
   }
@@ -563,62 +569,14 @@
   .readme-content :global(th),
   .readme-content :global(td) {
     padding: 0.35rem 0.6rem;
-    text-align: left;
+    text-align: start;
     border: 1px solid var(--outline-variant);
-  }
-
-  .error-banner {
-    align-items: center;
-    gap: 0.5rem;
-    padding: 0.65rem 0.85rem;
-  }
-
-  .folder-section {
-    padding-block-start: 1rem;
-    border-block-start: 1px solid var(--outline-variant);
-  }
-
-  .muted {
-    opacity: 0.78;
-  }
-
-  .panel-stack {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    min-width: 0;
-  }
-
-  .path-row {
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .section-toolbar {
-    align-items: flex-start;
-    gap: 0.65rem;
-  }
-
-  .subsection-heading {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    margin: 0;
-    font-size: 0.95rem;
-    font-weight: 600;
-    line-height: 1.3;
-  }
-
-  .template-form {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
   }
 
   .template-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.65rem;
+    gap: var(--aq-space-3);
   }
 
   @media (max-width: 640px) {

@@ -1,44 +1,35 @@
 :root {
-  --explorer-titlebar-height: 2.25rem;
-  --font: "Noto Sans JP Variable", "Noto Sans JP", sans-serif;
-  --font-mono:
+  --aq-font-mono:
     "Monaspace Neon", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  color-scheme: light dark;
+  --aq-font-sans:
+    "Noto Sans JP Variable", "Noto Sans JP", "Apple Color Emoji",
+    "Segoe UI Emoji", "Noto Color Emoji", sans-serif;
+  --explorer-titlebar-height: 2.25rem;
 }
 
-* {
-  box-sizing: border-box;
+.aq-shell-body:not(.has-nav-rail):not(.has-nav-top) {
+  grid-template-areas: "workspace";
 }
 
-/* BeerCSS の :has(> main) グリッド拘束を回避し縦スクロールを有効化する */
-.ank-app-scroll {
-  display: block;
-  scroll-padding-top: 5.5rem;
-}
-
-.ank-app-scroll > main {
-  grid-area: auto;
-  min-block-size: auto;
-  overflow: visible;
+.aq-number-steppers {
+  flex-shrink: 0;
+  flex-wrap: nowrap;
 }
 
 code,
-pre,
 kbd,
+pre,
 samp,
 .mono-data,
-.tabular,
-.ank-version-text,
-.ank-about-version,
-.ank-about-date {
-  font-family: var(--font-mono);
+.tabular {
+  font-family: var(--aq-font-mono);
   font-variant-numeric: tabular-nums;
   font-feature-settings:
     "calt" 1,
     "tnum" 1;
 }
 
-:is(
+:where(
   a,
   button,
   input,
@@ -47,15 +38,8 @@ samp,
   summary,
   [tabindex]:not([tabindex="-1"])
 ):focus-visible {
-  outline: 2px solid var(--primary, #d4d47a);
+  outline: 2px solid var(--primary);
   outline-offset: 2px;
-}
-
-.field.label > label {
-  max-inline-size: calc(100% - 1.5rem);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
 }
 
 @media (prefers-reduced-motion: reduce) {

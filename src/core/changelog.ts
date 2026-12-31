@@ -1,30 +1,158 @@
-/** ビルド時注入コミット履歴（`releases` 形式）の整形ヘルパー */
-import { buildAboutChangelogReleases } from "@ankred/toolkit-ui/changelog";
-import type { RawChangelogRelease } from "@ankred/toolkit-ui/changelog";
-import type { SettingsChangelogRelease } from "@ankred/toolkit-ui/types";
+/** ビルド時注入コミット履歴（`releases` 形式）の整形および `AboutPanel` 用リリースノート変換ヘルパー */
+import type { ReleaseChangeGroup, ReleaseNoteEntry, ToneRole } from "aquarim";
 
-export type { RawChangelogRelease };
+/** `__APP_CHANGELOG__`（`releases` 形式）の最小互換入力型 */
+export interface RawChangelogRelease {
+  /** リリースバージョン表記 */
+  readonly version?: string;
+  /** リリース日（YYYY-MM-DD） */
+  readonly date?: string;
+  /** リリースに含まれるコミット一覧 */
+  readonly commits?: ReadonlyArray<
+    string | { readonly message?: string; readonly subject?: string }
+  >;
+}
+
+/** 内部コミット除外済みの変更履歴レコード */
+export interface FilteredChangelogRelease {
+  readonly version: string;
+  readonly date?: string;
+  readonly commits: { readonly message: string }[];
+}
+
+type PublicChangePrefix = "add" | "change" | "fix" | "remove" | "other";
 
 const BARE_SEMVER_PATTERN = /^v?\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?$/i;
+const INTERNAL_COMMIT_PATTERN =
+  /^(?:dev|chore|ci|test|build)(?:\([^)]*\))?!?\s*[:：]/i;
+const PUBLIC_PREFIX_PATTERN = /^\s*(add|change|fix|remove)\s*:\s*/i;
 
-/**
- * ビルド時注入の変更履歴（`releases` 形式）から内部開発コミット（`Dev:` 等）および
- * バージョン表記のみのコミットを除外し、`SettingsAboutPanel` 向けのリリース配列へ変換する
- *
- * @param rawReleases ビルド時注入のリリース別変更履歴
- */
+const CHANGE_GROUP_META: Readonly<
+  Record<
+    PublicChangePrefix,
+    {
+      readonly id: string;
+      readonly label: string;
+      readonly icon: string;
+      readonly tone: ToneRole;
+    }
+  >
+> = {
+  add: {
+    id: "add",
+    label: "新機能・追加",
+    icon: "add_circle",
+    tone: "primary",
+  },
+  change: {
+    id: "change",
+    label: "変更・改善",
+    icon: "sync",
+    tone: "secondary",
+  },
+  fix: {
+    id: "fix",
+    label: "不具合修正",
+    icon: "bug_report",
+    tone: "info",
+  },
+  remove: {
+    id: "remove",
+    label: "削除・廃止",
+    icon: "remove",
+    tone: "error",
+  },
+  other: {
+    id: "other",
+    label: "その他",
+    icon: "info",
+    tone: "neutral",
+  },
+};
+
+const GROUP_ORDER: readonly PublicChangePrefix[] = [
+  "add",
+  "change",
+  "fix",
+  "remove",
+  "other",
+];
+
+/** ビルド時注入の変更履歴（`releases` 形式）から内部開発コミット（`Dev:` 等）および バージョン表記のみのコミットを除外する */
 export function buildAboutReleases(
   rawReleases: readonly RawChangelogRelease[],
-): SettingsChangelogRelease[] {
-  const filtered = rawReleases.map((release) => ({
-    ...release,
-    commits: (release.commits ?? []).filter((commit) => {
-      const text =
-        typeof commit === "string"
-          ? commit
-          : (commit.message ?? commit.subject ?? "");
-      return !BARE_SEMVER_PATTERN.test(text.trim());
-    }),
-  }));
-  return buildAboutChangelogReleases(filtered);
+): FilteredChangelogRelease[] {
+  const result: FilteredChangelogRelease[] = [];
+  for (const rel of rawReleases) {
+    const rawVersion = (rel.version ?? "").trim();
+    if (!rawVersion) continue;
+    const version = /^\d+\.\d+\.\d+/.test(rawVersion)
+      ? `v${rawVersion}`
+      : rawVersion;
+    const commits: { message: string }[] = [];
+    for (const item of rel.commits ?? []) {
+      const text = (
+        typeof item === "string" ? item : (item.message ?? item.subject ?? "")
+      ).trim();
+      if (
+        !text ||
+        BARE_SEMVER_PATTERN.test(text) ||
+        INTERNAL_COMMIT_PATTERN.test(text) ||
+        /^temp$/i.test(text)
+      ) {
+        continue;
+      }
+      commits.push({ message: text });
+    }
+    if (commits.length === 0) continue;
+    result.push({
+      version,
+      ...(rel.date ? { date: rel.date } : {}),
+      commits,
+    });
+  }
+  return result;
+}
+
+/** 変更履歴リリース配列を `aquarim` の `AboutPanel` 用 `ReleaseNoteEntry[]` へ変換する */
+export function buildAquarimReleaseNotes(
+  rawReleases: readonly RawChangelogRelease[],
+): ReleaseNoteEntry[] {
+  const filtered = buildAboutReleases(rawReleases);
+  return filtered.map((rel) => {
+    const buckets = new Map<PublicChangePrefix, string[]>();
+    for (const commit of rel.commits) {
+      const firstLine = commit.message.split(/\r?\n/, 1)[0] ?? "";
+      const match = PUBLIC_PREFIX_PATTERN.exec(firstLine);
+      const key = (match?.[1]?.toLowerCase() ?? "other") as PublicChangePrefix;
+      const summary = firstLine.replace(PUBLIC_PREFIX_PATTERN, "").trim();
+      if (!summary) continue;
+      const list = buckets.get(key);
+      if (list) {
+        list.push(summary);
+      } else {
+        buckets.set(key, [summary]);
+      }
+    }
+
+    const groups: ReleaseChangeGroup[] = [];
+    for (const key of GROUP_ORDER) {
+      const items = buckets.get(key);
+      if (!items || items.length === 0) continue;
+      const meta = CHANGE_GROUP_META[key];
+      groups.push({
+        id: meta.id,
+        label: meta.label,
+        icon: meta.icon,
+        tone: meta.tone,
+        items,
+      });
+    }
+
+    return {
+      version: rel.version,
+      ...(rel.date ? { date: rel.date } : {}),
+      groups,
+    };
+  });
 }

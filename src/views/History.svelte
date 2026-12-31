@@ -1,5 +1,13 @@
 <!-- 作成済み報告書履歴一覧・PDF 閲覧・Discord Markdown コピー画面 -->
 <script lang="ts">
+  import {
+    Badge,
+    Button,
+    Callout,
+    Card,
+    ControlRow,
+    IconButton,
+  } from "aquarim/svelte";
   import { IS_TAURI } from "../core/platform.ts";
   import { ReportService } from "../core/report.ts";
   import type { ReportRecordSummary } from "../core/types.ts";
@@ -29,103 +37,88 @@
   } = $props();
 </script>
 
-<section class="history-container">
+<section class="aq-stack aq-gap-4 history-page" aria-label="作成済み報告書履歴">
   {#if errorMessage}
-    <article class="border round padding error-container error-banner">
-      <div class="row">
-        <i>error</i>
-        <div class="max small-text">{errorMessage}</div>
-        <button
-          type="button"
-          class="circle transparent small"
-          aria-label="エラーを閉じる"
+    <Callout tone="error" title="エラー">
+      {#snippet actions()}
+        <IconButton
+          icon="close"
+          size="sm"
+          ariaLabel="エラーを閉じる"
           onclick={onclearerror}
-        >
-          <i>close</i>
-        </button>
-      </div>
-    </article>
+        />
+      {/snippet}
+      {errorMessage}
+    </Callout>
   {/if}
 
   {#if IS_TAURI}
-    <article class="border round padding">
-      <div class="row wrap folder-bar">
-        <div class="max folder-meta">
-          <div class="small-text muted">報告書控え保存先フォルダ</div>
-          <div class="small-text bold truncate" title={reportsBaseDir}>
-            {reportsBaseDir || "未設定"}
-          </div>
-        </div>
-        <button
-          type="button"
-          class="border small"
+    <Card variant="outlined">
+      <ControlRow
+        icon="folder"
+        label="報告書控え保存先フォルダ"
+        description={reportsBaseDir || "未設定"}
+      >
+        <Button
+          variant="outlined"
+          size="sm"
+          icon="folder_open"
           disabled={!reportsBaseDir}
           onclick={() => onopenpath(reportsBaseDir)}
         >
-          <i>folder_open</i>
-          <span>保存先を開く</span>
-        </button>
-      </div>
-    </article>
+          保存先を開く
+        </Button>
+      </ControlRow>
+    </Card>
   {/if}
 
-  <article class="border round padding">
-    <div class="row wrap header-row">
-      <h1 class="max no-margin section-heading">
-        <i>history</i>
-        <span>作成済み報告書一覧</span>
-      </h1>
+  <Card as="article" headingLevel={2} title="作成済み報告書一覧" icon="history">
+    {#snippet headerActions()}
       {#if IS_TAURI}
-        <button
-          type="button"
-          class="circle transparent small"
-          aria-label="報告書一覧を再読込"
+        <IconButton
+          icon="refresh"
+          size="sm"
+          variant="outlined"
+          ariaLabel="報告書一覧を再読込"
           disabled={isLoadingReports}
           onclick={onrefreshreports}
-        >
-          <i>refresh</i>
-        </button>
+        />
       {/if}
-    </div>
-
-    <div class="small-space"></div>
+    {/snippet}
 
     {#if !IS_TAURI}
-      <p class="small-text muted no-margin">
+      <p class="aq-muted empty-text">
         ローカル保存済みの報告書履歴一覧・PDF
         閲覧はデスクトップアプリ版で利用できます。
       </p>
     {:else if isLoadingReports}
-      <p class="small-text muted no-margin">報告書履歴を読み込み中...</p>
+      <p class="aq-muted empty-text">報告書履歴を読み込み中...</p>
     {:else if localReports.length === 0}
-      <p class="small-text muted no-margin">
+      <p class="aq-muted empty-text">
         作成済みの報告書はまだありません。「報告書」タブから PDF
         を作成するとここに表示されます。
       </p>
     {:else}
       <ul class="report-list">
         {#each localReports as report (report.id)}
-          <li class="report-row fill round">
+          <li class="report-row">
             <div class="report-info">
-              <div class="row wrap title-line">
-                <span class="bold truncate">
+              <div class="aq-cluster title-line">
+                <strong class="aq-truncate report-title">
                   {report.title || report.id}
-                </span>
+                </strong>
                 {#if report.organizationName}
-                  <span
-                    class="chip tiny border org-chip"
-                    title={report.organizationName}
-                  >
-                    <span class="truncate">{report.organizationName}</span>
-                  </span>
+                  <Badge value={report.organizationName} tone="secondary" />
                 {/if}
-                <span class="chip tiny border">
-                  {report.poseStatus === "cached"
+                <Badge
+                  value={report.poseStatus === "cached"
                     ? "座標キャッシュあり"
                     : "座標未取得"}
-                </span>
+                  tone={report.poseStatus === "cached" ? "primary" : "neutral"}
+                />
               </div>
-              <div class="small-text muted truncate">
+
+              <div class="aq-muted aq-truncate meta-line">
                 {#if report.documentNumber}
                   <span class="mono-data">{report.documentNumber}</span> /
                 {/if}
@@ -137,106 +130,80 @@
                   <span> / 区分: {report.area}</span>
                 {/if}
               </div>
-              <div class="small-text muted truncate">
+
+              <div class="aq-muted aq-truncate meta-line">
                 {#if report.sourcePhotoName}
                   写真: <code>{report.sourcePhotoName}</code> /
                 {/if}
-                <span class="mono-data"
-                  >{ReportService.formatBytes(report.totalBytes)}</span
-                >
+                <span class="mono-data">
+                  {ReportService.formatBytes(report.totalBytes)}
+                </span>
               </div>
             </div>
 
-            <div class="row wrap row-actions">
-              <button
-                type="button"
-                class={copiedReportId === report.id
-                  ? "primary small"
-                  : "border small"}
+            <div class="aq-cluster row-actions">
+              <Button
+                variant={copiedReportId === report.id ? "filled" : "outlined"}
+                size="sm"
+                icon={copiedReportId === report.id ? "check" : "content_copy"}
                 onclick={() => oncopydiscord(report)}
               >
-                <i>{copiedReportId === report.id ? "check" : "content_copy"}</i>
-                <span>
-                  {copiedReportId === report.id ? "コピー済" : "Discord コピー"}
-                </span>
-              </button>
+                {copiedReportId === report.id ? "コピー済" : "Discord コピー"}
+              </Button>
 
               {#if report.hasPdf}
-                <button
-                  type="button"
-                  class="border small"
+                <Button
+                  variant="outlined"
+                  size="sm"
+                  icon="picture_as_pdf"
                   onclick={() => onopenpdf(report.pdfPath)}
                 >
-                  <i>picture_as_pdf</i>
-                  <span>PDF</span>
-                </button>
+                  PDF
+                </Button>
               {/if}
 
-              <button
-                type="button"
-                class="border small"
+              <Button
+                variant="outlined"
+                size="sm"
+                icon="folder_open"
                 onclick={() => onopenpath(report.rootDir)}
               >
-                <i>folder_open</i>
-                <span>フォルダ</span>
-              </button>
+                フォルダ
+              </Button>
             </div>
           </li>
         {/each}
       </ul>
     {/if}
-  </article>
+  </Card>
 </section>
 
 <style>
-  .error-banner {
+  .empty-text {
     margin: 0;
+    font-size: 0.88rem;
   }
 
-  .folder-bar {
-    align-items: center;
-    gap: 0.75rem;
+  .history-page {
+    padding-block-end: var(--aq-space-6);
   }
 
-  .folder-meta {
-    min-width: 0;
-  }
-
-  .header-row {
-    align-items: center;
-    gap: 0.5rem;
-  }
-
-  .history-container {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    max-inline-size: 72rem;
-    margin: 0 auto;
-    padding-bottom: 2rem;
-  }
-
-  .muted {
-    opacity: 0.78;
-  }
-
-  .org-chip {
-    max-inline-size: 100%;
-    min-width: 0;
+  .meta-line {
+    font-size: 0.8rem;
   }
 
   .report-info {
     display: flex;
-    flex: 1 1 14rem;
+    flex: 1 1 15rem;
     flex-direction: column;
     gap: 0.2rem;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
   .report-list {
     display: flex;
     flex-direction: column;
-    gap: 0.55rem;
+    gap: var(--aq-space-2);
     margin: 0;
     padding: 0;
     list-style: none;
@@ -246,33 +213,22 @@
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    gap: 0.75rem;
-    padding: 0.7rem 0.9rem;
+    gap: var(--aq-space-3);
+    padding: var(--aq-space-3) var(--aq-space-4);
+    background-color: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--aq-radius-md);
+  }
+
+  .report-title {
+    font-size: 0.94rem;
   }
 
   .row-actions {
-    gap: 0.45rem;
-  }
-
-  .section-heading {
-    display: inline-flex;
     align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    font-size: 1.05rem;
-    font-weight: 600;
-    line-height: 1.35;
   }
 
   .title-line {
-    gap: 0.4rem;
-    min-width: 0;
-  }
-
-  .truncate {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
+    align-items: center;
   }
 </style>

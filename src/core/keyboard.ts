@@ -1,6 +1,6 @@
 /** アプリ全体のキーボードショートカット判定および Escape 閉じる対象解決ヘルパー。 */
 
-import { isEditableTarget as isEditableTargetBase } from "@ankred/toolkit-ui";
+import { isEditableTarget as isEditableTargetBase } from "aquarim";
 
 // ─── ③ 定数 ─────────────────────────────────────────────────
 
@@ -102,12 +102,24 @@ export function isEditableTarget(
   if (!target) {
     return false;
   }
+  if (target.isContentEditable) {
+    return true;
+  }
   const tagName = target.tagName?.toUpperCase();
+  if (tagName === "TEXTAREA" || tagName === "SELECT") {
+    return true;
+  }
   if (tagName === "INPUT") {
     const inputType = (target.getAttribute?.("type") ?? "").toLowerCase();
-    if (NON_TEXT_INPUT_TYPES.has(inputType)) {
-      return false;
-    }
+    return !NON_TEXT_INPUT_TYPES.has(inputType);
+  }
+  const contentEditable = target.getAttribute?.("contenteditable");
+  if (
+    contentEditable !== null &&
+    contentEditable !== undefined &&
+    contentEditable.toLowerCase() !== "false"
+  ) {
+    return true;
   }
   const role = (target.getAttribute?.("role") ?? "").toLowerCase();
   if (EDITABLE_ROLES.has(role)) {

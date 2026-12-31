@@ -1,5 +1,5 @@
 /** 実行環境判定および安全な localStorage 永続化ヘルパー */
-import { isTauriRuntime } from "@ankred/toolkit-ui";
+import { isTauriRuntime } from "aquarim";
 
 /** Tauri デスクトップ環境で動作しているかどうかの判定フラグ */
 export const IS_TAURI = isTauriRuntime();

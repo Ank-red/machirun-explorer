@@ -1,6 +1,22 @@
 <!-- ローカルループバック OSC Read-Only 受信設定カード -->
 <script lang="ts">
+  import type { SegmentedItem, ToneRole } from "aquarim";
+  import {
+    Accordion,
+    Badge,
+    Button,
+    Card,
+    NumberInput,
+    SegmentedButton,
+    Switch,
+    TextInput,
+  } from "aquarim/svelte";
   import type { OscBindMode, OscConfig, OscRelayRole } from "../core/types.ts";
+
+  const OSC_MODE_OPTIONS: readonly SegmentedItem<OscBindMode>[] = [
+    { value: "auto", label: "自動（空きポート）" },
+    { value: "manual", label: "固定ポート共有" },
+  ];
 
   let {
     oscConfig = $bindable(),
@@ -18,7 +34,6 @@
     poseRxLabel = "--",
     poseRyLabel = "--",
     poseRzLabel = "--",
-    embedded = false,
     ontoggleosc,
     onapplyoscconfig,
   }: {
@@ -37,7 +52,6 @@
     poseRxLabel: string;
     poseRyLabel: string;
     poseRzLabel: string;
-    embedded?: boolean;
     ontoggleosc: (enabled: boolean) => void;
     onapplyoscconfig: () => void;
   } = $props();
@@ -46,216 +60,151 @@
     oscConfig.mode === "manual" ? "manual" : "auto",
   );
 
-  function handleSelectMode(mode: OscBindMode): void {
-    oscConfig.mode = mode;
+  const statusTone = $derived.by<ToneRole>(() => {
+    if (oscRelayRole === "conflict") return "error";
+    if (!isOscListening) return "neutral";
+    return hasPose ? "primary" : "secondary";
+  });
+
+  const relayTone = $derived.by<ToneRole>(() => {
+    if (oscRelayRole === "conflict") return "error";
+    if (oscRelayRole === "oscquery") return "primary";
+    if (oscRelayRole === "follower") return "secondary";
+    return "neutral";
+  });
+
+  const endpointText = $derived.by(() => {
+    if (isOscListening && oscBoundPort) {
+      return `${oscConfig.host}:${oscBoundPort}`;
+    }
+    if (effectiveMode === "auto") {
+      return `${oscConfig.host}:自動 (OSCQuery)`;
+    }
+    return `${oscConfig.host}:${oscConfig.recvPort}`;
+  });
+
+  const poseCells = $derived([
+    { label: "X", value: poseXLabel, primary: true },
+    { label: "Y", value: poseYLabel, primary: true },
+    { label: "Z", value: poseZLabel, primary: true },
+    { label: "RX", value: poseRxLabel, primary: false },
+    { label: "RY", value: poseRyLabel, primary: false },
+    { label: "RZ", value: poseRzLabel, primary: false },
+  ]);
+
+  function handleSelectMode(value: string): void {
+    oscConfig.mode = value === "manual" ? "manual" : "auto";
     onapplyoscconfig();
   }
 </script>
 
-<article class={embedded ? "osc-embedded" : "border round padding"}>
-  <div class="row wrap card-header">
-    <h4 class="max no-margin section-heading">
-      <i>my_location</i>
-      <span>OSC 受信設定（Read-Only）</span>
-    </h4>
-    <span
-      class={[
-        "chip small",
-        oscRelayRole === "conflict" && "error-container",
-        oscRelayRole !== "conflict" && isOscListening && hasPose && "primary",
-        oscRelayRole !== "conflict" && isOscListening && !hasPose && "fill",
-        oscRelayRole !== "conflict" && !isOscListening && "border",
-      ]}
-    >
-      {oscStatusLabel}
-    </span>
-    <label class="switch">
-      <input
-        id="osc-listening-toggle"
-        type="checkbox"
-        aria-label="OSC受信のON/OFF"
+<div class="aq-stack aq-gap-4">
+  <Card
+    headingLevel={3}
+    title="OSC 受信設定（Read-Only）"
+    subtitle="ループバック限定（127.0.0.1 / ::1）で /usercamera/Pose を受信専用で取得します。受信座標はメモリ上のみに保持され、PDF・JSON・Discord テキストには記載されません。"
+    icon="my_location"
+  >
+    {#snippet headerActions()}
+      <Badge value={oscStatusLabel} tone={statusTone} />
+    {/snippet}
+
+    <div class="aq-stack aq-gap-3">
+      <Switch
         checked={isOscListening}
         disabled={isTogglingOsc}
-        onchange={(e) => ontoggleosc(e.currentTarget.checked)}
+        label="OSC 受信を有効にする"
+        onchange={(checked) => ontoggleosc(checked)}
       />
-      <span></span>
-    </label>
-  </div>
 
-  <p class="small-text muted no-margin top-xs">
-    ループバック限定（<code>127.0.0.1</code> / <code>::1</code>）で
-    <code>/usercamera/Pose</code> を受信専用（Read-Only）で取得します。受信座標はメモリ上のみに保持され、PDF・JSON・Discord
-    テキストには記載されません。
-  </p>
-
-  <div class="pose-grid top-sm">
-    <div class="pose-cell fill round">
-      <span class="small-text muted">X</span>
-      <span class="pose-value bold">{poseXLabel}</span>
-    </div>
-    <div class="pose-cell fill round">
-      <span class="small-text muted">Y</span>
-      <span class="pose-value bold">{poseYLabel}</span>
-    </div>
-    <div class="pose-cell fill round">
-      <span class="small-text muted">Z</span>
-      <span class="pose-value bold">{poseZLabel}</span>
-    </div>
-    <div class="pose-cell fill round">
-      <span class="small-text muted">RX</span>
-      <span class="pose-value">{poseRxLabel}</span>
-    </div>
-    <div class="pose-cell fill round">
-      <span class="small-text muted">RY</span>
-      <span class="pose-value">{poseRyLabel}</span>
-    </div>
-    <div class="pose-cell fill round">
-      <span class="small-text muted">RZ</span>
-      <span class="pose-value">{poseRzLabel}</span>
-    </div>
-  </div>
-
-  <div class="row wrap small-text muted top-xs meta-row">
-    <span>
-      受信先:
-      <code>
-        {isOscListening && oscBoundPort
-          ? `${oscConfig.host}:${oscBoundPort}`
-          : effectiveMode === "auto"
-            ? `${oscConfig.host}:自動 (OSCQuery)`
-            : `${oscConfig.host}:${oscConfig.recvPort}`}
-      </code>
-    </span>
-    <span
-      class={[
-        "chip tiny",
-        oscRelayRole === "conflict" && "error-container",
-        oscRelayRole === "oscquery" && "primary",
-        oscRelayRole === "follower" && "fill",
-        (oscRelayRole === "leader" || oscRelayRole === "stopped") && "border",
-      ]}
-    >
-      方式: {oscRelayRoleLabel}
-    </span>
-    <span class="max"></span>
-    <span>最終受信: <code>{lastPoseTimeLabel}</code></span>
-  </div>
-
-  <details class="top-sm">
-    <summary class="small-text bold settings-summary">OSC 接続設定</summary>
-    <div class="mode-section top-xs">
-      <div class="mode-row" role="group" aria-label="OSC ポート割当方式">
-        <button
-          type="button"
-          class={["small max", effectiveMode === "auto" ? "primary" : "border"]}
-          aria-pressed={effectiveMode === "auto"}
-          disabled={isTogglingOsc}
-          onclick={() => handleSelectMode("auto")}
-        >
-          <span>自動（空きポート）</span>
-        </button>
-        <button
-          type="button"
-          class={[
-            "small max",
-            effectiveMode === "manual" ? "primary" : "border",
-          ]}
-          aria-pressed={effectiveMode === "manual"}
-          disabled={isTogglingOsc}
-          onclick={() => handleSelectMode("manual")}
-        >
-          <span>固定ポート共有</span>
-        </button>
+      <div class="pose-grid">
+        {#each poseCells as cell (cell.label)}
+          <div class="pose-cell">
+            <span class="aq-muted pose-label">{cell.label}</span>
+            <span class={cell.primary ? "pose-value is-bold" : "pose-value"}>
+              {cell.value}
+            </span>
+          </div>
+        {/each}
       </div>
-      <p class="small-text muted no-margin">
-        {effectiveMode === "auto"
+
+      <div class="aq-cluster meta-row">
+        <span class="aq-muted meta-text">
+          受信先: <code>{endpointText}</code>
+        </span>
+        <Badge value={`方式: ${oscRelayRoleLabel}`} tone={relayTone} />
+        <span class="aq-muted meta-text">
+          最終受信: <code>{lastPoseTimeLabel}</code>
+        </span>
+      </div>
+    </div>
+  </Card>
+
+  <Accordion title="OSC 接続設定" icon="tune">
+    <div class="aq-stack aq-gap-3">
+      <SegmentedButton
+        value={effectiveMode}
+        options={OSC_MODE_OPTIONS}
+        label="ポート割当方式"
+        description={effectiveMode === "auto"
           ? "OSCQuery により空きポートを自動割当し、9001 番ポートの競合を回避します。"
           : "指定した固定ポートで待ち受け、対応アプリ間で座標を共有中継します。"}
-      </p>
-    </div>
+        disabled={isTogglingOsc}
+        onchange={handleSelectMode}
+      />
 
-    <form
-      class="config-grid top-xs"
-      onsubmit={(e) => {
-        e.preventDefault();
-        onapplyoscconfig();
-      }}
-    >
-      <div class="field label border small no-margin">
-        <input
-          id="osc-host-input"
-          type="text"
+      <form
+        class="config-grid"
+        onsubmit={(e) => {
+          e.preventDefault();
+          onapplyoscconfig();
+        }}
+      >
+        <TextInput
           bind:value={oscConfig.host}
+          label="ホスト（127.0.0.1 / ::1）"
           disabled={isTogglingOsc}
         />
-        <label for="osc-host-input">ホスト（127.0.0.1 / ::1）</label>
-      </div>
 
-      <div class="field label border small no-margin">
-        <input
-          id="osc-recv-port-input"
-          class="mono-data"
-          type="number"
-          min="1"
-          max="65535"
+        <NumberInput
           bind:value={oscConfig.recvPort}
+          min={1}
+          max={65535}
+          step={1}
+          label={effectiveMode === "auto"
+            ? "フォールバックポート"
+            : "受信ポート"}
           disabled={isTogglingOsc}
         />
-        <label for="osc-recv-port-input">
-          {effectiveMode === "auto" ? "フォールバックポート" : "受信ポート"}
-        </label>
-      </div>
 
-      <button type="submit" class="border" disabled={isTogglingOsc}>
-        <i>check</i>
-        <span>適用</span>
-      </button>
-    </form>
-  </details>
-</article>
+        <Button
+          type="submit"
+          variant="outlined"
+          icon="check"
+          disabled={isTogglingOsc}
+        >
+          適用
+        </Button>
+      </form>
+    </div>
+  </Accordion>
+</div>
 
 <style>
-  .card-header {
-    align-items: center;
-    gap: 0.5rem;
-  }
-
   .config-grid {
     display: grid;
-    grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr) auto;
-    align-items: center;
-    gap: 0.65rem;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 1fr) auto;
+    align-items: end;
+    gap: var(--aq-space-3);
   }
 
   .meta-row {
+    justify-content: space-between;
     align-items: center;
-    gap: 0.4rem 0.65rem;
   }
 
-  .mode-row {
-    display: flex;
-    gap: 0.45rem;
-  }
-
-  .mode-row button {
-    margin: 0;
-  }
-
-  .mode-section {
-    display: flex;
-    flex-direction: column;
-    gap: 0.35rem;
-  }
-
-  .muted {
-    opacity: 0.78;
-  }
-
-  .osc-embedded {
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
+  .meta-text {
+    font-size: 0.8rem;
   }
 
   .pose-cell {
@@ -263,50 +212,34 @@
     flex-direction: column;
     align-items: center;
     gap: 0.15rem;
-    min-width: 0;
-    padding: 0.45rem 0.55rem;
+    min-inline-size: 0;
+    padding: var(--aq-space-2);
+    background-color: var(--surface-container-low);
+    border-radius: var(--aq-radius-sm);
   }
 
   .pose-grid {
     display: grid;
     grid-template-columns: repeat(6, minmax(0, 1fr));
-    gap: 0.45rem;
+    gap: var(--aq-space-2);
+  }
+
+  .pose-label {
+    font-size: 0.75rem;
   }
 
   .pose-value {
     max-inline-size: 100%;
     overflow: hidden;
-    font-family: var(--font-mono);
-    font-size: 0.92rem;
+    font-family: var(--aq-font-mono);
+    font-size: 0.9rem;
     font-variant-numeric: tabular-nums;
-    font-feature-settings:
-      "calt" 1,
-      "tnum" 1;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
 
-  .section-heading {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    font-size: 0.98rem;
-    font-weight: 600;
-    line-height: 1.35;
-  }
-
-  .settings-summary {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .top-sm {
-    margin-top: 0.75rem;
-  }
-
-  .top-xs {
-    margin-top: 0.45rem;
+  .pose-value.is-bold {
+    font-weight: 700;
   }
 
   @media (max-width: 760px) {

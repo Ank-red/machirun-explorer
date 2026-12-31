@@ -1,5 +1,7 @@
 /** セッション非依存の報告書作成・テンプレート設定・調査中モード・OSC 状態管理クラス。 */
 import type { UnlistenFn } from "@tauri-apps/api/event";
+import type { ToneRole } from "aquarim";
+import { ToastState } from "aquarim/svelte";
 import {
   copyDiscordReport,
   countDiscordChars,
@@ -163,6 +165,9 @@ export class ReportState {
 
   /** 直近のエラーメッセージ */
   errorMessage = $state<string>("");
+
+  /** Top Layer 自動消去トースト通知ストア */
+  readonly toasts = new ToastState();
 
   private noticeTimer: ReturnType<typeof setTimeout> | null = null;
 
@@ -599,9 +604,10 @@ export class ReportState {
     }
   }
 
-  /** 通知スナックバーを一定時間表示する */
-  showNotice(message: string): void {
+  /** 通知トーストを一定時間表示する */
+  showNotice(message: string, tone: ToneRole = "info"): void {
     this.noticeMessage = message;
+    this.toasts.push({ message, tone });
     if (this.noticeTimer) {
       clearTimeout(this.noticeTimer);
     }

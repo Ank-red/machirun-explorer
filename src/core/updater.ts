@@ -1,20 +1,13 @@
-import {
-  classifyVersionUpgrade,
-  compareReleaseSemver,
-  createUpdateController,
-  parseSemverTag,
-  selectUpdateEndpointsFromReleases,
-  validateReleaseDownloadUrl,
-} from "@ankred/toolkit-ui/updater";
+/** アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`aquarim` ヘッドレス更新コントローラ利用） */
+import { invoke } from "@tauri-apps/api/core";
+import { listen } from "@tauri-apps/api/event";
+import { relaunch } from "@tauri-apps/plugin-process";
+import { createUpdateController } from "aquarim";
 import type {
   UpdateBackendCheckResult,
   UpdateCheckOutcome,
   UpdateController,
-} from "@ankred/toolkit-ui/updater";
-/** アプリケーション自動アップデートの確認・ダウンロード・適用アダプタ（`@ankred/toolkit-ui/updater` 利用） */
-import { invoke } from "@tauri-apps/api/core";
-import { listen } from "@tauri-apps/api/event";
-import { relaunch } from "@tauri-apps/plugin-process";
+} from "aquarim";
 import { IS_TAURI } from "./platform.ts";
 import type {
   UpdateChannel,
@@ -22,14 +15,6 @@ import type {
   UpdateProgressEvent,
   UpdateScope,
 } from "./types.ts";
-
-export {
-  classifyVersionUpgrade,
-  compareReleaseSemver,
-  parseSemverTag,
-  selectUpdateEndpointsFromReleases,
-  validateReleaseDownloadUrl,
-};
 
 /** 選択中のアップデートチャンネルを保持する localStorage キー */
 const CHANNEL_STORAGE_KEY = "explorer_update_channel";
@@ -80,26 +65,16 @@ const updaterController: UpdateController = createUpdateController({
 
 function toSummary(outcome: UpdateCheckOutcome): UpdateCheckSummary {
   return {
-    sameMajor: outcome.sameMajor
-      ? {
-          version: outcome.sameMajor.version,
-          body: outcome.sameMajor.body,
-          date: outcome.sameMajor.date,
-        }
-      : null,
-    majorUpgrade: outcome.majorUpgrade
-      ? {
-          version: outcome.majorUpgrade.version,
-          body: outcome.majorUpgrade.body,
-          date: outcome.majorUpgrade.date,
-        }
-      : null,
+    sameMajor: outcome.sameMajor,
+    majorUpgrade: outcome.majorUpgrade,
   };
 }
 
 /** 現在のアップデートチャンネルを取得する */
 export function getUpdateChannel(): UpdateChannel {
-  return updaterController.getChannel();
+  return updaterController.getChannel() === "pre-release"
+    ? "pre-release"
+    : "stable";
 }
 
 /** アップデートチャンネルを保存し確認状態をリセットする */

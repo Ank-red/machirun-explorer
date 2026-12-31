@@ -1,6 +1,7 @@
 <!-- 現在地周辺ミニマップ 2D プレビュー（VR オーバーレイ設定欄補助表示） -->
 <script lang="ts">
   import type { PositionSnapshot } from "@ankred/toolkit-machirun";
+  import { Badge } from "aquarim/svelte";
   import { compassLabelFromYaw, formatSpeedLabel } from "../core/mapData.ts";
   import type { Pose } from "../core/types.ts";
 
@@ -31,20 +32,23 @@
   const speedLabel = $derived(formatSpeedLabel(positionSnapshot?.speedMps));
 </script>
 
-<div class="minimap-card fill round small-padding">
-  <div class="row compact-row small-text">
-    <strong class="max">現在地周辺ミニマップ</strong>
-    {#if isCalibrated}
-      <span class="chip tiny secondary">自動補正済</span>
-    {/if}
-    <span class={["chip tiny", surveyMode ? "primary" : "border"]}>
-      {surveyMode ? "調査中" : "待機"}
-    </span>
+<div class="minimap-card">
+  <div class="header-row">
+    <strong class="title-text">現在地周辺ミニマップ</strong>
+    <div class="aq-cluster">
+      {#if isCalibrated}
+        <Badge value="自動補正済" tone="secondary" />
+      {/if}
+      <Badge
+        value={surveyMode ? "調査中" : "待機"}
+        tone={surveyMode ? "primary" : "neutral"}
+      />
+    </div>
   </div>
 
   <svg
     viewBox="0 0 180 120"
-    class="minimap-svg round"
+    class="minimap-svg"
     role="img"
     aria-label="現在地周辺ミニマップ"
   >
@@ -66,9 +70,9 @@
       stroke-width="1.5"
       stroke-dasharray="4 4"
     />
-    <text x="90" y="14" text-anchor="middle" fill="#94a3b8" font-size="10"
-      >N</text
-    >
+    <text x="90" y="14" text-anchor="middle" fill="#94a3b8" font-size="10">
+      N
+    </text>
 
     {#if hasPosition}
       <g transform={`translate(90 60) rotate(${headingDeg})`}>
@@ -82,7 +86,7 @@
     {/if}
   </svg>
 
-  <div class="small-text muted tabular metrics-row">
+  <div class="aq-muted mono-data metrics-row">
     {#if hasPosition}
       <span>
         X:{posX.toFixed(1)} / Z:{posZ.toFixed(1)} ({cardinal}
@@ -96,9 +100,12 @@
 </div>
 
 <style>
-  .compact-row {
+  .header-row {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
     align-items: center;
-    gap: 0.35rem;
+    gap: var(--aq-space-2);
   }
 
   .metrics-row {
@@ -106,29 +113,26 @@
     flex-wrap: wrap;
     justify-content: space-between;
     gap: 0.2rem 0.65rem;
+    font-size: 0.76rem;
   }
 
   .minimap-card {
     display: flex;
     flex-direction: column;
-    gap: 0.4rem;
+    gap: var(--aq-space-2);
+    padding: var(--aq-space-2) var(--aq-space-3);
+    background-color: var(--surface-container-low);
+    border-radius: var(--aq-radius-sm);
   }
 
   .minimap-svg {
     display: block;
     inline-size: 100%;
     max-block-size: 8.5rem;
+    border-radius: var(--aq-radius-xs);
   }
 
-  .muted {
-    opacity: 0.78;
-  }
-
-  .tabular {
-    font-family: var(--font-mono);
-    font-variant-numeric: tabular-nums;
-    font-feature-settings:
-      "calt" 1,
-      "tnum" 1;
+  .title-text {
+    font-size: 0.8rem;
   }
 </style>

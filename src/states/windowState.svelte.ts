@@ -1,16 +1,16 @@
-/** ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス。 */
-import { createTauriWindowAdapter } from "@ankred/toolkit-ui/tauri";
-import {
-  applyBeerCssColorMode,
-  applyBeerCssThemeColor,
-} from "@ankred/toolkit-ui/theme";
-import type { TitlebarWindowAdapter } from "@ankred/toolkit-ui/types";
-import { readStorageString, writeStorageString } from "../core/platform.ts";
+/** ボーダーレスウィンドウ操作アダプタ・テーマモード・HCT シードカラーを管理する状態クラス。 */
+import { applySeedThemeToDocument, ThemeController } from "aquarim";
+import type {
+  ResolvedColorMode,
+  ThemeMode,
+  TitlebarWindowAdapter,
+} from "aquarim";
+import { createTauriWindowAdapter } from "aquarim/tauri";
 
 /** カラーモードを永続化する localStorage キー */
 const COLOR_MODE_STORAGE_KEY = "explorer_color_mode";
 
-/** Machirun Explorer のブランドテーマカラー */
+/** Machirun Explorer のブランドテーマカラー（HCT シード） */
 const DEFAULT_THEME_COLOR = "#80801f";
 
 /** ボーダーレスウィンドウ操作アダプタ・テーマ切替を管理する状態クラス */
@@ -18,19 +18,40 @@ export class WindowState {
   /** ウィンドウが現在最大化状態かどうか */
   isMaximized = $state<boolean>(false);
 
-  /** 現在のカラーモード（ダーク / ライト） */
-  colorMode = $state<"dark" | "light">("dark");
+  /** 選択中のテーマモード（ダーク / ライト / システム連動） */
+  themeMode = $state<ThemeMode>("dark");
+
+  /** 解決済みの実効カラーモード（ダーク / ライト） */
+  colorMode = $state<ResolvedColorMode>("dark");
 
   /** Tauri ウィンドウ操作アダプタ */
   readonly windowAdapter: TitlebarWindowAdapter = createTauriWindowAdapter();
 
+  private readonly themeController = new ThemeController({
+    storageKey: COLOR_MODE_STORAGE_KEY,
+    defaultMode: "dark",
+    allowSystem: true,
+    defaultSeedColor: DEFAULT_THEME_COLOR,
+  });
+
   /**
-   * テーマ復元・最大化状態の同期を開始する
+   * テーマ復元・OS テーマ追従・最大化状態の同期を開始する
    *
    * @returns アンマウント時のクリーンアップ関数
    */
   mount(): () => void {
-    this.restoreColorMode();
+    this.themeMode = this.themeController.restore();
+    this.colorMode = this.themeController.resolved;
+    applySeedThemeToDocument(DEFAULT_THEME_COLOR);
+    this.syncDocumentThemeAttr();
+
+    const stopSystemObserve = this.themeController.observeSystemTheme(
+      (mode, resolved) => {
+        this.themeMode = mode;
+        this.colorMode = resolved;
+        this.syncDocumentThemeAttr();
+      },
+    );
 
     let disposed = false;
     let unlistenResize: (() => void) | null = null;
@@ -60,6 +81,7 @@ export class WindowState {
 
     return () => {
       disposed = true;
+      stopSystemObserve();
       unlistenResize?.();
     };
   }
@@ -75,11 +97,12 @@ export class WindowState {
       });
   }
 
-  /** ダークモードとライトモードを切り替えて永続化する */
+  /** テーマモードを切り替えて永続化する */
   toggleColorMode(): void {
-    this.colorMode = this.colorMode === "dark" ? "light" : "dark";
-    this.applyColorMode();
-    writeStorageString(COLOR_MODE_STORAGE_KEY, this.colorMode);
+    const next = this.themeController.cycle();
+    this.themeMode = next.mode;
+    this.colorMode = next.resolved;
+    this.syncDocumentThemeAttr();
   }
 
   /** 画面を再読み込みする */
@@ -88,16 +111,9 @@ export class WindowState {
     window.location.reload();
   }
 
-  private restoreColorMode(): void {
-    const saved = readStorageString(COLOR_MODE_STORAGE_KEY);
-    if (saved === "dark" || saved === "light") {
-      this.colorMode = saved;
+  private syncDocumentThemeAttr(): void {
+    if (typeof document !== "undefined" && document.documentElement) {
+      document.documentElement.dataset["theme"] = this.colorMode;
     }
-    this.applyColorMode();
-  }
-
-  private applyColorMode(): void {
-    applyBeerCssColorMode(this.colorMode);
-    applyBeerCssThemeColor(DEFAULT_THEME_COLOR);
   }
 }

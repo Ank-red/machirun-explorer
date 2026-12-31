@@ -1,5 +1,13 @@
-<!-- Machirun Explorer アプリケーションシェル（タイトルバー・独立スクロール領域・3タブ＋設定ダイアログ） -->
+<!-- Machirun Explorer アプリケーションシェル（タイトルバー・レスポンシブナビ・3タブ＋設定ダイアログ） -->
 <script lang="ts">
+  import type { AppNavItem } from "aquarim";
+  import {
+    AppNav,
+    runViewTransition,
+    TectScroll,
+    TectShell,
+    ToastRegion,
+  } from "aquarim/svelte";
   import { onMount } from "svelte";
   import BarTitle from "./components/BarTitle.svelte";
   import {
@@ -20,6 +28,12 @@
   import Report from "./views/Report.svelte";
   import Settings from "./views/Settings.svelte";
 
+  const NAV_ITEMS: readonly AppNavItem<AppMode>[] = [
+    { id: "report", label: "報告書", icon: "description" },
+    { id: "map", label: "地図", icon: "map" },
+    { id: "history", label: "履歴", icon: "history" },
+  ];
+
   const win = new WindowState();
   const report = new ReportState();
   const mapState = new MapState();
@@ -38,7 +52,7 @@
     onNotice: (msg) => report.showNotice(msg),
     onError: (msg) => {
       report.errorMessage = msg;
-      report.showNotice(msg);
+      report.showNotice(msg, "error");
     },
     onSurveyRefresh: () => {
       void report.refreshSurveyStatus();
@@ -91,7 +105,6 @@
     if (mode === "map" || mode === "history" || mode === "report") {
       return mode;
     }
-    // 旧 "info" モードなど未対応値は "report" へフォールバックする
     return "report";
   }
 
@@ -115,12 +128,15 @@
   function handleModeChange(mode: AppMode): void {
     settingsOpen = false;
     const nextMode = normalizeAppMode(mode);
-    if (!report.handleChangeMode(nextMode)) return;
-    if (nextMode === "history") {
-      void history.refreshReports();
-    } else if (nextMode === "report") {
-      void report.refreshPhotos();
-    }
+    if (report.currentMode === nextMode) return;
+    runViewTransition(() => {
+      if (!report.handleChangeMode(nextMode)) return;
+      if (nextMode === "history") {
+        void history.refreshReports();
+      } else if (nextMode === "report") {
+        void report.refreshPhotos();
+      }
+    });
   }
 
   function handleOpenSettings(categoryId?: SettingsCategoryId): void {
@@ -200,62 +216,75 @@
 
 <svelte:window onkeydown={handleWindowKeyDown} />
 
-<div class="ank-app-shell">
-  <BarTitle
-    title={info.title}
-    version={info.version}
-    currentMode={report.currentMode}
-    {settingsOpen}
-    surveyMode={report.surveyMode}
-    surveyModeLabel={report.surveyModeLabel}
-    isOscListening={report.isOscListening}
-    oscRelayRole={report.oscRelayRole}
-    hasPose={report.hasPose}
-    oscStatusLabel={report.oscStatusLabel}
-    isVrOverlayRunning={vrOverlay.isRunning}
-    isMaximized={win.isMaximized}
-    colorMode={win.colorMode}
-    hasAvailableUpdate={updater.availableUpdate !== null}
-    availableVersion={updater.availableUpdate?.version ?? null}
-    windowAdapter={win.windowAdapter}
-    ontogglemaximize={() => win.toggleMaximize()}
-    onchangemode={handleModeChange}
-    onopensettings={handleOpenSettings}
-    ontogglecolormode={() => win.toggleColorMode()}
-    onreload={() => win.reloadPage()}
-    ontogglesurveymode={() => report.handleToggleSurveyMode()}
-    ontoggleosc={() => report.handleToggleOsc(!report.isOscListening)}
-    ontogglevroverlay={() => vrOverlay.handleToggleRunning()}
-    oncheckupdates={handleCheckUpdates}
-    onopenrepository={() => info.openExternalUrl(info.repositoryUrl)}
-    onopenissues={() => info.openExternalUrl(info.issuesUrl)}
-  />
+<TectShell navMode="rail" skipToId="explorer-main-workspace">
+  {#snippet titlebar()}
+    <BarTitle
+      title={info.title}
+      version={info.version}
+      currentMode={report.currentMode}
+      {settingsOpen}
+      surveyMode={report.surveyMode}
+      surveyModeLabel={report.surveyModeLabel}
+      isOscListening={report.isOscListening}
+      oscRelayRole={report.oscRelayRole}
+      hasPose={report.hasPose}
+      oscStatusLabel={report.oscStatusLabel}
+      isVrOverlayRunning={vrOverlay.isRunning}
+      isMaximized={win.isMaximized}
+      themeMode={win.themeMode}
+      colorMode={win.colorMode}
+      hasAvailableUpdate={updater.availableUpdate !== null}
+      availableVersion={updater.availableUpdate?.version ?? null}
+      windowAdapter={win.windowAdapter}
+      ontogglemaximize={() => win.toggleMaximize()}
+      onchangemode={handleModeChange}
+      onopensettings={handleOpenSettings}
+      ontogglecolormode={() => win.toggleColorMode()}
+      onreload={() => win.reloadPage()}
+      ontogglesurveymode={() => void report.handleToggleSurveyMode()}
+      ontoggleosc={() => void report.handleToggleOsc(!report.isOscListening)}
+      ontogglevroverlay={() => void vrOverlay.handleToggleRunning()}
+      oncheckupdates={handleCheckUpdates}
+      onopenrepository={() => void info.openExternalUrl(info.repositoryUrl)}
+      onopenissues={() => void info.openExternalUrl(info.issuesUrl)}
+    />
+  {/snippet}
 
-  <div class="ank-app-scroll">
-    <main class="responsive page-main">
-      {#if report.currentMode === "map"}
-        <MapView
-          bind:this={mapViewRef}
-          {mapState}
-          latestPose={report.latestPose}
-          isOscListening={report.isOscListening}
-          surveyMode={report.surveyMode}
-          errorMessage={report.errorMessage}
-          ontogglesurveymode={(enabled) =>
-            report.handleToggleSurveyMode(enabled)}
-          onclearerror={() => report.clearError()}
-        />
-      {:else if report.currentMode === "history"}
+  {#snippet nav()}
+    <AppNav
+      items={NAV_ITEMS}
+      activeId={report.currentMode}
+      ariaLabel="画面切り替え"
+      onSelect={(id) => handleModeChange(id as AppMode)}
+    />
+  {/snippet}
+
+  {#if report.currentMode === "map"}
+    <MapView
+      bind:this={mapViewRef}
+      id="explorer-main-workspace"
+      {mapState}
+      latestPose={report.latestPose}
+      isOscListening={report.isOscListening}
+      surveyMode={report.surveyMode}
+      errorMessage={report.errorMessage}
+      ontogglesurveymode={(enabled) =>
+        void report.handleToggleSurveyMode(enabled)}
+      onclearerror={() => report.clearError()}
+    />
+  {:else}
+    <TectScroll id="explorer-main-workspace" as="main" maxWidth="wide">
+      {#if report.currentMode === "history"}
         <History
           reportsBaseDir={report.reportsBaseDir}
           localReports={history.reports}
           isLoadingReports={history.isLoading}
           copiedReportId={history.copiedReportId}
           errorMessage={report.errorMessage}
-          onrefreshreports={() => history.refreshReports()}
-          onopenpath={(path) => report.handleOpenDirectory(path)}
-          onopenpdf={(path) => report.handleOpenReportPdf(path)}
-          oncopydiscord={(item) => history.copyReportForDiscord(item)}
+          onrefreshreports={() => void history.refreshReports()}
+          onopenpath={(path) => void report.handleOpenDirectory(path)}
+          onopenpdf={(path) => void report.handleOpenReportPdf(path)}
+          oncopydiscord={(item) => void history.copyReportForDiscord(item)}
           onclearerror={() => report.clearError()}
         />
       {:else}
@@ -288,96 +317,84 @@
           discordCharCount={report.discordCharCount}
           discordMaxChars={report.discordMaxChars}
           errorMessage={report.errorMessage}
-          onselectphoto={(path) => report.selectPhoto(path)}
-          onrefreshphotos={() => report.refreshPhotos()}
-          oncreatereport={handleCreateReport}
-          oncopydiscord={() => report.handleCopyDiscordDraft()}
+          onselectphoto={(path) => void report.selectPhoto(path)}
+          onrefreshphotos={() => void report.refreshPhotos()}
+          oncreatereport={() => void handleCreateReport()}
+          oncopydiscord={() => void report.handleCopyDiscordDraft()}
           ontogglesurveymode={(enabled) =>
-            report.handleToggleSurveyMode(enabled)}
-          onopenpath={(path) => report.handleOpenDirectory(path)}
-          onopenpdf={(path) => report.handleOpenReportPdf(path)}
+            void report.handleToggleSurveyMode(enabled)}
+          onopenpath={(path) => void report.handleOpenDirectory(path)}
+          onopenpdf={(path) => void report.handleOpenReportPdf(path)}
           onclearerror={() => report.clearError()}
           onopensettings={() => handleOpenSettings("template")}
         />
       {/if}
-    </main>
-  </div>
-
-  <Settings
-    bind:open={settingsOpen}
-    bind:activeCategoryId={settingsCategoryId}
-    {info}
-    bind:availableUpdate={updater.availableUpdate}
-    bind:availableMajorUpdate={updater.availableMajorUpdate}
-    isUpdating={updater.isUpdating}
-    updateProgress={updater.updateProgress}
-    updateProgressEvent={updater.updateProgressEvent}
-    isBusy={report.isBusy}
-    isMonitoring={report.isMonitoring}
-    bind:template={report.template}
-    bind:reportsBaseDir={report.reportsBaseDir}
-    bind:watchDir={report.watchDir}
-    bind:oscConfig={report.oscConfig}
-    bind:vrOverlayConfig={vrOverlay.config}
-    vrOverlayStatus={vrOverlay.status}
-    vrPreviewDataUrl={vrOverlay.previewDataUrl}
-    isVrOverlayBusy={vrOverlay.isBusy}
-    isVrRenderingPreview={vrOverlay.isRenderingPreview}
-    isVrOverlayRunning={vrOverlay.isRunning}
-    isSteamVrConnected={vrOverlay.isSteamVrConnected}
-    vrStatusBadgeLabel={vrOverlay.statusBadgeLabel}
-    hasVrExternalConflicts={vrOverlay.hasExternalConflicts}
-    isOscListening={report.isOscListening}
-    oscBoundPort={report.oscBoundPort}
-    oscRelayRole={report.oscRelayRole}
-    oscRelayRoleLabel={report.oscRelayRoleLabel}
-    isTogglingOsc={report.isTogglingOsc}
-    hasPose={report.hasPose}
-    latestPose={report.latestPose}
-    positionSnapshot={vrOverlay.positionSnapshot}
-    surveyMode={report.surveyMode}
-    oscStatusLabel={report.oscStatusLabel}
-    lastPoseTimeLabel={report.lastPoseTimeLabel}
-    poseXLabel={report.poseXLabel}
-    poseYLabel={report.poseYLabel}
-    poseZLabel={report.poseZLabel}
-    poseRxLabel={report.poseRxLabel}
-    poseRyLabel={report.poseRyLabel}
-    poseRzLabel={report.poseRzLabel}
-    errorMessage={report.errorMessage}
-    onsavetemplate={() => report.handleSaveTemplate()}
-    onresettemplate={() => report.handleResetTemplate()}
-    onsavesettings={handleSaveFolderSettings}
-    onopendir={(path) => report.handleOpenDirectory(path)}
-    ontoggleosc={(enabled) => report.handleToggleOsc(enabled)}
-    onapplyoscconfig={() => report.handleApplyOscConfig()}
-    ontogglevroverlay={() => vrOverlay.handleToggleRunning()}
-    onselectvrmountpreset={(preset) =>
-      vrOverlay.handleSelectMountPreset(preset)}
-    onselectvrcoexistencemode={(mode) =>
-      vrOverlay.handleSelectCoexistenceMode(mode)}
-    onselectvrplacement={(placement) =>
-      vrOverlay.handleSelectPlacement(placement)}
-    onapplyvroverlayconfig={() => vrOverlay.handleApplyConfig()}
-    onresetvroffset={() => vrOverlay.handleResetOffset()}
-    onswitchvrpeer={(appId) => vrOverlay.handleSwitchPeer(appId)}
-    onrefreshvrpreview={() => vrOverlay.handleRefreshPreview()}
-    onupdate={() => updater.applySameMajorUpdate()}
-    onmajorupdate={() => updater.applyMajorUpdate()}
-    onclearerror={() => report.clearError()}
-  />
-
-  {#if report.noticeMessage}
-    <div class="snackbar active" role="status" aria-live="polite">
-      <i>info</i>
-      <div class="max">{report.noticeMessage}</div>
-    </div>
+    </TectScroll>
   {/if}
-</div>
+</TectShell>
 
-<style>
-  .page-main {
-    max-width: 100%;
-    padding-top: 0.75rem;
-  }
-</style>
+<Settings
+  bind:open={settingsOpen}
+  bind:activeCategoryId={settingsCategoryId}
+  {info}
+  bind:availableUpdate={updater.availableUpdate}
+  bind:availableMajorUpdate={updater.availableMajorUpdate}
+  isUpdating={updater.isUpdating}
+  updateProgress={updater.updateProgress}
+  updateProgressEvent={updater.updateProgressEvent}
+  isBusy={report.isBusy}
+  isMonitoring={report.isMonitoring}
+  bind:template={report.template}
+  bind:reportsBaseDir={report.reportsBaseDir}
+  bind:watchDir={report.watchDir}
+  bind:oscConfig={report.oscConfig}
+  bind:vrOverlayConfig={vrOverlay.config}
+  vrOverlayStatus={vrOverlay.status}
+  vrPreviewDataUrl={vrOverlay.previewDataUrl}
+  isVrOverlayBusy={vrOverlay.isBusy}
+  isVrRenderingPreview={vrOverlay.isRenderingPreview}
+  isVrOverlayRunning={vrOverlay.isRunning}
+  isSteamVrConnected={vrOverlay.isSteamVrConnected}
+  vrStatusBadgeLabel={vrOverlay.statusBadgeLabel}
+  hasVrExternalConflicts={vrOverlay.hasExternalConflicts}
+  isOscListening={report.isOscListening}
+  oscBoundPort={report.oscBoundPort}
+  oscRelayRole={report.oscRelayRole}
+  oscRelayRoleLabel={report.oscRelayRoleLabel}
+  isTogglingOsc={report.isTogglingOsc}
+  hasPose={report.hasPose}
+  latestPose={report.latestPose}
+  positionSnapshot={vrOverlay.positionSnapshot}
+  surveyMode={report.surveyMode}
+  oscStatusLabel={report.oscStatusLabel}
+  lastPoseTimeLabel={report.lastPoseTimeLabel}
+  poseXLabel={report.poseXLabel}
+  poseYLabel={report.poseYLabel}
+  poseZLabel={report.poseZLabel}
+  poseRxLabel={report.poseRxLabel}
+  poseRyLabel={report.poseRyLabel}
+  poseRzLabel={report.poseRzLabel}
+  errorMessage={report.errorMessage}
+  onsavetemplate={() => report.handleSaveTemplate()}
+  onresettemplate={() => report.handleResetTemplate()}
+  onsavesettings={handleSaveFolderSettings}
+  onopendir={(path) => void report.handleOpenDirectory(path)}
+  ontoggleosc={(enabled) => void report.handleToggleOsc(enabled)}
+  onapplyoscconfig={() => void report.handleApplyOscConfig()}
+  ontogglevroverlay={() => void vrOverlay.handleToggleRunning()}
+  onselectvrmountpreset={(preset) =>
+    void vrOverlay.handleSelectMountPreset(preset)}
+  onselectvrcoexistencemode={(mode) =>
+    void vrOverlay.handleSelectCoexistenceMode(mode)}
+  onselectvrplacement={(placement) =>
+    void vrOverlay.handleSelectPlacement(placement)}
+  onapplyvroverlayconfig={() => void vrOverlay.handleApplyConfig()}
+  onresetvroffset={() => void vrOverlay.handleResetOffset()}
+  onswitchvrpeer={(appId) => void vrOverlay.handleSwitchPeer(appId)}
+  onrefreshvrpreview={() => void vrOverlay.handleRefreshPreview()}
+  onupdate={() => void updater.applySameMajorUpdate()}
+  onmajorupdate={() => void updater.applyMajorUpdate()}
+  onclearerror={() => report.clearError()}
+/>
+
+<ToastRegion store={report.toasts} />

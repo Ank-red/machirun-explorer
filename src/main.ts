@@ -3,12 +3,13 @@ import "@fontsource-variable/noto-sans-jp";
 import "@fontsource/monaspace-neon/400.css";
 import "@fontsource/monaspace-neon/500.css";
 import "@fontsource/monaspace-neon/700.css";
-import "beercss";
-import "material-dynamic-colors";
-import "@ankred/toolkit-ui/styles.css";
+import "aquarim/styles.css";
 import "./app.css";
 import { mount } from "svelte";
 import App from "./App.svelte";
+import { registerExplorerIcons } from "./core/explorerIcons.ts";
+
+registerExplorerIcons();
 
 const app = mount(App, {
   target: document.body,

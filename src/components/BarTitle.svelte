@@ -1,12 +1,14 @@
 <!-- ボーダーレスウィンドウ用のタイトルバー・メニュー・状態バッジ・更新通知ラッパー -->
 <script lang="ts">
-  import { BarTitle as ToolkitBarTitle } from "@ankred/toolkit-ui/svelte";
   import type {
+    ResolvedColorMode,
+    ThemeMode,
     TitlebarAction,
     TitlebarBadge,
     TitlebarMenu,
     TitlebarWindowAdapter,
-  } from "@ankred/toolkit-ui/types";
+  } from "aquarim";
+  import { BarTitle as AquarimBarTitle } from "aquarim/svelte";
   import { IS_TAURI } from "../core/platform.ts";
   import type {
     AppMode,
@@ -27,6 +29,7 @@
     oscStatusLabel = "OSC 停止中",
     isVrOverlayRunning = false,
     isMaximized = false,
+    themeMode = "dark",
     colorMode = "dark",
     hasAvailableUpdate = false,
     availableVersion = null,
@@ -55,7 +58,8 @@
     oscStatusLabel?: string;
     isVrOverlayRunning: boolean;
     isMaximized: boolean;
-    colorMode: "dark" | "light";
+    themeMode?: ThemeMode;
+    colorMode: ResolvedColorMode;
     hasAvailableUpdate: boolean;
     availableVersion: string | null;
     windowAdapter: TitlebarWindowAdapter;
@@ -119,21 +123,24 @@
           id: "mode-report",
           label: "報告書",
           icon: "description",
-          selected: !settingsOpen && currentMode === "report",
+          role: "menuitemradio",
+          checked: !settingsOpen && currentMode === "report",
           onSelect: () => onchangemode("report"),
         },
         {
           id: "mode-map",
           label: "地図",
           icon: "map",
-          selected: !settingsOpen && currentMode === "map",
+          role: "menuitemradio",
+          checked: !settingsOpen && currentMode === "map",
           onSelect: () => onchangemode("map"),
         },
         {
           id: "mode-history",
           label: "履歴",
           icon: "history",
-          selected: !settingsOpen && currentMode === "history",
+          role: "menuitemradio",
+          checked: !settingsOpen && currentMode === "history",
           onSelect: () => onchangemode("history"),
         },
         { kind: "separator" },
@@ -142,7 +149,7 @@
           label: "設定...",
           icon: "tune",
           shortcut: "Ctrl+,",
-          selected: settingsOpen,
+          checked: settingsOpen,
           onSelect: () => onopensettings("template"),
         },
         {
@@ -256,29 +263,40 @@
       : [buildViewMenu(), buildHelpMenu()],
   );
 
-  const actions = $derived<readonly TitlebarAction[]>(
-    IS_TAURI && hasAvailableUpdate && availableVersion
+  const actions = $derived<readonly TitlebarAction[]>([
+    ...(IS_TAURI && hasAvailableUpdate && availableVersion
       ? [
           {
             id: "available-update",
             label: `v${availableVersion}`,
             icon: "system_update",
-            tone: "primary",
-            variant: "chip",
+            tone: "primary" as const,
+            variant: "chip" as const,
             title: `新しいバージョン v${availableVersion} が利用可能です`,
             onClick: () => onopensettings("about"),
           },
         ]
-      : [],
-  );
+      : []),
+    {
+      id: "open-settings-action",
+      icon: "settings",
+      ariaLabel: "設定を開く",
+      title: "設定 (Ctrl+,)",
+      active: settingsOpen,
+      onClick: () => onopensettings("template"),
+    },
+  ]);
 </script>
 
-<ToolkitBarTitle
+<AquarimBarTitle
   {title}
   {version}
   icon="explore"
   position="flow"
   visibility="always"
+  showThemeToggle={true}
+  {themeMode}
+  onToggleTheme={ontogglecolormode}
   {menus}
   {badges}
   {actions}

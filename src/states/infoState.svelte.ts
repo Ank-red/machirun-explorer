@@ -1,12 +1,12 @@
 /** ソフトウェア情報画面の状態管理・アップデート確認・変更履歴整形 */
-import { sanitizeExternalUrl } from "@ankred/toolkit-ui";
-import type {
-  SettingsChangelogRelease,
-  SettingsLicenseItem,
-} from "@ankred/toolkit-ui/types";
-import { formatByteSize } from "@ankred/toolkit-ui/updater";
 import { openUrl } from "@tauri-apps/plugin-opener";
-import { buildAboutReleases } from "../core/changelog.ts";
+import { formatByteSize, sanitizeExternalUrl } from "aquarim";
+import type {
+  LicenseNoticeItem,
+  ReleaseNoteEntry,
+  UpdateChannelOption,
+} from "aquarim";
+import { buildAquarimReleaseNotes } from "../core/changelog.ts";
 import type { RawChangelogRelease } from "../core/changelog.ts";
 import { IS_TAURI } from "../core/platform.ts";
 import type {
@@ -32,24 +32,24 @@ const LICENSE_ATTRIBUTIONS: LicenseAttribution[] = [
     url: "https://github.com/Ank-red/machirun-explorer",
   },
   {
-    name: "@ankred/toolkit-ui",
+    name: "aquarim",
     license: "MPL-2.0",
     description:
-      "共通タイトルバー・設定ダイアログ・ソフトウェア情報パネル・スクロールレイアウト基盤。",
-    url: "https://github.com/Ank-red/toolkit-ui",
+      "Material 3 カラートークン・自律構造レイアウト Tect・共通タイトルバー・設定・更新 UI 基盤。",
+    url: "https://github.com/Ank-red/aquarim",
   },
   {
     name: "@ankred/toolkit-machirun",
     license: "MPL-2.0",
     description:
-      "共通地図キャンバス・背景切替・境界制限・レイヤー検証・経路探索・位置追跡基盤。",
+      "共通地図キャンバス・背景切替・境界制限・レイヤー検証・経路探索・OSCQuery 位置追跡基盤。",
     url: "https://github.com/Ank-red/toolkit-machirun",
   },
   {
     name: "toolkit-vr",
     license: "MPL-2.0",
     description:
-      "SteamVR / OpenVR オーバーレイ描画・コントローラ操作・複数アプリ競合調停・OSC リレークレート。",
+      "SteamVR / OpenVR オーバーレイ描画・コントローラ操作・複数アプリ競合調停クレート。",
     url: "https://github.com/Ank-red/toolkit-vr",
   },
   {
@@ -67,7 +67,7 @@ const LICENSE_ATTRIBUTIONS: LicenseAttribution[] = [
     url: "https://monaspace.githubnext.com/",
   },
   {
-    name: "Tauri v2 / Svelte 5 / BeerCSS",
+    name: "Tauri v2 / Svelte 5",
     license: "MIT / Apache-2.0",
     description:
       "デスクトップアプリ基盤（Windows / Linux 両対応）および UI フレームワーク。",
@@ -105,13 +105,13 @@ export class InfoState {
     : [];
   /** ライセンス帰属表示一覧 */
   readonly licenseAttributions: LicenseAttribution[] = LICENSE_ATTRIBUTIONS;
-  /** `SettingsAboutPanel` 向けのライセンス表記一覧 */
-  readonly aboutLicenses: SettingsLicenseItem[];
-  /** `SettingsAboutPanel` 向けの変更履歴一覧 */
-  readonly aboutReleases: SettingsChangelogRelease[];
+  /** `AboutPanel` 向けのライセンス表記一覧 */
+  readonly aboutLicenses: LicenseNoticeItem[];
+  /** `AboutPanel` 向けの変更履歴一覧 */
+  readonly aboutReleases: ReleaseNoteEntry[];
 
   /** アップデートチャンネル選択肢 */
-  readonly channelOptions: { value: UpdateChannel; label: string }[] = [
+  readonly channelOptions: readonly UpdateChannelOption[] = [
     { value: "stable", label: "安定版" },
     { value: "pre-release", label: "プレリリース" },
   ];
@@ -137,7 +137,7 @@ export class InfoState {
     const rawChangelog = Array.isArray(__APP_CHANGELOG__)
       ? (__APP_CHANGELOG__ as readonly RawChangelogRelease[])
       : [];
-    this.aboutReleases = buildAboutReleases(rawChangelog);
+    this.aboutReleases = buildAquarimReleaseNotes(rawChangelog);
     this.aboutLicenses = LICENSE_ATTRIBUTIONS.map((item) => ({
       name: item.name,
       license: item.license,

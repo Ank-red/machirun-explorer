@@ -1,6 +1,17 @@
 <!-- 簡略 VR オーバーレイ設定カード（調査モード切替ボタン＋現在地周辺ミニマップ構成） -->
 <script lang="ts">
   import type { PositionSnapshot } from "@ankred/toolkit-machirun";
+  import type { RadioOption, SegmentedItem, ToneRole } from "aquarim";
+  import {
+    Accordion,
+    Badge,
+    Button,
+    Card,
+    Chip,
+    NumberInput,
+    RadioGroup,
+    SegmentedButton,
+  } from "aquarim/svelte";
   import type {
     CoexistenceMode,
     MountPreset,
@@ -12,33 +23,45 @@
   import { VrOverlayService } from "../core/vrOverlay.ts";
   import SettingsVrMinimapPreview from "./SettingsVrMinimapPreview.svelte";
 
-  const MOUNT_PRESET_OPTIONS: {
-    id: MountPreset;
-    label: string;
-    hint: string;
-  }[] = [
-    { id: "leftInnerWrist", label: "左手首・内側", hint: "標準腕時計スタイル" },
-    { id: "leftForearm", label: "左前腕・肘寄り", hint: "他アプリ退避" },
-    { id: "leftBackHand", label: "左手・甲側", hint: "手の甲に配置" },
-    { id: "rightInnerWrist", label: "右手首・内側", hint: "左手で操作" },
+  const MOUNT_PRESET_OPTIONS: readonly RadioOption<MountPreset>[] = [
+    {
+      value: "leftInnerWrist",
+      label: "左手首・内側",
+      description: "標準腕時計スタイル",
+    },
+    {
+      value: "leftForearm",
+      label: "左前腕・肘寄り",
+      description: "他アプリ退避",
+    },
+    {
+      value: "leftBackHand",
+      label: "左手・甲側",
+      description: "手の甲に配置",
+    },
+    {
+      value: "rightInnerWrist",
+      label: "右手首・内側",
+      description: "左手で操作",
+    },
   ];
 
-  const PLACEMENT_OPTIONS: {
-    id: PanelPlacement;
-    label: string;
-    hint: string;
-  }[] = [
-    { id: "wrist", label: "手首", hint: "腕を顔へ向けた時に表示" },
-    { id: "headLocked", label: "視界に固定", hint: "両手がふさがる時向け" },
+  const PLACEMENT_OPTIONS: readonly RadioOption<PanelPlacement>[] = [
+    {
+      value: "wrist",
+      label: "手首",
+      description: "腕を顔へ向けた時に表示",
+    },
+    {
+      value: "headLocked",
+      label: "視界に固定",
+      description: "両手がふさがる時向け",
+    },
   ];
 
-  const COEXISTENCE_OPTIONS: {
-    id: CoexistenceMode;
-    label: string;
-    icon: string;
-  }[] = [
-    { id: "exclusiveTab", label: "タブ切替（排他）", icon: "tab" },
-    { id: "stackedOffset", label: "肘側並列表示", icon: "view_agenda" },
+  const COEXISTENCE_OPTIONS: readonly SegmentedItem<CoexistenceMode>[] = [
+    { value: "exclusiveTab", label: "タブ切替（排他）", icon: "tab" },
+    { value: "stackedOffset", label: "肘側並列表示", icon: "view_agenda" },
   ];
 
   let {
@@ -54,7 +77,6 @@
     isSteamVrConnected = false,
     statusBadgeLabel = "停止中",
     hasExternalConflicts = false,
-    embedded = false,
     ontogglerunning,
     onselectmountpreset,
     onselectcoexistencemode,
@@ -76,7 +98,6 @@
     isSteamVrConnected: boolean;
     statusBadgeLabel: string;
     hasExternalConflicts: boolean;
-    embedded?: boolean;
     ontogglerunning: () => void;
     onselectmountpreset: (preset: MountPreset) => void;
     onselectcoexistencemode: (mode: CoexistenceMode) => void;
@@ -87,318 +108,261 @@
     onrefreshpreview: () => void;
   } = $props();
 
+  const statusTone = $derived.by<ToneRole>(() => {
+    if (!isRunning) return "neutral";
+    return isSteamVrConnected ? "primary" : "secondary";
+  });
+
   const effectiveMountLabel = $derived(
     VrOverlayService.mountPresetLabel(
       status.effectiveMountPreset ?? status.mountPreset,
     ),
   );
+
+  function isMountPreset(val: string): val is MountPreset {
+    return (
+      val === "leftInnerWrist" ||
+      val === "leftForearm" ||
+      val === "leftBackHand" ||
+      val === "rightInnerWrist"
+    );
+  }
+
+  function handlePlacementChange(val: string): void {
+    const next: PanelPlacement = val === "headLocked" ? "headLocked" : "wrist";
+    onselectplacement(next);
+  }
+
+  function handleMountPresetChange(val: string): void {
+    if (isMountPreset(val)) {
+      onselectmountpreset(val);
+    }
+  }
+
+  function handleCoexistenceChange(val: string): void {
+    const next: CoexistenceMode =
+      val === "stackedOffset" ? "stackedOffset" : "exclusiveTab";
+    onselectcoexistencemode(next);
+  }
 </script>
 
-<article class={embedded ? "vr-embedded" : "border round padding"}>
-  <div class="row wrap card-header">
-    <h4 class="max no-margin section-heading">
-      <i>vrpano</i>
-      <span>簡略 VR オーバーレイ</span>
-    </h4>
+<div class="aq-stack aq-gap-4">
+  <Card
+    headingLevel={3}
+    title="簡略 VR オーバーレイ"
+    subtitle="VR パネルは「調査中モード ON/OFF 切替ボタン」と「現在地周辺ミニマップ情報」のみの簡潔構成です。"
+    icon="vrpano"
+  >
+    {#snippet headerActions()}
+      <div class="aq-cluster header-actions">
+        <Badge value={statusBadgeLabel} tone={statusTone} />
+        <Button
+          variant="filled"
+          size="sm"
+          tone={isRunning ? "error" : "primary"}
+          icon={isRunning ? "stop_circle" : "play_arrow"}
+          loading={isBusy}
+          disabled={isBusy}
+          onclick={ontogglerunning}
+        >
+          {isRunning ? "オーバーレイ停止" : "オーバーレイ開始"}
+        </Button>
+      </div>
+    {/snippet}
 
-    <span
-      class={[
-        "chip small",
-        isRunning && isSteamVrConnected && "primary",
-        isRunning && !isSteamVrConnected && "secondary",
-        !isRunning && "border",
-      ]}
-    >
-      {statusBadgeLabel}
-    </span>
+    <div class="overlay-layout">
+      <div class="aq-stack aq-gap-3 preview-column">
+        <div class="preview-frame">
+          {#if previewDataUrl}
+            <img
+              src={previewDataUrl}
+              alt="VR オーバーレイ現在表示プレビュー"
+              class="preview-image"
+            />
+          {:else}
+            <div class="aq-muted preview-placeholder">プレビュー待機中</div>
+          {/if}
+        </div>
 
-    <button
-      type="button"
-      class={["small", !isRunning ? "primary" : "error"]}
-      disabled={isBusy}
-      onclick={ontogglerunning}
-    >
-      <i>{isRunning ? "stop_circle" : "play_arrow"}</i>
-      <span>{isRunning ? "オーバーレイ停止" : "オーバーレイ開始"}</span>
-    </button>
-  </div>
+        <div class="preview-footer">
+          <span
+            class="aq-muted aq-truncate backend-label"
+            title={status.backendName}
+          >
+            {status.backendName}
+          </span>
+          <Button
+            variant="outlined"
+            size="sm"
+            icon="refresh"
+            disabled={isRenderingPreview}
+            onclick={onrefreshpreview}
+          >
+            更新
+          </Button>
+        </div>
 
-  <p class="small-text muted no-margin top-xs">
-    VR パネルは「① 調査中モード ON/OFF 切替ボタン」と「②
-    現在地周辺ミニマップ情報」のみの簡潔構成です。
-  </p>
+        <SettingsVrMinimapPreview
+          {latestPose}
+          {positionSnapshot}
+          {surveyMode}
+        />
 
-  <div class="overlay-layout top-sm">
-    <div class="preview-column">
-      <div class="preview-frame fill round">
-        {#if previewDataUrl}
-          <img
-            src={previewDataUrl}
-            alt="VR オーバーレイ現在表示プレビュー"
-            class="preview-image"
-          />
-        {:else}
-          <div class="preview-placeholder small-text muted">
-            プレビュー待機中
+        {#if status.peers.length >= 2}
+          <div class="peers-box">
+            <strong class="peers-title">同一手の対応アプリ</strong>
+            <div class="aq-cluster">
+              {#each status.peers as peer (peer.appId)}
+                <Chip
+                  label={peer.shortLabel}
+                  selected={status.activePeerId === peer.appId}
+                  onclick={() => onswitchpeer(peer.appId)}
+                />
+              {/each}
+            </div>
+          </div>
+        {/if}
+
+        {#if hasExternalConflicts}
+          <div class="aq-muted conflict-note">
+            実効装着位置: <strong>{effectiveMountLabel}</strong>
           </div>
         {/if}
       </div>
 
-      <div class="row preview-footer">
-        <span class="small-text muted max truncate" title={status.backendName}>
-          {status.backendName}
-        </span>
-        <button
-          type="button"
-          class="border small"
-          disabled={isRenderingPreview}
-          onclick={onrefreshpreview}
-        >
-          <i>refresh</i>
-          <span>更新</span>
-        </button>
-      </div>
+      <div class="aq-stack aq-gap-4 controls-column">
+        <RadioGroup
+          value={config.placement}
+          options={PLACEMENT_OPTIONS}
+          variant="card"
+          orientation="horizontal"
+          label="パネルの置き場所"
+          disabled={isBusy}
+          onchange={handlePlacementChange}
+        />
 
-      <SettingsVrMinimapPreview {latestPose} {positionSnapshot} {surveyMode} />
+        {#if config.placement === "wrist"}
+          <RadioGroup
+            value={config.mountPreset}
+            options={MOUNT_PRESET_OPTIONS}
+            variant="card"
+            label="装着位置プリセット"
+            disabled={isBusy}
+            onchange={handleMountPresetChange}
+          />
 
-      {#if status.peers.length >= 2}
-        <div class="peers-box fill round small-padding">
-          <div class="small-text bold">同一手の対応アプリ</div>
-          <div class="row wrap peer-chips">
-            {#each status.peers as peer (peer.appId)}
-              <button
-                type="button"
-                class={[
-                  "chip small",
-                  status.activePeerId === peer.appId ? "primary" : "border",
-                ]}
-                onclick={() => onswitchpeer(peer.appId)}
-              >
-                {peer.shortLabel}
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/if}
+          <SegmentedButton
+            value={config.coexistenceMode}
+            options={COEXISTENCE_OPTIONS}
+            label="複数アプリ競合時の表示方式"
+            disabled={isBusy}
+            onchange={handleCoexistenceChange}
+          />
+        {/if}
 
-      {#if hasExternalConflicts}
-        <div class="small-text muted">
-          実効装着位置: <strong>{effectiveMountLabel}</strong>
-        </div>
-      {/if}
-    </div>
-
-    <div class="controls-column">
-      <div class="control-group">
-        <div class="small-text bold">パネルの置き場所</div>
-        <div class="preset-grid">
-          {#each PLACEMENT_OPTIONS as opt (opt.id)}
-            <button
-              type="button"
-              class={[
-                "preset-btn round",
-                config.placement === opt.id ? "primary" : "border",
-              ]}
-              disabled={isBusy}
-              onclick={() => onselectplacement(opt.id)}
-            >
-              <span class="bold preset-title">{opt.label}</span>
-              <span class="preset-hint">{opt.hint}</span>
-            </button>
-          {/each}
-        </div>
-      </div>
-
-      {#if config.placement === "wrist"}
-        <div class="control-group">
-          <div class="small-text bold">装着位置プリセット</div>
-          <div class="preset-grid">
-            {#each MOUNT_PRESET_OPTIONS as opt (opt.id)}
-              <button
-                type="button"
-                class={[
-                  "preset-btn round",
-                  config.mountPreset === opt.id ? "primary" : "border",
-                ]}
-                disabled={isBusy}
-                onclick={() => onselectmountpreset(opt.id)}
-              >
-                <span class="bold preset-title">{opt.label}</span>
-                <span class="preset-hint">{opt.hint}</span>
-              </button>
-            {/each}
-          </div>
-        </div>
-
-        <div class="control-group">
-          <div class="small-text bold">複数アプリ競合時の表示方式</div>
-          <div class="row wrap mode-row">
-            {#each COEXISTENCE_OPTIONS as opt (opt.id)}
-              <button
-                type="button"
-                class={[
-                  "small max",
-                  config.coexistenceMode === opt.id ? "primary" : "border",
-                ]}
-                disabled={isBusy}
-                onclick={() => onselectcoexistencemode(opt.id)}
-              >
-                <i>{opt.icon}</i>
-                <span>{opt.label}</span>
-              </button>
-            {/each}
-          </div>
-        </div>
-      {/if}
-
-      <details>
-        <summary class="small-text bold settings-summary">
-          詳細設定（サイズ・不透明度）
-        </summary>
-        <form
-          class="top-xs"
-          onsubmit={(e) => {
-            e.preventDefault();
-            onapplyconfig();
-          }}
-        >
-          <div class="tune-grid">
-            <div class="field label border small no-margin">
-              <input
-                id="vr-width-input"
-                class="mono-data"
-                type="number"
-                min="0.08"
-                max="0.35"
-                step="0.005"
+        <Accordion title="詳細設定（サイズ・不透明度）" icon="tune">
+          <form
+            class="aq-stack aq-gap-3"
+            onsubmit={(e) => {
+              e.preventDefault();
+              onapplyconfig();
+            }}
+          >
+            <div class="tune-grid">
+              <NumberInput
                 bind:value={config.widthM}
+                min={0.08}
+                max={0.35}
+                step={0.005}
+                unit="m"
+                label="パネル横幅"
                 disabled={isBusy}
-                onchange={onapplyconfig}
+                onchange={() => onapplyconfig()}
               />
-              <label for="vr-width-input">パネル横幅 (m)</label>
-            </div>
-            <div class="field label border small no-margin">
-              <input
-                id="vr-alpha-input"
-                class="mono-data"
-                type="number"
-                min="0.2"
-                max="1.0"
-                step="0.05"
-                bind:value={config.alpha}
-                disabled={isBusy}
-                onchange={onapplyconfig}
-              />
-              <label for="vr-alpha-input">不透明度 (0.2〜1.0)</label>
-            </div>
-          </div>
 
-          <div class="row wrap top-xs">
-            <button type="submit" class="primary small" disabled={isBusy}>
-              <i>check</i>
-              <span>反映</span>
-            </button>
-            <button
-              type="button"
-              class="border small"
-              disabled={isBusy}
-              onclick={onresetoffset}
-            >
-              <i>restart_alt</i>
-              <span>微調整リセット</span>
-            </button>
-          </div>
-        </form>
-      </details>
+              <NumberInput
+                bind:value={config.alpha}
+                min={0.2}
+                max={1.0}
+                step={0.05}
+                label="不透明度 (0.2〜1.0)"
+                disabled={isBusy}
+                onchange={() => onapplyconfig()}
+              />
+            </div>
+
+            <div class="aq-cluster">
+              <Button
+                type="submit"
+                variant="filled"
+                size="sm"
+                icon="check"
+                disabled={isBusy}
+              >
+                反映
+              </Button>
+              <Button
+                variant="outlined"
+                size="sm"
+                icon="restart_alt"
+                disabled={isBusy}
+                onclick={onresetoffset}
+              >
+                微調整リセット
+              </Button>
+            </div>
+          </form>
+        </Accordion>
+      </div>
     </div>
-  </div>
-</article>
+  </Card>
+</div>
 
 <style>
-  .card-header {
-    align-items: center;
-    gap: 0.5rem;
+  .backend-label {
+    flex: 1 1 auto;
+    font-size: 0.78rem;
   }
 
-  .control-group {
-    display: flex;
-    flex-direction: column;
-    gap: 0.45rem;
+  .conflict-note {
+    font-size: 0.8rem;
   }
 
   .controls-column {
-    display: flex;
-    flex-direction: column;
-    gap: 0.85rem;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
-  .mode-row {
-    gap: 0.5rem;
-  }
-
-  .mode-row button {
-    flex: 1 1 9.5rem;
-  }
-
-  .muted {
-    opacity: 0.78;
+  .header-actions {
+    align-items: center;
   }
 
   .overlay-layout {
     display: grid;
-    grid-template-columns: 15rem minmax(0, 1fr);
-    gap: 1rem;
-  }
-
-  .peer-chips {
-    gap: 0.4rem;
-    margin-top: 0.35rem;
+    grid-template-columns: 15.5rem minmax(0, 1fr);
+    gap: var(--aq-space-4);
   }
 
   .peers-box {
     display: flex;
     flex-direction: column;
+    gap: var(--aq-space-2);
+    padding: var(--aq-space-2) var(--aq-space-3);
+    background-color: var(--surface-container-low);
+    border-radius: var(--aq-radius-sm);
   }
 
-  .preset-btn {
-    display: flex;
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 0.1rem;
-    block-size: auto;
-    min-block-size: 3rem;
-    padding: 0.45rem 0.65rem;
-    text-align: left;
-  }
-
-  .preset-grid {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.5rem;
-  }
-
-  .preset-hint {
-    font-size: 0.72rem;
-    line-height: 1.2;
-    opacity: 0.82;
-  }
-
-  .preset-title {
-    font-size: 0.85rem;
-    line-height: 1.2;
+  .peers-title {
+    font-size: 0.8rem;
   }
 
   .preview-column {
-    display: flex;
-    flex-direction: column;
-    gap: 0.55rem;
-    min-width: 0;
+    min-inline-size: 0;
   }
 
   .preview-footer {
+    display: flex;
     align-items: center;
-    gap: 0.4rem;
+    gap: var(--aq-space-2);
   }
 
   .preview-frame {
@@ -406,8 +370,11 @@
     justify-content: center;
     align-items: center;
     aspect-ratio: 4 / 5;
-    padding: 0.35rem;
+    padding: var(--aq-space-2);
     overflow: hidden;
+    background-color: var(--surface-container-low);
+    border: 1px solid var(--outline-variant);
+    border-radius: var(--aq-radius-md);
   }
 
   .preview-image {
@@ -417,51 +384,15 @@
   }
 
   .preview-placeholder {
-    padding: 1rem;
+    padding: var(--aq-space-4);
+    font-size: 0.84rem;
     text-align: center;
-  }
-
-  .section-heading {
-    display: inline-flex;
-    align-items: center;
-    gap: 0.4rem;
-    min-width: 0;
-    font-size: 0.98rem;
-    font-weight: 600;
-    line-height: 1.35;
-  }
-
-  .settings-summary {
-    cursor: pointer;
-    user-select: none;
-  }
-
-  .top-sm {
-    margin-top: 0.75rem;
-  }
-
-  .top-xs {
-    margin-top: 0.45rem;
-  }
-
-  .truncate {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-  }
-
-  .vr-embedded {
-    margin: 0;
-    padding: 0;
-    background: transparent;
-    box-shadow: none;
   }
 
   .tune-grid {
     display: grid;
     grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0.6rem;
+    gap: var(--aq-space-3);
   }
 
   @media (max-width: 760px) {
@@ -471,7 +402,6 @@
   }
 
   @media (max-width: 520px) {
-    .preset-grid,
     .tune-grid {
       grid-template-columns: minmax(0, 1fr);
     }

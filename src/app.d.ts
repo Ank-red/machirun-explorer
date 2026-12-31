@@ -1,6 +1,4 @@
-/** アプリ全体のグローバル型宣言（@ankred/toolkit-dev/env および BeerCSS） */
+/** アプリ全体のグローバル型宣言（@ankred/toolkit-dev/env） */
 /// <reference types="svelte" />
 /// <reference types="vite/client" />
 /// <reference types="@ankred/toolkit-dev/env" />
-
-import type {} from "beercss";

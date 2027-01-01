@@ -163,7 +163,7 @@
           icon={isRunning ? "stop_circle" : "play_arrow"}
           loading={isBusy}
           disabled={isBusy}
-          onclick={ontogglerunning}
+          onClick={ontogglerunning}
         >
           {isRunning ? "オーバーレイ停止" : "オーバーレイ開始"}
         </Button>
@@ -196,7 +196,7 @@
             size="sm"
             icon="refresh"
             disabled={isRenderingPreview}
-            onclick={onrefreshpreview}
+            onClick={onrefreshpreview}
           >
             更新
           </Button>
@@ -216,7 +216,7 @@
                 <Chip
                   label={peer.shortLabel}
                   selected={status.activePeerId === peer.appId}
-                  onclick={() => onswitchpeer(peer.appId)}
+                  onClick={() => onswitchpeer(peer.appId)}
                 />
               {/each}
             </div>
@@ -238,7 +238,7 @@
           orientation="horizontal"
           label="パネルの置き場所"
           disabled={isBusy}
-          onchange={handlePlacementChange}
+          onChange={handlePlacementChange}
         />
 
         {#if config.placement === "wrist"}
@@ -248,7 +248,7 @@
             variant="card"
             label="装着位置プリセット"
             disabled={isBusy}
-            onchange={handleMountPresetChange}
+            onChange={handleMountPresetChange}
           />
 
           <SegmentedButton
@@ -256,7 +256,7 @@
             options={COEXISTENCE_OPTIONS}
             label="複数アプリ競合時の表示方式"
             disabled={isBusy}
-            onchange={handleCoexistenceChange}
+            onChange={handleCoexistenceChange}
           />
         {/if}
 
@@ -277,7 +277,7 @@
                 unit="m"
                 label="パネル横幅"
                 disabled={isBusy}
-                onchange={() => onapplyconfig()}
+                onChange={() => onapplyconfig()}
               />
 
               <NumberInput
@@ -287,7 +287,7 @@
                 step={0.05}
                 label="不透明度 (0.2〜1.0)"
                 disabled={isBusy}
-                onchange={() => onapplyconfig()}
+                onChange={() => onapplyconfig()}
               />
             </div>
 
@@ -306,7 +306,7 @@
                 size="sm"
                 icon="restart_alt"
                 disabled={isBusy}
-                onclick={onresetoffset}
+                onClick={onresetoffset}
               >
                 微調整リセット
               </Button>

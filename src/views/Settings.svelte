@@ -8,7 +8,6 @@
     Button,
     Callout,
     Card,
-    IconButton,
     SettingsDialog,
     TextInput,
     UpdatePanel,
@@ -230,11 +229,11 @@
     {#if errorMessage && category.id !== "about"}
       <Callout tone="error" title="エラー">
         {#snippet actions()}
-          <IconButton
+          <Button
             icon="close"
             size="sm"
             ariaLabel="エラーを閉じる"
-            onclick={onclearerror}
+            onClick={onclearerror}
           />
         {/snippet}
         {errorMessage}
@@ -254,7 +253,7 @@
               variant="outlined"
               size="sm"
               icon="restart_alt"
-              onclick={onresettemplate}
+              onClick={onresettemplate}
             >
               既定に戻す
             </Button>
@@ -272,42 +271,42 @@
                 bind:value={template.organizationName}
                 maxlength={64}
                 label="組織名（任意）"
-                onchange={() => onsavetemplate(true)}
+                onChange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.recipientTitle}
                 maxlength={64}
                 label="宛先名・役職（任意）"
-                onchange={() => onsavetemplate(true)}
+                onChange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.documentTitle}
                 maxlength={40}
                 label="文書表題（既定: 現地調査報告書）"
-                onchange={() => onsavetemplate(true)}
+                onChange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.footerName}
                 maxlength={48}
                 label="フッター表記（既定: Machirun Explorer）"
-                onchange={() => onsavetemplate(true)}
+                onChange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.stampTop}
                 maxlength={6}
                 label="受付印ラベル・上段（空欄可）"
-                onchange={() => onsavetemplate(true)}
+                onChange={() => onsavetemplate(true)}
               />
 
               <TextInput
                 bind:value={template.stampBottom}
                 maxlength={6}
                 label="受付印ラベル・下段（上下空欄で非表示）"
-                onchange={() => onsavetemplate(true)}
+                onChange={() => onsavetemplate(true)}
               />
             </div>
 
@@ -328,7 +327,7 @@
                     bind:value={reportsBaseDir}
                     label="報告書控え保存先フォルダ"
                     disabled={isBusy}
-                    onchange={onsavesettings}
+                    onChange={onsavesettings}
                   />
                 </div>
                 <Button
@@ -336,7 +335,7 @@
                   size="sm"
                   icon="folder_open"
                   disabled={!reportsBaseDir}
-                  onclick={() => onopendir(reportsBaseDir)}
+                  onClick={() => onopendir(reportsBaseDir)}
                 >
                   開く
                 </Button>
@@ -348,7 +347,7 @@
                     bind:value={watchDir}
                     label="VRChat スクリーンショット監視フォルダ"
                     disabled={isMonitoring || isBusy}
-                    onchange={onsavesettings}
+                    onChange={onsavesettings}
                   />
                 </div>
                 <Button
@@ -356,7 +355,7 @@
                   size="sm"
                   icon="folder_open"
                   disabled={!watchDir}
-                  onclick={() => onopendir(watchDir)}
+                  onClick={() => onopendir(watchDir)}
                 >
                   開く
                 </Button>
@@ -432,7 +431,7 @@
                   variant="outlined"
                   size="sm"
                   icon="bug_report"
-                  onclick={() => void info.openExternalUrl(info.issuesUrl)}
+                  onClick={() => void info.openExternalUrl(info.issuesUrl)}
                 >
                   不具合報告・要望 (Issues)
                 </Button>
@@ -442,7 +441,7 @@
                   variant="outlined"
                   size="sm"
                   icon="public"
-                  onclick={() => void info.openExternalUrl(info.homepageUrl)}
+                  onClick={() => void info.openExternalUrl(info.homepageUrl)}
                 >
                   配布案内ページ
                 </Button>

@@ -4,7 +4,7 @@
   import {
     AppNav,
     runViewTransition,
-    TectScroll,
+    TectPane,
     TectShell,
     ToastRegion,
   } from "aquarim/svelte";
@@ -279,7 +279,7 @@
       onclearerror={() => report.clearError()}
     />
   {:else}
-    <TectScroll id="explorer-main-workspace" as="main" maxWidth="wide">
+    <TectPane id="explorer-main-workspace" as="main" maxWidth="wide">
       {#if report.currentMode === "history"}
         <History
           reportsBaseDir={report.reportsBaseDir}
@@ -335,7 +335,7 @@
           onopensettings={() => handleOpenSettings("template")}
         />
       {/if}
-    </TectScroll>
+    </TectPane>
   {/if}
 </TectShell>
 

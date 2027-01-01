@@ -1,13 +1,6 @@
 <!-- 作成済み報告書履歴一覧・PDF 閲覧・Discord Markdown コピー画面 -->
 <script lang="ts">
-  import {
-    Badge,
-    Button,
-    Callout,
-    Card,
-    ControlRow,
-    IconButton,
-  } from "aquarim/svelte";
+  import { Badge, Button, Callout, Card, ControlField } from "aquarim/svelte";
   import { IS_TAURI } from "../core/platform.ts";
   import { ReportService } from "../core/report.ts";
   import type { ReportRecordSummary } from "../core/types.ts";
@@ -41,11 +34,11 @@
   {#if errorMessage}
     <Callout tone="error" title="エラー">
       {#snippet actions()}
-        <IconButton
+        <Button
           icon="close"
           size="sm"
           ariaLabel="エラーを閉じる"
-          onclick={onclearerror}
+          onClick={onclearerror}
         />
       {/snippet}
       {errorMessage}
@@ -54,7 +47,9 @@
 
   {#if IS_TAURI}
     <Card variant="outlined">
-      <ControlRow
+      <ControlField
+        layout="row"
+        groupLabel
         icon="folder"
         label="報告書控え保存先フォルダ"
         description={reportsBaseDir || "未設定"}
@@ -64,24 +59,24 @@
           size="sm"
           icon="folder_open"
           disabled={!reportsBaseDir}
-          onclick={() => onopenpath(reportsBaseDir)}
+          onClick={() => onopenpath(reportsBaseDir)}
         >
           保存先を開く
         </Button>
-      </ControlRow>
+      </ControlField>
     </Card>
   {/if}
 
   <Card as="article" headingLevel={2} title="作成済み報告書一覧" icon="history">
     {#snippet headerActions()}
       {#if IS_TAURI}
-        <IconButton
+        <Button
           icon="refresh"
           size="sm"
           variant="outlined"
           ariaLabel="報告書一覧を再読込"
           disabled={isLoadingReports}
-          onclick={onrefreshreports}
+          onClick={onrefreshreports}
         />
       {/if}
     {/snippet}
@@ -146,7 +141,7 @@
                 variant={copiedReportId === report.id ? "filled" : "outlined"}
                 size="sm"
                 icon={copiedReportId === report.id ? "check" : "content_copy"}
-                onclick={() => oncopydiscord(report)}
+                onClick={() => oncopydiscord(report)}
               >
                 {copiedReportId === report.id ? "コピー済" : "Discord コピー"}
               </Button>
@@ -156,7 +151,7 @@
                   variant="outlined"
                   size="sm"
                   icon="picture_as_pdf"
-                  onclick={() => onopenpdf(report.pdfPath)}
+                  onClick={() => onopenpdf(report.pdfPath)}
                 >
                   PDF
                 </Button>
@@ -166,7 +161,7 @@
                 variant="outlined"
                 size="sm"
                 icon="folder_open"
-                onclick={() => onopenpath(report.rootDir)}
+                onClick={() => onopenpath(report.rootDir)}
               >
                 フォルダ
               </Button>

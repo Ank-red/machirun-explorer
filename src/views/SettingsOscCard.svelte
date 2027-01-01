@@ -114,7 +114,7 @@
         checked={isOscListening}
         disabled={isTogglingOsc}
         label="OSC 受信を有効にする"
-        onchange={(checked) => ontoggleosc(checked)}
+        onChange={(checked) => ontoggleosc(checked)}
       />
 
       <div class="pose-grid">
@@ -150,7 +150,7 @@
           ? "OSCQuery により空きポートを自動割当し、9001 番ポートの競合を回避します。"
           : "指定した固定ポートで待ち受け、対応アプリ間で座標を共有中継します。"}
         disabled={isTogglingOsc}
-        onchange={handleSelectMode}
+        onChange={handleSelectMode}
       />
 
       <form

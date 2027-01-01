@@ -10,7 +10,6 @@
     Checkbox,
     Chip,
     ControlField,
-    IconButton,
     Progress,
     Select,
     Switch,
@@ -143,11 +142,11 @@
     {#if errorMessage}
       <Callout tone="error" title="エラー">
         {#snippet actions()}
-          <IconButton
+          <Button
             icon="close"
             size="sm"
             ariaLabel="エラーを閉じる"
-            onclick={onclearerror}
+            onClick={onclearerror}
           />
         {/snippet}
         {errorMessage}
@@ -165,7 +164,7 @@
           <Chip
             icon="style"
             label={templateSummaryLabel}
-            onclick={onopensettings}
+            onClick={onopensettings}
           />
           <Badge value="座標非記載" tone="neutral" />
         </div>
@@ -255,7 +254,7 @@
                     icon="refresh"
                     loading={isLoadingPhotos}
                     disabled={isLoadingPhotos || isCreatingReport}
-                    onclick={onrefreshphotos}
+                    onClick={onrefreshphotos}
                   >
                     {isLoadingPhotos ? "走査中..." : "写真一覧を更新"}
                   </Button>
@@ -270,7 +269,7 @@
                   label="PDF に掲載する写真（フラット / 年月サブフォルダ両対応）"
                   ariaLabel="PDF に掲載する現場写真を選択"
                   disabled={isCreatingReport}
-                  onchange={handlePhotoSelectChange}
+                  onChange={handlePhotoSelectChange}
                 />
 
                 {#if selectedPhotoPath}
@@ -359,7 +358,7 @@
             <Button
               variant="outlined"
               icon="content_copy"
-              onclick={oncopydiscord}
+              onClick={oncopydiscord}
             >
               Discord 用テキストをコピー
             </Button>
@@ -392,7 +391,7 @@
                   variant="outlined"
                   size="sm"
                   icon="picture_as_pdf"
-                  onclick={() => onopenpdf(lastReportResult.record.pdfPath)}
+                  onClick={() => onopenpdf(lastReportResult.record.pdfPath)}
                 >
                   PDF を開く
                 </Button>
@@ -400,7 +399,7 @@
                   variant="outlined"
                   size="sm"
                   icon="folder_open"
-                  onclick={() => onopenpath(lastReportResult.record.rootDir)}
+                  onClick={() => onopenpath(lastReportResult.record.rootDir)}
                 >
                   保存フォルダを開く
                 </Button>
@@ -427,7 +426,7 @@
               disabled={isBusy}
               label="VRChat 写真フォルダ監視と OSC 現在地受信を有効化"
               description={`セッション開始なしでいつでも報告書を作成できます（写真監視: ${isMonitoring ? "稼働中" : "停止中"}）`}
-              onchange={(checked) => ontogglesurveymode(checked)}
+              onChange={(checked) => ontogglesurveymode(checked)}
             />
           </div>
 

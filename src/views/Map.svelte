@@ -20,12 +20,11 @@
     Checkbox,
     Chip,
     Icon,
-    IconButton,
-    SearchInput,
     SegmentedButton,
     Select,
     TectLayout,
     TectStage,
+    TextInput,
     Toolbar,
   } from "aquarim/svelte";
   import {
@@ -386,11 +385,11 @@
             <div class="hud-alert is-error">
               <span>{errorMessage}</span>
               {#if onclearerror}
-                <IconButton
+                <Button
                   icon="close"
                   size="sm"
                   ariaLabel="エラーを閉じる"
-                  onclick={onclearerror}
+                  onClick={onclearerror}
                 />
               {/if}
             </div>
@@ -415,7 +414,7 @@
               icon="refresh"
               loading={mapState.isLoading}
               disabled={mapState.isLoading}
-              onclick={() => void mapState.loadCloudMap({ bustCache: true })}
+              onClick={() => void mapState.loadCloudMap({ bustCache: true })}
             >
               {mapState.isLoading ? "読込中" : "地図更新"}
             </Button>
@@ -426,12 +425,12 @@
                 size="sm"
                 icon={surveyMode ? "sensors" : "sensors_off"}
                 pressed={surveyMode}
-                onclick={() => ontogglesurveymode(!surveyMode)}
+                onClick={() => ontogglesurveymode(!surveyMode)}
               >
                 {surveyMode ? "調査中 ON" : "調査中 OFF"}
               </Button>
 
-              <IconButton
+              <Button
                 variant={mapState.orientationMode === "heading-up"
                   ? "filled"
                   : "outlined"}
@@ -441,17 +440,17 @@
                 ariaLabel={mapState.orientationMode === "heading-up"
                   ? "北上向きへ切り替え"
                   : "進行方向上向きへ切り替え"}
-                onclick={() => mapState.toggleOrientationMode()}
+                onClick={() => mapState.toggleOrientationMode()}
               />
 
-              <IconButton
+              <Button
                 variant={mapState.followPosition ? "filled" : "outlined"}
                 size="sm"
                 icon="my_location"
                 pressed={mapState.followPosition}
                 disabled={!activePosition && !latestPose}
                 ariaLabel="現在地へ移動して追従"
-                onclick={() => mapState.centerOnPose(latestPose)}
+                onClick={() => mapState.centerOnPose(latestPose)}
               />
             {/if}
           </Toolbar>
@@ -471,7 +470,7 @@
                     size="sm"
                     pressed={entry.id === mapState.activeBasemapId}
                     title={entry.attribution ?? entry.label}
-                    onclick={() => mapState.setActiveBasemap(entry.id)}
+                    onClick={() => mapState.setActiveBasemap(entry.id)}
                   >
                     {entry.label}
                   </Button>
@@ -494,11 +493,11 @@
                   </strong>
                   <Badge value={selectedFeatureSpec.label} tone="secondary" />
                 </div>
-                <IconButton
+                <Button
                   icon="close"
                   size="sm"
                   ariaLabel="詳細を閉じる"
-                  onclick={() => {
+                  onClick={() => {
                     mapState.selectedHit = null;
                   }}
                 />
@@ -508,7 +507,7 @@
                   variant="outlined"
                   size="sm"
                   icon="trip_origin"
-                  onclick={() => mapState.setRouteStartFromHit(selectedHit)}
+                  onClick={() => mapState.setRouteStartFromHit(selectedHit)}
                 >
                   出発地
                 </Button>
@@ -516,7 +515,7 @@
                   variant="filled"
                   size="sm"
                   icon="flag"
-                  onclick={() => mapState.setRouteGoalFromHit(selectedHit)}
+                  onClick={() => mapState.setRouteGoalFromHit(selectedHit)}
                 >
                   目的地
                 </Button>
@@ -524,7 +523,7 @@
                   variant="tonal"
                   size="sm"
                   icon="info"
-                  onclick={() => setEndDrawerOpen(true)}
+                  onClick={() => setEndDrawerOpen(true)}
                 >
                   詳細
                 </Button>
@@ -551,7 +550,8 @@
         <Card title="施設・停留所検索" icon="search">
           <div class="aq-stack aq-gap-3">
             <div bind:this={searchHostEl}>
-              <SearchInput
+              <TextInput
+                type="search"
                 bind:value={mapState.searchQuery}
                 ariaLabel="スポット・停留所・路線を検索"
                 placeholder="スポット・停留所・路線を検索 (/)"
@@ -570,7 +570,7 @@
                     label={cat.spec.label}
                     icon={cat.spec.icon}
                     selected={cat.selected}
-                    onclick={() => mapState.toggleCategory(cat.category)}
+                    onClick={() => mapState.toggleCategory(cat.category)}
                   />
                 {/each}
               </div>
@@ -585,7 +585,7 @@
                   variant="text"
                   size="sm"
                   icon="clear"
-                  onclick={() => mapState.clearSearch()}
+                  onClick={() => mapState.clearSearch()}
                 >
                   クリア
                 </Button>
@@ -636,11 +636,11 @@
             icon={selectedFeatureSpec.icon}
           >
             {#snippet headerActions()}
-              <IconButton
+              <Button
                 icon="close"
                 size="sm"
                 ariaLabel="詳細を閉じる"
-                onclick={() => {
+                onClick={() => {
                   mapState.selectedHit = null;
                 }}
               />
@@ -678,7 +678,7 @@
                   variant="outlined"
                   size="sm"
                   icon="trip_origin"
-                  onclick={() => mapState.setRouteStartFromHit(selectedHit)}
+                  onClick={() => mapState.setRouteStartFromHit(selectedHit)}
                 >
                   出発地に指定
                 </Button>
@@ -686,7 +686,7 @@
                   variant="filled"
                   size="sm"
                   icon="flag"
-                  onclick={() => mapState.setRouteGoalFromHit(selectedHit)}
+                  onClick={() => mapState.setRouteGoalFromHit(selectedHit)}
                 >
                   目的地に指定
                 </Button>
@@ -702,7 +702,7 @@
               options={TRAVEL_MODE_ITEMS}
               ariaLabel="移動手段"
               size="sm"
-              onchange={handleTravelModeChange}
+              onChange={handleTravelModeChange}
             />
 
             <Select
@@ -713,7 +713,7 @@
               placeholder="出発地を選択"
               label="出発地"
               full
-              onchange={() => mapState.syncRouteEndpoints()}
+              onChange={() => mapState.syncRouteEndpoints()}
             />
 
             <Select
@@ -724,7 +724,7 @@
               placeholder="目的地を選択"
               label="目的地"
               full
-              onchange={() => mapState.syncRouteEndpoints()}
+              onChange={() => mapState.syncRouteEndpoints()}
             />
 
             <div class="aq-cluster">
@@ -733,7 +733,7 @@
                 size="sm"
                 icon="directions"
                 disabled={!canFindRoute}
-                onclick={() =>
+                onClick={() =>
                   mapState.findRoute(
                     mapState.routeStartId,
                     mapState.routeGoalId,
@@ -746,7 +746,7 @@
                   variant="outlined"
                   size="sm"
                   icon="clear"
-                  onclick={() => mapState.clearRoute()}
+                  onClick={() => mapState.clearRoute()}
                 >
                   クリア
                 </Button>
@@ -827,7 +827,8 @@
           >
             <div class="aq-stack aq-gap-2">
               {#if mapState.layers.length > 5}
-                <SearchInput
+                <TextInput
+                  type="search"
                   bind:value={mapState.layerSearchQuery}
                   ariaLabel="レイヤー名で絞り込み"
                   placeholder="レイヤー名で絞り込み..."
@@ -840,7 +841,7 @@
                     <Checkbox
                       checked={layer.visible}
                       label={layer.entry.name}
-                      onchange={(checked) =>
+                      onChange={(checked) =>
                         mapState.toggleLayer(layer.entry.id, checked)}
                     />
                     <Badge

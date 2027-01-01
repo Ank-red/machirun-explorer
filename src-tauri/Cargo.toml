@@ -40,7 +40,7 @@ tokio = { version = "1", features = [
   "sync",
   "time",
 ] }
-toolkit-machirun = { git = "https://github.com/Ank-red/toolkit-machirun.git", tag = "v1.4.0" }
+toolkit-machirun = { git = "https://github.com/Ank-red/toolkit-machirun.git", tag = "v1.5.1" }
 toolkit-vr = "2.2.1"
 wuff = "0.2"
 

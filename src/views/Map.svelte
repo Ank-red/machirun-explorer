@@ -214,7 +214,15 @@
     ) {
       return `${Math.round(value * 100)}%`;
     }
-    return typeof value === "object" ? JSON.stringify(value) : String(value);
+    if (typeof value === "string") return value;
+    if (
+      typeof value === "number" ||
+      typeof value === "boolean" ||
+      typeof value === "bigint"
+    ) {
+      return String(value);
+    }
+    return JSON.stringify(value) ?? "";
   }
 
   function resolveTravelModeIcon(mode: TravelMode): string {

@@ -1,5 +1,12 @@
 # 更新履歴
 
+## [1.1.1] - 2027-01-02
+
+### 🐛 修正
+
+- 狭い画面での地図検索や地点選択の操作性と出発地・目的地変更時の経路更新を改善 ([`903caea`](https://github.com/Ank-red/machirun-explorer/commit/903caea))
+- 設定画面のショートカット開閉やテーマ切替・更新中の誤閉鎖防止・通知表示の動作を修正 ([`8e7b534`](https://github.com/Ank-red/machirun-explorer/commit/8e7b534))
+
 ## [1.1.0-pre.1] - 2026-12-31
 
 ### 🛠️ 変更・改善

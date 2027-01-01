@@ -7,15 +7,6 @@
   --explorer-titlebar-height: 2.25rem;
 }
 
-.aq-shell-body:not(.has-nav-rail):not(.has-nav-top) {
-  grid-template-areas: "workspace";
-}
-
-.aq-number-steppers {
-  flex-shrink: 0;
-  flex-wrap: nowrap;
-}
-
 code,
 kbd,
 pre,
